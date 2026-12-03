@@ -11,8 +11,8 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.mohamedaminelouati.oplayer"
-        minSdk = 25
+        applicationId = "com.vaulttube.app"
+        minSdk = 26
         targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
@@ -20,14 +20,25 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // La firma se lee de gradle.properties o del entorno. Nunca hay secretos en Git.
+    val vaultStoreFile = providers.gradleProperty("VAULT_STORE_FILE").orNull
+        ?: System.getenv("VAULT_STORE_FILE")
+    val vaultStorePassword = providers.gradleProperty("VAULT_STORE_PASSWORD").orNull
+        ?: System.getenv("VAULT_STORE_PASSWORD")
+    val vaultKeyAlias = providers.gradleProperty("VAULT_KEY_ALIAS").orNull
+        ?: System.getenv("VAULT_KEY_ALIAS")
+    val vaultKeyPassword = providers.gradleProperty("VAULT_KEY_PASSWORD").orNull
+        ?: System.getenv("VAULT_KEY_PASSWORD")
+    val hasVaultSigning = vaultStoreFile != null && vaultStorePassword != null &&
+        vaultKeyAlias != null && vaultKeyPassword != null && file(vaultStoreFile).exists()
+
     signingConfigs {
-        create("release") {
-            val keystoreFile = file("oplayer-release.jks")
-            if (keystoreFile.exists()) {
-                storeFile = keystoreFile
-                storePassword = "OMediaPlayer2026!"
-                keyAlias = "oplayer"
-                keyPassword = "OMediaPlayer2026!"
+        if (hasVaultSigning) {
+            create("release") {
+                storeFile = file(vaultStoreFile!!)
+                storePassword = vaultStorePassword
+                keyAlias = vaultKeyAlias
+                keyPassword = vaultKeyPassword
             }
         }
     }
@@ -37,8 +48,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            val keystoreFile = file("oplayer-release.jks")
-            if (keystoreFile.exists()) {
+            if (hasVaultSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
@@ -51,6 +61,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+        isCoreLibraryDesugaringEnabled = true
     }
     buildFeatures {
         compose = true
@@ -86,6 +97,11 @@ dependencies {
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.common)
     implementation(libs.androidx.media3.session)
+    implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
+    implementation("androidx.media3:media3-exoplayer-dash:1.11.1")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

@@ -21,3 +21,10 @@ local.properties
 *.keystore
 key.properties
 app/release/
+
+# Logs locales de compilación
+build-log.txt
+compile-log.txt
+test-log.txt
+tasks.txt
+t*.txt

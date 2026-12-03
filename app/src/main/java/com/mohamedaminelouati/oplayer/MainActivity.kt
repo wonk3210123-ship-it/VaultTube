@@ -27,6 +27,13 @@ import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import com.mohamedaminelouati.oplayer.ui.feature.library.HomeScreen
 import com.mohamedaminelouati.oplayer.ui.navigation.Screen
+import com.mohamedaminelouati.oplayer.ui.navigation.AppSection
+import com.mohamedaminelouati.oplayer.ui.feature.youtube.YouTubeScreen
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SmartDisplay
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Settings as SettingsIcon
 import com.mohamedaminelouati.oplayer.ui.feature.player.VideoPlayerScreen
 import com.mohamedaminelouati.oplayer.ui.feature.settings.SettingsScreen
 import com.mohamedaminelouati.oplayer.ui.theme.OMediaPlayerTheme
@@ -464,47 +471,103 @@ fun MainScreen(
         }
     }
 
+    var section by rememberSaveable { mutableStateOf(AppSection.PLAYER) }
+
     Scaffold(
         bottomBar = {
-            AnimatedVisibility(
-                visible = currentMediaItem != null && !isSelectionActive,
-                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .navigationBarsPadding()
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = if (isDarkTheme) 0.9f else 0.95f))
+            Column {
+                AnimatedVisibility(
+                    visible = currentMediaItem != null && !isSelectionActive,
+                    enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                    exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
                 ) {
-                    NowPlayingBar(
-                        playbackConnection = playbackConnection,
-                        onAudioClick = { uri ->
-                            navController.navigate(Screen.AudioPlayer.createRoute(uri))
-                        },
-                        onVideoClick = { uri ->
-                            navController.navigate(Screen.Player.createRoute(uri))
-                        }
+                    Column(
+                        modifier = Modifier
+                            .navigationBarsPadding()
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = if (isDarkTheme) 0.9f else 0.95f))
+                    ) {
+                        NowPlayingBar(
+                            playbackConnection = playbackConnection,
+                            onAudioClick = { uri ->
+                                navController.navigate(Screen.AudioPlayer.createRoute(uri))
+                            },
+                            onVideoClick = { uri ->
+                                navController.navigate(Screen.Player.createRoute(uri))
+                            }
+                        )
+                    }
+                }
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = section == AppSection.PLAYER,
+                        onClick = { section = AppSection.PLAYER },
+                        icon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
+                        label = { Text("Reproductor") },
+                    )
+                    NavigationBarItem(
+                        selected = section == AppSection.YOUTUBE,
+                        onClick = { section = AppSection.YOUTUBE },
+                        icon = { Icon(Icons.Default.SmartDisplay, contentDescription = null) },
+                        label = { Text("YouTube") },
+                    )
+                    NavigationBarItem(
+                        selected = section == AppSection.YOUTUBE_MUSIC,
+                        onClick = { section = AppSection.YOUTUBE_MUSIC },
+                        icon = { Icon(Icons.Default.MusicNote, contentDescription = null) },
+                        label = { Text("Music") },
+                    )
+                    NavigationBarItem(
+                        selected = section == AppSection.SETTINGS,
+                        onClick = { section = AppSection.SETTINGS },
+                        icon = { Icon(Icons.Default.SettingsIcon, contentDescription = null) },
+                        label = { Text("Ajustes") },
                     )
                 }
             }
         }
     ) { padding ->
-        HomeScreen(
-            viewModel = videoViewModel,
-            audioViewModel = audioViewModel,
-            sharedTransitionScope = sharedTransitionScope,
-            animatedVisibilityScope = animatedVisibilityScope,
-            onVideoClick = { videoUri, pos, from ->
-                navController.navigate(Screen.Player.createRoute(videoUri, from = from, pos = pos)) 
-            },
-            onAudioClick = { audioUri, pos, from ->
-                navController.navigate(Screen.AudioPlayer.createRoute(audioUri, from = from, pos = pos))
-            },
-            onSettingsClick = { navController.navigate(Screen.Settings.route) },
-            bottomPadding = padding.calculateBottomPadding(),
-            isFocused = true,
-            initialTab = initialTab,
-            onSelectionModeChange = { isSelectionActive = it }
-        )
+        when (section) {
+            AppSection.PLAYER -> HomeScreen(
+                viewModel = videoViewModel,
+                audioViewModel = audioViewModel,
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
+                onVideoClick = { videoUri, pos, from ->
+                    navController.navigate(Screen.Player.createRoute(videoUri, from = from, pos = pos))
+                },
+                onAudioClick = { audioUri, pos, from ->
+                    navController.navigate(Screen.AudioPlayer.createRoute(audioUri, from = from, pos = pos))
+                },
+                onSettingsClick = { section = AppSection.SETTINGS },
+                bottomPadding = padding.calculateBottomPadding(),
+                isFocused = true,
+                initialTab = initialTab,
+                onSelectionModeChange = { isSelectionActive = it }
+            )
+
+            AppSection.YOUTUBE -> YouTubeScreen(
+                musicMode = false,
+                onPlay = { url ->
+                    navController.navigate(Screen.Player.createRoute(url, from = "youtube"))
+                },
+                modifier = Modifier.padding(padding),
+            )
+
+            AppSection.YOUTUBE_MUSIC -> YouTubeScreen(
+                musicMode = true,
+                onPlay = { url ->
+                    navController.navigate(Screen.Player.createRoute(url, from = "youtube_music"))
+                },
+                modifier = Modifier.padding(padding),
+            )
+
+            AppSection.SETTINGS -> Box(
+                modifier = Modifier
+                    .padding(padding)
+                    .fillMaxSize()
+            ) {
+                SettingsScreen(onBack = { section = AppSection.PLAYER })
+            }
+        }
     }
 }

@@ -26,3 +26,9 @@
 -keep class com.mohamedaminelouati.oplayer.OMediaPlayerApp { *; }
 -keep class com.mohamedaminelouati.oplayer.MainActivity { *; }
 
+# NewPipe Extractor y sus dependencias referencian APIs de escritorio que no
+# existen en Android; no se usan en ejecución.
+-dontwarn java.beans.**
+-dontwarn javax.script.**
+-dontwarn org.mozilla.javascript.**
+

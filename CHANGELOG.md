@@ -1,0 +1,34 @@
+# Changelog — VaultTube
+
+Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
+
+## [1.0.0-base] - 2026-12-02
+
+Primera base nativa de VaultTube, creada desde O Media Player.
+
+### Añadido
+- Fork de O Media Player como nuevo repositorio (`wonk3210123-ship-it/VaultTube`).
+- Rebranding: `applicationId = com.vaulttube.app` y `app_name = VaultTube` en los
+  8 idiomas.
+- Shell de cuatro secciones con barra inferior: Reproductor, YouTube,
+  YouTube Music y Ajustes.
+- Sección YouTube nativa:
+  - Búsqueda de vídeos con el endpoint InnerTube (`InnerTubeClient`).
+  - Búsqueda de YouTube Music (`music.youtube.com/youtubei/v1/search`).
+  - Resolución de streams con **NewPipe Extractor v0.27.1** (`NewPipeResolver`).
+  - Reproducción con el `PlaybackService`/Media3 existente.
+- Permisos `INTERNET` y `ACCESS_NETWORK_STATE` para las secciones de YouTube.
+- JitPack, OkHttp, `media3-exoplayer-hls`/`dash` y core library desugaring.
+
+### Seguridad
+- **Eliminada** la contraseña del keystore escrita en `app/build.gradle.kts`.
+  La firma ahora se lee de `gradle.properties` o del entorno (`VAULT_*`).
+
+### Cambiado
+- `minSdk` 25 → 26 por las APIs Java que usa NewPipe Extractor.
+- Distribución de Gradle desde `services.gradle.org` en lugar del mirror de Tencent.
+- `rootProject.name` → `VaultTube`.
+
+### Notas
+- El README original de O Media Player se conserva en `docs/UPSTREAM-README.md`.
+- Licencia GPL-3.0 con créditos a O Media Player, OmegaPlayer y NewPipe Extractor.

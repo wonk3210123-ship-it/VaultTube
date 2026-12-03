@@ -1,0 +1,66 @@
+# Memoria eficiente — VaultTube (2026-12-02)
+
+> Ficha canónica. Léela primero en cada sesión y actualízala al terminar.
+
+## 1. Estado actual
+
+| Campo | Valor |
+|---|---|
+| Proyecto | VaultTube — reproductor local + YouTube/YouTube Music |
+| Origen | Fork de O Media Player (GPL-3.0), basado en OmegaPlayer |
+| Stack | Kotlin 2.4 · Jetpack Compose (M3) · Media3 1.11 · Hilt · Room · OkHttp |
+| Versión | `1.0.0` (`app/build.gradle.kts`), `applicationId = com.vaulttube.app` |
+| Repo | `wonk3210123-ship-it/VaultTube` (privado, `master`) |
+| Build local | `C:\vt` (ruta corta obligatoria en Windows) |
+| Estado | Base compilando; 4 secciones; YouTube y YouTube Music con búsqueda + reproducción nativa |
+| Calidad | `:app:compileFastDebugKotlin` y `:app:assembleFastDebug` en verde |
+
+## 2. Decisiones vigentes
+
+- **D-01**: O Media Player es la **base** del proyecto; sustituye a Echo Music como
+  base del plan anterior.
+- **D-02**: YouTube/YouTube Music son **secciones extra** (pestañas), no el centro.
+- **D-03**: cuatro pestañas: Reproductor, YouTube, YouTube Music, Ajustes.
+- **D-04**: motor nativo **sin WebView**. Búsqueda por InnerTube; reproducción con
+  **NewPipe Extractor v0.27.1** porque InnerTube directo da `LOGIN_REQUIRED`.
+- **D-05**: `minSdk 26` y core library desugaring por las APIs Java del extractor.
+- **D-06**: firma sin secretos en Git (propiedades/entorno `VAULT_*`).
+- **D-07**: Gradle desde `services.gradle.org` (se quitó el mirror de Tencent).
+- **D-08**: licencia GPL-3.0; las partes AGPL de YT-Vault se avisarán al portarse.
+
+## 3. Pendientes ahora
+
+- [ ] Pulir YouTube: paginación, filtros y estados de error finos.
+- [ ] YouTube Music: playlists, historial y mini-player específico.
+- [ ] Descargas con `yt-dlp` + FFmpeg (portar `NouYtDlp.kt` de YT-Vault).
+- [ ] Sincronización con el esquema Supabase de YT-Vault.
+- [ ] Validación en dispositivo real (red, reproducción, PiP).
+- [ ] Editar la colección de iconos/alias y textos heredados de O Media Player.
+
+## 4. Backlog abierto
+
+| ID | Tema | Estado |
+|---|---|---|
+| VT-01 | Fork, rebranding y build reproducible | Hecho |
+| VT-02 | Shell de 4 secciones | Hecho |
+| VT-03 | YouTube nativo (búsqueda + stream + reproducción) | Hecho (pendiente validar en móvil) |
+| VT-04 | YouTube Music con audio | Hecho básico |
+| VT-05 | Descargas `yt-dlp`/FFmpeg | Nueva |
+| VT-06 | Sync Supabase | Nueva |
+| VT-07 | Playlists e historial de YouTube | Nueva |
+
+## 5. Riesgos vivos
+
+- NewPipe Extractor depende de cambios de YouTube; actualizar a la última versión
+  cuando falle.
+- JitPack puede tardar o fallar al resolver; el artifact queda en caché local.
+- GPL-3.0: obligaciones al distribuir el APK.
+- El repositorio base traía una contraseña de keystore en texto plano; ya se eliminó.
+
+## 6. Comandos
+
+```powershell
+Set-Location C:\vt
+.\gradlew.bat :app:compileFastDebugKotlin
+.\gradlew.bat :app:assembleFastDebug
+```

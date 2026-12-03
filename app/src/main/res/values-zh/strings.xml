@@ -49,7 +49,7 @@
     <string name="added_folder_to_playlist">已将文件夹添加到播放列表</string>
     <string name="added_to_playlist">已添加到播放列表</string>
     <string name="album_art">专辑封面</string>
-    <string name="app_name">O Media Player</string>
+    <string name="app_name">VaultTube</string>
     <string name="app_theme">应用主题</string>
     <string name="apply_speed_temporarily">仅临时对此媒体应用</string>
     <string name="skip_silence">跳过静音</string>
