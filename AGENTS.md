@@ -4,9 +4,13 @@
 
 ## Qué es
 
-Reproductor multimedia Android nativo (**Kotlin + Jetpack Compose + Media3**) con
-biblioteca local como centro y **YouTube / YouTube Music** como secciones extra.
-Sucesor nativo de **YT-Vault** (React Native), construido sobre **O Media Player**.
+Reproductor multimedia Android nativo (**Kotlin + Jetpack Compose + Media3**) para
+**teléfono**, con biblioteca local como centro y **YouTube / YouTube Music** como
+secciones extra. Sucesor nativo de **YT-Vault** (React Native), construido sobre
+**O Media Player**.
+
+> **Plataforma objetivo: teléfono Android** (vertical y horizontal). No es una app
+> de TV: si se prueba en un televisor es solo como dispositivo de humo.
 
 - Repo: `https://github.com/wonk3210123-ship-it/VaultTube` (privado, rama `master`).
 - Upstream de la base: `https://github.com/mohamedaminelouati/O-Media-Player`.

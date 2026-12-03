@@ -12,7 +12,8 @@
 | Versión | `1.0.0` (`app/build.gradle.kts`), `applicationId = com.vaulttube.app` |
 | Repo | `wonk3210123-ship-it/VaultTube` (privado, `master`) |
 | Build local | `C:\vt` (ruta corta obligatoria en Windows) |
-| Estado | Base compilando; 4 secciones; YouTube y YouTube Music con búsqueda y resolución de streams validadas en dispositivo; reproducción en curso de verificar (el decodificador 1080p se inicializa) |
+| Plataforma | **Teléfono Android** (vertical y horizontal). La TV solo se usó como dispositivo de humo. |
+| Estado | Base compilando; 4 secciones; búsqueda y resolución de streams validadas en un dispositivo de prueba; **falta validar en teléfono**: layout vertical, permisos de medios, PiP y reproducción |
 | Calidad | `:app:compileFastDebugKotlin` y `:app:assembleFastDebug` en verde; `NewPipeSmokeTest` resuelve un vídeo real |
 
 ## 2. Decisiones vigentes
@@ -27,9 +28,14 @@
 - **D-06**: firma sin secretos en Git (propiedades/entorno `VAULT_*`).
 - **D-07**: Gradle desde `services.gradle.org` (se quitó el mirror de Tencent).
 - **D-08**: licencia GPL-3.0; las partes AGPL de YT-Vault se avisarán al portarse.
+- **D-09**: la plataforma objetivo es **teléfono Android**. Las pruebas en TV son
+  solo de humo; la validación real exige un teléfono (vertical, permisos de
+  medios, PiP y reproducción).
 
 ## 3. Pendientes ahora
 
+- [ ] Validar en **teléfono real**: layout vertical/horizontal, permisos
+      `READ_MEDIA_*`, PiP y reproducción de YouTube.
 - [ ] Pulir YouTube: paginación, filtros y estados de error finos.
 - [ ] YouTube Music: playlists, historial y mini-player específico.
 - [ ] Descargas con `yt-dlp` + FFmpeg (portar `NouYtDlp.kt` de YT-Vault).

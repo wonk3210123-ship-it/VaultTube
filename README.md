@@ -1,7 +1,8 @@
 # VaultTube
 
-Reproductor multimedia para Android **con tu biblioteca local como centro** y
-**YouTube / YouTube Music** como secciones extra, sin anuncios y sin WebView.
+Reproductor multimedia **para teléfono Android**, con tu biblioteca local como
+centro y **YouTube / YouTube Music** como secciones extra, sin anuncios y sin
+WebView.
 
 Sucesor nativo de **YT-Vault**, construido sobre
 [O Media Player](https://github.com/mohamedaminelouati/O-Media-Player) (GPL-3.0,
