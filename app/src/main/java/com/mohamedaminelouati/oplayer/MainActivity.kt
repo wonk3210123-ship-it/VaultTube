@@ -356,6 +356,49 @@ class MainActivity : FragmentActivity() {
                             }
 
                             composable(
+                                route = Screen.Remote.route,
+                                arguments = listOf(
+                                    navArgument("payload") { type = NavType.StringType }
+                                )
+                            ) { backStackEntry ->
+                                val payload = backStackEntry.arguments?.getString("payload") ?: ""
+                                val remoteUrl = Screen.Remote.decode(payload)
+                                LaunchedEffect(remoteUrl) {
+                                    if (remoteUrl.isNotBlank()) {
+                                        playbackConnection.playRemote(remoteUrl)
+                                    }
+                                }
+                                DisposableEffect(Unit) {
+                                    isPlayerActive = true
+                                    onDispose { isPlayerActive = false }
+                                }
+                                val activity = this@MainActivity
+                                val remoteVm: VideoViewModel = hiltViewModel(activity)
+                                videoViewModel = remoteVm
+                                VideoPlayerScreen(
+                                    videoUri = remoteUrl,
+                                    from = "youtube",
+                                    viewModel = remoteVm,
+                                    isDarkTheme = isDarkTheme,
+                                    sharedTransitionScope = this@SharedTransitionLayout,
+                                    animatedVisibilityScope = this@composable,
+                                    initialPosition = -1L,
+                                    isInPiPMode = isInPictureInPictureModeState,
+                                    onBack = {
+                                        if (!navController.popBackStack()) {
+                                            navController.navigate(Screen.Main.route) {
+                                                popUpTo(Screen.Main.route) { inclusive = false }
+                                            }
+                                        }
+                                    },
+                                    onAudioTransition = { audioUri ->
+                                        navController.navigate(Screen.AudioPlayer.createRoute(audioUri)) {
+                                            popUpTo(Screen.Remote.route) { inclusive = true }
+                                        }
+                                    }
+                                )
+                            }
+                            composable(
                                 route = Screen.Settings.route,
                                 enterTransition = {
                                     fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing)) +
@@ -548,7 +591,7 @@ fun MainScreen(
             AppSection.YOUTUBE -> YouTubeScreen(
                 musicMode = false,
                 onPlay = { url ->
-                    navController.navigate(Screen.Player.createRoute(url, from = "youtube"))
+                    navController.navigate(Screen.Remote.createRoute(url))
                 },
                 modifier = Modifier.padding(padding),
             )
@@ -556,7 +599,7 @@ fun MainScreen(
             AppSection.YOUTUBE_MUSIC -> YouTubeScreen(
                 musicMode = true,
                 onPlay = { url ->
-                    navController.navigate(Screen.Player.createRoute(url, from = "youtube_music"))
+                    navController.navigate(Screen.Remote.createRoute(url))
                 },
                 modifier = Modifier.padding(padding),
             )

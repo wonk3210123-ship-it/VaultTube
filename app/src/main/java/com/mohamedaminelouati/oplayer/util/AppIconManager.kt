@@ -108,7 +108,10 @@ object AppIconManager {
                 @Suppress("DEPRECATION")
                 activity.setTaskDescription(ActivityManager.TaskDescription(appName, bitmap, primaryColor))
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // Algunos frameworks de Android TV no implementan setIcon(Icon) y
+            // lanzan NoSuchMethodError (un Error, no una Exception). No debe
+            // tumbar el arranque de la app.
             e.printStackTrace()
         }
     }

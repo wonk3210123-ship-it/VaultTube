@@ -20,6 +20,15 @@ Primera base nativa de VaultTube, creada desde O Media Player.
 - Permisos `INTERNET` y `ACCESS_NETWORK_STATE` para las secciones de YouTube.
 - JitPack, OkHttp, `media3-exoplayer-hls`/`dash` y core library desugaring.
 
+### Corregido
+- Crash al arrancar en Android TV: algunos frameworks lanzan `NoSuchMethodError`
+  en `TaskDescription.Builder.setIcon(Icon)`. `AppIconManager` ahora captura
+  `Throwable` y el arranque continúa.
+- Reproducción remota: la URL firmada de YouTube se pasa en **Base64 URL-safe**
+  (`Screen.Remote`) para no romper sus escapes `%3D`/`%2F`, y
+  `PlaybackConnection.playRemote()` inicializa el controlador Media3 antes de
+  preparar el `MediaItem`.
+
 ### Seguridad
 - **Eliminada** la contraseña del keystore escrita en `app/build.gradle.kts`.
   La firma ahora se lee de `gradle.properties` o del entorno (`VAULT_*`).

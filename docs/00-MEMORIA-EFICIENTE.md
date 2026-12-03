@@ -12,8 +12,8 @@
 | Versión | `1.0.0` (`app/build.gradle.kts`), `applicationId = com.vaulttube.app` |
 | Repo | `wonk3210123-ship-it/VaultTube` (privado, `master`) |
 | Build local | `C:\vt` (ruta corta obligatoria en Windows) |
-| Estado | Base compilando; 4 secciones; YouTube y YouTube Music con búsqueda + reproducción nativa |
-| Calidad | `:app:compileFastDebugKotlin` y `:app:assembleFastDebug` en verde |
+| Estado | Base compilando; 4 secciones; YouTube y YouTube Music con búsqueda y resolución de streams validadas en dispositivo; reproducción en curso de verificar (el decodificador 1080p se inicializa) |
+| Calidad | `:app:compileFastDebugKotlin` y `:app:assembleFastDebug` en verde; `NewPipeSmokeTest` resuelve un vídeo real |
 
 ## 2. Decisiones vigentes
 
@@ -43,11 +43,13 @@
 |---|---|---|
 | VT-01 | Fork, rebranding y build reproducible | Hecho |
 | VT-02 | Shell de 4 secciones | Hecho |
-| VT-03 | YouTube nativo (búsqueda + stream + reproducción) | Hecho (pendiente validar en móvil) |
+| VT-03 | YouTube nativo (búsqueda + stream + reproducción) | Búsqueda y resolución validadas en TV; falta confirmar reproducción |
 | VT-04 | YouTube Music con audio | Hecho básico |
+| VT-09 | Ruta remota Base64 + `playRemote` (URL firmada sin romper) | Cerrado |
 | VT-05 | Descargas `yt-dlp`/FFmpeg | Nueva |
 | VT-06 | Sync Supabase | Nueva |
 | VT-07 | Playlists e historial de YouTube | Nueva |
+| VT-08 | Crash en Android TV por `TaskDescription.setIcon` | Cerrado (captura `Throwable`) |
 
 ## 5. Riesgos vivos
 

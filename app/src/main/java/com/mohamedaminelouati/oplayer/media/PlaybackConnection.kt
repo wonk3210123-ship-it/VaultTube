@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
@@ -257,6 +258,34 @@ class PlaybackConnection @Inject constructor(
     }
     fun pause() = _mediaController.value?.pause()
     fun stop() = _mediaController.value?.stop()
+
+    /**
+     * Reproduce un enlace remoto (YouTube) usando el mismo servicio Media3.
+     * Inicializa el controlador si aún no existe.
+     */
+    @androidx.annotation.OptIn(UnstableApi::class)
+    fun playRemote(
+        url: String,
+        title: String? = null,
+        artist: String? = null,
+        artworkUrl: String? = null,
+    ) {
+        initializeController {
+            val controller = _mediaController.value ?: return@initializeController
+            val metadata = MediaMetadata.Builder().apply {
+                title?.let { setTitle(it) }
+                artist?.let { setArtist(it) }
+                artworkUrl?.let { setArtworkUri(Uri.parse(it)) }
+            }.build()
+            val item = MediaItem.Builder()
+                .setUri(url)
+                .setMediaMetadata(metadata)
+                .build()
+            controller.setMediaItem(item)
+            controller.prepare()
+            controller.play()
+        }
+    }
 
     fun setSkipSilenceEnabled(enabled: Boolean, persist: Boolean = true) {
         _skipSilenceEnabled.value = enabled
