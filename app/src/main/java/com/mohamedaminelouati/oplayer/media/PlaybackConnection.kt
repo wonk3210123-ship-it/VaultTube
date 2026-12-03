@@ -37,8 +37,13 @@ import javax.inject.Singleton
 class PlaybackConnection @Inject constructor(
     @ApplicationContext private val context: Context,
     private val playbackRepository: PlaybackRepository,
-    private val themePreferences: ThemePreferences
+    private val themePreferences: ThemePreferences,
+    private val appDao: com.mohamedaminelouati.oplayer.data.AppDao
 ) {
+    private var lastStatUri: String? = null
+    private var lastStatAt = 0L
+    private val statsDedupeMs = 3_000L
+
     @androidx.annotation.OptIn(UnstableApi::class)
     private val _mediaController = MutableStateFlow<MediaController?>(null)
     @androidx.annotation.OptIn(UnstableApi::class)
@@ -390,6 +395,24 @@ class PlaybackConnection @Inject constructor(
                 size = finalSize
             )
             playbackRepository.saveRecentPlayback(recordToSave)
+
+            val now = System.currentTimeMillis()
+            if (uri != lastStatUri || now - lastStatAt > statsDedupeMs) {
+                lastStatUri = uri
+                lastStatAt = now
+                val day = java.time.LocalDate.now().toString()
+                val previous = appDao.getPlayStat(day, uri)
+                appDao.upsertPlayStat(
+                    com.mohamedaminelouati.oplayer.data.PlayStat(
+                        day = day,
+                        mediaUri = uri,
+                        title = resolvedName,
+                        artist = finalArtist,
+                        isVideo = resolvedIsVideo,
+                        playCount = (previous?.playCount ?: 0) + 1,
+                    )
+                )
+            }
         }
     }
 

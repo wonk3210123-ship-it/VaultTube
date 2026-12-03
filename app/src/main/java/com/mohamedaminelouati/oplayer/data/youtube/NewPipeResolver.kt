@@ -8,8 +8,11 @@ import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request as ExtractorRequest
 import org.schabi.newpipe.extractor.downloader.Response as ExtractorResponse
+import org.schabi.newpipe.extractor.kiosk.KioskExtractor
+import org.schabi.newpipe.extractor.kiosk.KioskList
 import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import java.util.concurrent.TimeUnit
 
 /**
@@ -57,6 +60,38 @@ object NewPipeResolver {
             }
         } catch (t: Throwable) {
             StreamResult.Failure(t.message ?: "No se pudo resolver el vídeo")
+        }
+    }
+
+    /** Tendencias de YouTube mediante el kiosco de NewPipe. */
+    fun trending(): List<YouTubeItem> {
+        ensureInitialized()
+        val kioskList = ServiceList.YouTube.kioskList
+        @Suppress("UNCHECKED_CAST")
+        val extractor = kioskList.defaultKioskExtractor as KioskExtractor<StreamInfoItem>
+        val page = extractor.initialPage
+        return page.items.filterIsInstance<StreamInfoItem>().mapNotNull { item ->
+            val videoId = item.url.substringAfter("v=", "").substringBefore("&")
+            if (videoId.isBlank()) return@mapNotNull null
+            YouTubeItem(
+                videoId = videoId,
+                title = item.name,
+                channel = item.uploaderName.orEmpty(),
+                thumbnailUrl = item.thumbnails.lastOrNull()?.url,
+                duration = formatDuration(item.duration),
+            )
+        }
+    }
+
+    private fun formatDuration(seconds: Long): String? {
+        if (seconds <= 0L) return null
+        val hours = seconds / 3600
+        val minutes = (seconds % 3600) / 60
+        val secs = seconds % 60
+        return if (hours > 0) {
+            String.format("%d:%02d:%02d", hours, minutes, secs)
+        } else {
+            String.format("%d:%02d", minutes, secs)
         }
     }
 

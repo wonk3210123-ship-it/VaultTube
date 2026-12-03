@@ -36,6 +36,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -138,6 +139,28 @@ fun YouTubeScreen(
         }
     }
 
+    LaunchedEffect(musicMode) {
+        if (state.items.isNotEmpty() || state.isLoading) return@LaunchedEffect
+        state.isLoading = true
+        state.message = null
+        try {
+            val result = withContext(Dispatchers.IO) {
+                if (musicMode) InnerTubeClient.browseMusicHome()
+                else NewPipeResolver.trending()
+            }
+            if (state.items.isEmpty()) state.items = result
+            if (result.isEmpty() && state.items.isEmpty()) {
+                state.message = "No se pudo cargar el inicio"
+            }
+        } catch (t: Throwable) {
+            if (state.items.isEmpty()) {
+                state.message = t.message ?: "No se pudo cargar el inicio"
+            }
+        } finally {
+            state.isLoading = false
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -157,6 +180,14 @@ fun YouTubeScreen(
             IconButton(onClick = onOpenDownloads) {
                 Icon(Icons.Default.Folder, contentDescription = "Descargas")
             }
+        }
+        if (state.query.isBlank() && state.items.isNotEmpty()) {
+            Text(
+                text = if (musicMode) "Inicio" else "Tendencias",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
         }
         downloadState?.let { ds ->
             Card(
@@ -200,7 +231,7 @@ fun YouTubeScreen(
                 onValueChange = { state.query = it },
                 modifier = Modifier.weight(1f),
                 singleLine = true,
-                placeholder = { Text("Buscar en YouTube") },
+                placeholder = { Text(if (musicMode) "Buscar en YouTube Music" else "Buscar en YouTube") },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { search() }),
             )
@@ -251,6 +282,7 @@ fun YouTubeScreen(
                     YouTubeRow(
                         item = item,
                         resolving = state.resolvingId == item.videoId,
+                        musicMode = musicMode,
                         onClick = { play(item) },
                         onDownload = { openDownload(item) },
                     )
@@ -349,6 +381,7 @@ private fun DownloadOptionRow(
 private fun YouTubeRow(
     item: YouTubeItem,
     resolving: Boolean,
+    musicMode: Boolean,
     onClick: () -> Unit,
     onDownload: () -> Unit,
 ) {
@@ -361,9 +394,9 @@ private fun YouTubeRow(
     ) {
         Box(
             modifier = Modifier
-                .width(132.dp)
+                .width(if (musicMode) 76.dp else 132.dp)
                 .height(76.dp)
-                .clip(RoundedCornerShape(10.dp)),
+                .clip(RoundedCornerShape(if (musicMode) 12.dp else 10.dp)),
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(

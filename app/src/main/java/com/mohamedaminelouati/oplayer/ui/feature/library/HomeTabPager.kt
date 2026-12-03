@@ -251,7 +251,13 @@ fun HomeTabPager(
         val pageTab = activeTabs.getOrNull(page) ?: activeTabs.first()
         val isSearchingAllMedia = searchQuery.isNotEmpty() && (pageTab == MediaTab.VIDEOS || pageTab == MediaTab.AUDIOS) && searchScope == SearchScope.ALL_MEDIA
         val isSearchingTabMedia = searchQuery.isNotEmpty() && (pageTab == MediaTab.VIDEOS || pageTab == MediaTab.AUDIOS) && searchScope == SearchScope.CURRENT_TYPE
-        val isFolderLevel = currentSelectedFolder == null && selectedPlaylistForDetails == null && !isSearchingAllMedia && !isSearchingTabMedia
+        // Vídeos y audios muestran sus archivos directamente; solo listas e historial viven en "nivel carpeta".
+        val isFolderLevel = currentSelectedFolder == null &&
+            selectedPlaylistForDetails == null &&
+            !isSearchingAllMedia &&
+            !isSearchingTabMedia &&
+            pageTab != MediaTab.VIDEOS &&
+            pageTab != MediaTab.AUDIOS
         val pageContextKey = when {
             pageTab == MediaTab.VIDEOS && selectedVideoFolder != null -> "folder_video_$selectedVideoFolder"
             pageTab == MediaTab.VIDEOS -> "tab_videos"

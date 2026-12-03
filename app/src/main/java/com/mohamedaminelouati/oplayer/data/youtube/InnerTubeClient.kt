@@ -32,6 +32,7 @@ object InnerTubeClient {
     private const val API_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8"
     private const val SEARCH_URL = "https://www.youtube.com/youtubei/v1/search"
     private const val MUSIC_SEARCH_URL = "https://music.youtube.com/youtubei/v1/search"
+    private const val MUSIC_BROWSE_URL = "https://music.youtube.com/youtubei/v1/browse"
 
     private val jsonType = "application/json; charset=utf-8".toMediaType()
 
@@ -81,6 +82,44 @@ object InnerTubeClient {
                 }
             }
         return results
+    }
+
+    // ------------------------------ Inicio ----------------------------------
+
+    /** Inicio de YouTube Music: estantes de canciones y álbumes. */
+    fun browseMusicHome(): List<YouTubeItem> {
+        val body = JsonObject().apply {
+            add("context", webContext("WEB_REMIX", "1.20241125.01.00"))
+            addProperty("browseId", "FEmusic_home")
+        }
+        val root = post("$MUSIC_BROWSE_URL?key=$API_KEY", body)
+        val results = LinkedHashMap<String, YouTubeItem>()
+        collectMusicRenderers(root, results)
+        return results.values.toList()
+    }
+
+    private fun collectMusicRenderers(
+        element: JsonElement?,
+        out: MutableMap<String, YouTubeItem>,
+        depth: Int = 0,
+    ) {
+        if (element == null || depth > 40) return
+        when {
+            element.isJsonObject -> {
+                val obj = element.asJsonObject
+                if (obj.has("musicResponsiveListItemRenderer") || obj.has("musicTwoRowItemRenderer")) {
+                    parseMusicRenderer(obj)?.let { out.putIfAbsent(it.videoId, it) }
+                }
+                obj.entrySet().forEach { (key, value) ->
+                    if (key != "musicResponsiveListItemRenderer" && key != "musicTwoRowItemRenderer") {
+                        collectMusicRenderers(value, out, depth + 1)
+                    }
+                }
+            }
+            element.isJsonArray -> element.asJsonArray.forEach {
+                collectMusicRenderers(it, out, depth + 1)
+            }
+        }
     }
 
     // ---------------------------- Reproducción ------------------------------

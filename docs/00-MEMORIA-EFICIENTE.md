@@ -13,8 +13,8 @@
 | Repo | `wonk3210123-ship-it/VaultTube` (privado, `master`) |
 | Build local | `C:\vt` (ruta corta obligatoria en Windows) |
 | Plataforma | **Teléfono Android** (vertical y horizontal). La TV solo se usó como dispositivo de humo. |
-| Estado | **1.1.0 en curso** (VT-12): descargas de audio a `Música/VaultTube` y vídeo a `Películas/VaultTube`, pantalla Descargas y carátulas en la biblioteca. Release 1.0.0 publicada antes. **Falta validar la descarga completa en teléfono** (ADB se desconectó a mitad de la prueba) |
-| Calidad | `:app:compileFastDebugKotlin`, `:app:assembleFastDebug` y `:app:assembleRelease` en verde (VT-12); APK 1.1.0 instalado con `adb install -r` |
+| Estado | **1.1.0**: descargas a Música/Películas con pantalla Descargas y carátulas, biblioteca **sin carpetas**, inicio de YouTube (tendencias) y YouTube Music (estantes), pestaña Reportes semana/mes/año y categoría neón. **Falta validar en teléfono** (ADB desconectado) |
+| Calidad | `:app:compileFastDebugKotlin` en verde tras todos los cambios; `assembleRelease` para la publicación de 1.1.0 |
 
 ## 2. Decisiones vigentes
 
@@ -50,6 +50,17 @@
   app**: biblioteca local, YouTube y YouTube Music.
 - **D-15**: la estética neón (VT-15) se **añade** a los 45 temas actuales, sin
   reemplazar la galería.
+- **D-16 (2026-12-03)**: la biblioteca **no muestra carpetas**; las pestañas
+  Vídeos y Audios listan directamente los archivos (`sortedVideos`/`sortedAudios`
+  parten de todos los medios). Solo Listas e Historial conservan su nivel propio.
+- **D-17**: el inicio de YouTube usa el **kiosco de tendencias de NewPipe**
+  (InnerTube devuelve 400 para `FEtrending`); el inicio de YouTube Music usa
+  `browse` de InnerTube (`FEmusic_home`), verificado con respuesta real.
+- **D-18**: los reportes se guardan en `play_stats` (día, URI, título, artista,
+  tipo y contador) desde `PlaybackConnection.recordItemStarted`, con deduplicado
+  de 3 s; cuentan todo lo reproducido en la app.
+- **D-19**: el login de Google para YouTube queda **pendiente** (riesgo de
+  `disallowed_useragent` y Términos de Servicio); no entra en 1.1.0.
 
 ## 3. Pendientes ahora
 
@@ -59,9 +70,9 @@
 - [ ] YouTube Music: playlists, historial y mini-player específico.
 - [x] Descargas nativas de vídeo/audio con selector de calidad (NewPipe, sin FFmpeg).
 - [x] **VT-12:** descargas a Música/Películas del teléfono, metadata, pantalla Descargas y carátulas en la biblioteca. Compila e instala; **falta probar una descarga completa en el teléfono**.
-- [ ] VT-13: inicio de YouTube/YouTube Music con tendencias y estantes; investigar login de Google.
-- [ ] VT-14: reportes semanales, mensuales y anuales de lo más escuchado.
-- [ ] VT-15: estilos neón + animaciones suaves entre secciones.
+- [x] **VT-13 (sin login):** inicio de YouTube con tendencias (NewPipe) e inicio de YouTube Music con estantes (InnerTube). Login de Google pendiente (D-19).
+- [x] **VT-14:** pestaña Reportes con semana/mes/año.
+- [x] **VT-15:** categoría Neón (6 paletas) y línea degradada en la barra; animaciones existentes conservadas.
 - [ ] VT-16: validación en teléfono de layout, permisos, PiP y borrado/renombrado.
 - [ ] VT-17: descarga en primer plano (servicio/WorkManager); hoy muere si el sistema mata el proceso.
 - [ ] Sincronización con el esquema Supabase de YT-Vault.
@@ -81,9 +92,10 @@
 | VT-10 | Galería de 45 temas + tema/fondo desde imagen | Hecho |
 | VT-11 | Indexar descargas en la biblioteca | Hecho en VT-12 (validación en teléfono pendiente) |
 | VT-12 | Descargas a Música/Películas + pantalla Descargas + carátulas | Hecho (compila e instala; falta prueba completa) |
-| VT-13 | Inicio YouTube/YT Music con tendencias/estantes (+ login de Google aparte) | Nueva |
-| VT-14 | Reportes semanales/mensuales/anuales tipo Spotify | Nueva |
-| VT-15 | Estilos neón + animaciones | Nueva |
+| VT-13 | Inicio YouTube/YT Music con tendencias/estantes (+ login de Google aparte) | Hecho (sin login) |
+| VT-14 | Reportes semanales/mensuales/anuales tipo Spotify | Hecho |
+| VT-15 | Estilos neón + animaciones | Hecho (paletas + línea) |
+| VT-18 | Biblioteca sin carpetas (mostrar archivos) | Hecho |
 | VT-16 | Validación en teléfono (layout, permisos, PiP, reproducción) | Nueva |
 | VT-17 | Descargas en primer plano (servicio/WorkManager) | Nueva |
 | VT-06 | Sync Supabase | Nueva |
@@ -141,3 +153,21 @@ gh release create v1.0.0 app/build/outputs/apk/release/app-release.apk
 - **Bugs abiertos:** la descarga no sobrevive si el sistema mata el proceso
   (VT-17); el progreso no se reanuda.
 - **Siguiente:** reconectar el teléfono y completar la prueba; después VT-13.
+
+### 2026-12-03 — 1.1.0: feeds, reportes, neón y biblioteca plana
+
+- **Biblioteca:** las pestañas Vídeos y Audios ya no muestran carpetas; listan
+  directamente los archivos. `sortedVideos`/`sortedAudios` parten de todos los
+  medios y la selección múltiple usa URIs de archivos.
+- **YouTube:** al entrar carga el inicio con tendencias mediante el kiosco de
+  **NewPipe** (InnerTube da 400 en `FEtrending`); **YouTube Music** carga
+  `FEmusic_home` por InnerTube (verificado: 20 canciones + 10 álbumes). Las filas
+  de música usan carátula cuadrada.
+- **Reportes:** pestaña nueva con semana/mes/año, contadores en `play_stats`
+  (Room v13) registrados desde `PlaybackConnection` con deduplicado de 3 s.
+- **Neón:** categoría con 6 paletas y línea degradada sobre la barra inferior.
+- **Verificación:** `compileFastDebugKotlin` en verde; APK de release generado y
+  release `v1.1.0` publicada. Validación en dispositivo sigue pendiente por ADB
+  desconectado.
+- **Pendiente:** VT-16 (validación real), VT-17 (descarga en primer plano) y
+  login de Google (D-19).

@@ -289,24 +289,26 @@ fun HomeScreen(
 
     val sortedVideos = remember(videosInFolder, videos, searchQuery, searchScope, selectedVideoFolder, currentSortOrder) {
         val isSearchingAllVideos = searchQuery.isNotEmpty() && searchScope == SearchScope.CURRENT_TYPE
-        if (selectedVideoFolder == null && !isSearchingAllVideos) emptyList()
-        else {
-            val sourceList = if (isSearchingAllVideos) videos else videosInFolder
-            val list = if (searchQuery.isEmpty()) sourceList
-            else sourceList.filter { it.name.contains(searchQuery, ignoreCase = true) }
-            list.sortedWithOrder(currentSortOrder)
+        val sourceList = when {
+            isSearchingAllVideos -> videos
+            selectedVideoFolder != null -> videosInFolder
+            else -> videos
         }
+        val list = if (searchQuery.isEmpty()) sourceList
+        else sourceList.filter { it.name.contains(searchQuery, ignoreCase = true) }
+        list.sortedWithOrder(currentSortOrder)
     }
-    
+
     val sortedAudios = remember(audiosInFolder, audios, searchQuery, searchScope, selectedAudioFolder, currentSortOrder) {
         val isSearchingAllAudios = searchQuery.isNotEmpty() && searchScope == SearchScope.CURRENT_TYPE
-        if (selectedAudioFolder == null && !isSearchingAllAudios) emptyList()
-        else {
-            val sourceList = if (isSearchingAllAudios) audios else audiosInFolder
-            val list = if (searchQuery.isEmpty()) sourceList
-            else sourceList.filter { it.name.contains(searchQuery, ignoreCase = true) }
-            list.sortedWithOrder(currentSortOrder)
+        val sourceList = when {
+            isSearchingAllAudios -> audios
+            selectedAudioFolder != null -> audiosInFolder
+            else -> audios
         }
+        val list = if (searchQuery.isEmpty()) sourceList
+        else sourceList.filter { it.name.contains(searchQuery, ignoreCase = true) }
+        list.sortedWithOrder(currentSortOrder)
     }
 
     val sortedAllMedia = remember(videos, audios, searchQuery, searchScope, currentSortOrder) {
@@ -401,20 +403,8 @@ fun HomeScreen(
             showFullHistoryScreen -> sortedHistory.map { it.uri }
             selectedPlaylistForDetails != null -> sortedPlaylistItems.map { it.id.toString() }
             searchQuery.isNotEmpty() && searchScope == SearchScope.ALL_MEDIA && (selectedTab == MediaTab.VIDEOS || selectedTab == MediaTab.AUDIOS) -> sortedAllMedia.map { it.uri.toString() }
-            selectedTab == MediaTab.VIDEOS -> {
-                if (selectedVideoFolder != null || (searchQuery.isNotEmpty() && searchScope == SearchScope.CURRENT_TYPE)) {
-                    sortedVideos.map { it.uri.toString() }
-                } else {
-                    sortedVideoFolders.map { it.path }
-                }
-            }
-            selectedTab == MediaTab.AUDIOS -> {
-                if (selectedAudioFolder != null || (searchQuery.isNotEmpty() && searchScope == SearchScope.CURRENT_TYPE)) {
-                    sortedAudios.map { it.uri.toString() }
-                } else {
-                    sortedAudioFolders.map { it.path }
-                }
-            }
+            selectedTab == MediaTab.VIDEOS -> sortedVideos.map { it.uri.toString() }
+            selectedTab == MediaTab.AUDIOS -> sortedAudios.map { it.uri.toString() }
             selectedTab == MediaTab.PLAYLISTS -> sortedPlaylists.map { it.id.toString() }
             selectedTab == MediaTab.HISTORY -> sortedHistory.map { it.uri }
             else -> emptyList()
@@ -460,12 +450,8 @@ fun HomeScreen(
         }
     }
 
-    val isFolderLevel = remember(selectedTab, selectedVideoFolder, selectedAudioFolder, searchQuery, searchScope, showFullHistoryScreen, selectedPlaylistForDetails) {
-        !showFullHistoryScreen && selectedPlaylistForDetails == null && (
-            (selectedTab == MediaTab.VIDEOS && selectedVideoFolder == null && (searchQuery.isEmpty() || searchScope == SearchScope.CURRENT_FOLDER)) ||
-            (selectedTab == MediaTab.AUDIOS && selectedAudioFolder == null && (searchQuery.isEmpty() || searchScope == SearchScope.CURRENT_FOLDER))
-        )
-    }
+    // La biblioteca muestra directamente los archivos, no carpetas.
+    val isFolderLevel = false
 
     val isSelectionLocked = remember(selectedKeys, isFolderLevel, securityLockedFolders, securityLockedMedia) {
         if (selectedKeys.isEmpty()) false

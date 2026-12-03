@@ -2,9 +2,19 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
-## [1.1.0] - En curso
+## [1.1.0] - 2026-12-03
 
 ### Añadido
+- **Biblioteca sin carpetas**: las pestañas Vídeos y Audios muestran directamente
+  los archivos del teléfono, ordenados y con miniatura, en lugar de tarjetas de
+  carpetas.
+- **Inicio de YouTube y YouTube Music**: al entrar se cargan los vídeos en
+  tendencia (NewPipe) y los estantes del inicio de YouTube Music (InnerTube), con
+  la búsqueda intacta. En música las carátulas son cuadradas, estilo YT Music.
+- **Reportes tipo Spotify**: nueva pestaña con lo más escuchado por semana, mes y
+  año, contando biblioteca local, YouTube y YouTube Music (Room `play_stats`).
+- **Estilos neón**: nueva categoría "Neón" con 6 paletas y línea degradada sobre
+  la barra de secciones.
 - **VT-12 · Descargas en la biblioteca**: el audio se guarda en `Música/VaultTube`
   y el vídeo en `Películas/VaultTube` (MediaStore en Android 10+; carpeta pública
   con `MediaScanner` en 8–9). Al terminar aparece en las pestañas de Audio/Vídeos

@@ -61,6 +61,18 @@ data class DownloadedMedia(
     val createdAt: Long = System.currentTimeMillis()
 )
 
+@Immutable
+@Entity(tableName = "play_stats", primaryKeys = ["day", "mediaUri"])
+data class PlayStat(
+    val day: String,
+    val mediaUri: String,
+    val title: String,
+    val artist: String?,
+    val isVideo: Boolean,
+    val playCount: Int,
+    val lastPlayed: Long = System.currentTimeMillis()
+)
+
 @Dao
 interface AppDao {
     @Query("SELECT * FROM playlists ORDER BY createdAt DESC")
@@ -167,6 +179,18 @@ interface AppDao {
 
     @Query("DELETE FROM downloaded_media")
     suspend fun clearDownloadedMedia()
+
+    @Query("SELECT * FROM play_stats WHERE day >= :fromDay ORDER BY playCount DESC")
+    fun getPlayStatsSinceFlow(fromDay: String): Flow<List<PlayStat>>
+
+    @Query("SELECT * FROM play_stats WHERE day = :day AND mediaUri = :mediaUri LIMIT 1")
+    suspend fun getPlayStat(day: String, mediaUri: String): PlayStat?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPlayStat(stat: PlayStat)
+
+    @Query("DELETE FROM play_stats")
+    suspend fun clearPlayStats()
 }
 
 @Immutable
@@ -177,7 +201,7 @@ data class CachedTree(
 )
 
 @TypeConverters(Converters::class)
-@Database(entities = [Playlist::class, PlaylistItem::class, RecentPlayback::class, VideoModel::class, AudioModel::class, CachedTree::class, DownloadedMedia::class], version = 12, exportSchema = false)
+@Database(entities = [Playlist::class, PlaylistItem::class, RecentPlayback::class, VideoModel::class, AudioModel::class, CachedTree::class, DownloadedMedia::class, PlayStat::class], version = 13, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun appDao(): AppDao
 
@@ -213,6 +237,17 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `play_stats` (" +
+                        "`day` TEXT NOT NULL, `mediaUri` TEXT NOT NULL, `title` TEXT NOT NULL, " +
+                        "`artist` TEXT, `isVideo` INTEGER NOT NULL, `playCount` INTEGER NOT NULL, " +
+                        "`lastPlayed` INTEGER NOT NULL, PRIMARY KEY(`day`, `mediaUri`))",
+                )
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -220,7 +255,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "app_database"
                 )
-                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
+                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
                     .build()
                 INSTANCE = instance
                 instance

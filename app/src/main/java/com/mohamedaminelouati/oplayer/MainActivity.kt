@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -31,6 +32,7 @@ import com.mohamedaminelouati.oplayer.ui.navigation.AppSection
 import com.mohamedaminelouati.oplayer.ui.feature.youtube.YouTubeScreen
 import com.mohamedaminelouati.oplayer.ui.feature.youtube.YouTubeSectionState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.MusicNote
@@ -589,6 +591,20 @@ fun MainScreen(
                         )
                     }
                 }
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(
+                            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.primary,
+                                    MaterialTheme.colorScheme.tertiary,
+                                    MaterialTheme.colorScheme.secondary,
+                                )
+                            )
+                        )
+                )
                 NavigationBar {
                     NavigationBarItem(
                         selected = section == AppSection.PLAYER,
@@ -607,6 +623,12 @@ fun MainScreen(
                         onClick = { section = AppSection.YOUTUBE_MUSIC },
                         icon = { Icon(Icons.Default.MusicNote, contentDescription = null) },
                         label = { Text("Music") },
+                    )
+                    NavigationBarItem(
+                        selected = section == AppSection.REPORTS,
+                        onClick = { section = AppSection.REPORTS },
+                        icon = { Icon(Icons.Default.BarChart, contentDescription = null) },
+                        label = { Text("Reportes") },
                     )
                     NavigationBarItem(
                         selected = section == AppSection.SETTINGS,
@@ -669,6 +691,11 @@ fun MainScreen(
                 },
                 onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
                 modifier = Modifier.padding(padding),
+            )
+
+            AppSection.REPORTS -> com.mohamedaminelouati.oplayer.ui.feature.reports.ReportsScreen(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = padding,
             )
 
             AppSection.SETTINGS -> Box(

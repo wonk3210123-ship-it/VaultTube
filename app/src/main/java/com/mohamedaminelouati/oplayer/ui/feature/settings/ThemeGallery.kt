@@ -56,12 +56,18 @@ data class ThemePalette(
 fun argb(hex: Long): Int = (0xFF000000L or hex).toInt()
 
 val themeCategories = listOf(
-    "Gamer", "Paisajes", "Rap", "Rock", "Jazz", "Reggae", "Reguetón",
+    "Neón", "Gamer", "Paisajes", "Rap", "Rock", "Jazz", "Reggae", "Reguetón",
     "Vallenato", "Ranchera", "Animales", "Carros", "Póster", "Artistas",
     "Álbum", "Creativo",
 )
 
 val themePalettes = listOf(
+    ThemePalette("Cian eléctrico", "Neón", 0x00F0FF, 0xFF00E5),
+    ThemePalette("Magenta neón", "Neón", 0xFF00A8, 0x7A00FF),
+    ThemePalette("Lima radiactiva", "Neón", 0x39FF14, 0x00B3FF),
+    ThemePalette("Violeta neón", "Neón", 0x9D4EDD, 0x00E5FF),
+    ThemePalette("Naranja neón", "Neón", 0xFF6A00, 0xFF00C8),
+    ThemePalette("Rosa neón", "Neón", 0xFF2E63, 0x00FFF0),
     ThemePalette("Neón verde", "Gamer", 0x00FF66, 0x00C2FF),
     ThemePalette("Cyber magenta", "Gamer", 0xFF00C8, 0x7B2CFF),
     ThemePalette("Esports rojo", "Gamer", 0xFF2D55, 0xFF9F0A),
