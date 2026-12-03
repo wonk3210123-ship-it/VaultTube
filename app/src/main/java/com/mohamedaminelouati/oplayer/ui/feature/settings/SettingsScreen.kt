@@ -43,6 +43,7 @@ enum class SettingsPage(
     val icon: ImageVector
 ) {
     APPEARANCE(R.string.section_appearance, R.string.settings_appearance_desc, Icons.Default.Palette),
+    THEMES(R.string.section_theme_gallery, R.string.settings_theme_gallery_desc, Icons.Default.Brush),
     APP_ICON(R.string.section_app_icon, R.string.settings_app_icon_desc, Icons.Default.AppShortcut),
     LANGUAGE(R.string.setting_language, R.string.setting_language_sub, Icons.Default.Language),
     PLAYBACK(R.string.section_playback, R.string.settings_playback_desc, Icons.Default.PlayCircle),
@@ -428,6 +429,7 @@ fun SettingsScreen(
                             themeViewModel = themeViewModel,
                             onNavigateToAppIcon = { currentSection = SettingsPage.APP_ICON }
                         )
+                        SettingsPage.THEMES -> SettingsThemeGallerySection(themeViewModel)
                         SettingsPage.APP_ICON -> SettingsAppIconSection(themeViewModel)
                         SettingsPage.LANGUAGE -> SettingsLanguageSection(themeViewModel)
                         SettingsPage.PLAYBACK -> SettingsPlaybackSection(themeViewModel, videoViewModel)

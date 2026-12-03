@@ -60,6 +60,43 @@ object NewPipeResolver {
         }
     }
 
+    fun listDownloadOptions(videoId: String): List<DownloadOption> {
+        ensureInitialized()
+        val url = "https://www.youtube.com/watch?v=$videoId"
+        val extractor = ServiceList.YouTube.getStreamExtractor(url)
+        extractor.fetchPage()
+
+        val videos = extractor.videoStreams
+            .filter { it.content.isNotBlank() }
+            .distinctBy { it.resolution }
+            .sortedByDescending { heightOf(it.resolution) }
+            .map { stream ->
+                DownloadOption(
+                    kind = DownloadKind.VIDEO,
+                    label = "Vídeo ${stream.resolution}",
+                    url = stream.content,
+                    suffix = stream.format?.suffix ?: "mp4",
+                    mime = stream.format?.mimeType ?: "video/mp4",
+                )
+            }
+
+        val audios = extractor.audioStreams
+            .filter { it.content.isNotBlank() }
+            .distinctBy { it.averageBitrate }
+            .sortedByDescending { it.averageBitrate }
+            .map { stream ->
+                DownloadOption(
+                    kind = DownloadKind.AUDIO,
+                    label = "Audio ${stream.averageBitrate} kbps",
+                    url = stream.content,
+                    suffix = stream.format?.suffix ?: "m4a",
+                    mime = stream.format?.mimeType ?: "audio/mp4",
+                )
+            }
+
+        return videos + audios
+    }
+
     private fun ensureInitialized() {
         if (initialized) return
         synchronized(this) {

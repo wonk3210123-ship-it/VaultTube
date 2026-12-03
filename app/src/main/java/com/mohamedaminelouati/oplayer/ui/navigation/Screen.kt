@@ -1,6 +1,15 @@
 package com.mohamedaminelouati.oplayer.ui.navigation
 
+import android.util.Base64
+import com.google.gson.Gson
 import com.mohamedaminelouati.oplayer.util.MediaUtils
+
+data class RemotePlayback(
+    val url: String = "",
+    val title: String? = null,
+    val artist: String? = null,
+    val artworkUrl: String? = null,
+)
 
 sealed class Screen(val route: String) {
     object Main : Screen("main?tab={tab}") {
@@ -20,28 +29,24 @@ sealed class Screen(val route: String) {
      * Base64 URL-safe para no romper sus escapes (`%3D`, `%2F`) al navegar.
      */
     object Remote : Screen("remote/{payload}") {
-        fun createRoute(url: String): String {
-            val payload = android.util.Base64.encodeToString(
-                url.toByteArray(Charsets.UTF_8),
-                android.util.Base64.URL_SAFE or
-                    android.util.Base64.NO_WRAP or
-                    android.util.Base64.NO_PADDING,
-            )
+        private val FLAGS = Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+
+        fun createRoute(
+            url: String,
+            title: String? = null,
+            artist: String? = null,
+            artworkUrl: String? = null,
+        ): String {
+            val json = Gson().toJson(RemotePlayback(url, title, artist, artworkUrl))
+            val payload = Base64.encodeToString(json.toByteArray(Charsets.UTF_8), FLAGS)
             return "remote/$payload"
         }
 
-        fun decode(payload: String): String = try {
-            String(
-                android.util.Base64.decode(
-                    payload,
-                    android.util.Base64.URL_SAFE or
-                        android.util.Base64.NO_WRAP or
-                        android.util.Base64.NO_PADDING,
-                ),
-                Charsets.UTF_8,
-            )
+        fun decode(payload: String): RemotePlayback? = try {
+            val json = String(Base64.decode(payload, FLAGS), Charsets.UTF_8)
+            Gson().fromJson(json, RemotePlayback::class.java)
         } catch (t: Throwable) {
-            ""
+            null
         }
     }
 

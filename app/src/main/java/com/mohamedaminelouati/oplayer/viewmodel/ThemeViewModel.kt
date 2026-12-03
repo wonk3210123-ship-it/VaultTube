@@ -125,6 +125,18 @@ class ThemeViewModel @Inject constructor(
             initialValue = AppIconStyle.DEFAULT
         )
 
+    val backgroundImageUri: StateFlow<String> = themePreferences.backgroundImageUri.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = ""
+    )
+
+    val backgroundFocus: StateFlow<String> = themePreferences.backgroundFocus.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = "center"
+    )
+
     val appLanguage: StateFlow<String> = themePreferences.appLanguage.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -224,6 +236,28 @@ class ThemeViewModel @Inject constructor(
     fun resetThemeColors() {
         viewModelScope.launch {
             themePreferences.resetThemeColors()
+        }
+    }
+
+    fun applyPalette(primary: Int, secondary: Int) {
+        viewModelScope.launch {
+            themePreferences.saveDarkPrimaryColor(primary)
+            themePreferences.saveDarkSecondaryColor(secondary)
+            themePreferences.saveLightPrimaryColor(primary)
+            themePreferences.saveLightSecondaryColor(secondary)
+            themePreferences.saveDynamicColor(false)
+        }
+    }
+
+    fun setBackgroundImageUri(uri: String) {
+        viewModelScope.launch {
+            themePreferences.saveBackgroundImageUri(uri)
+        }
+    }
+
+    fun setBackgroundFocus(focus: String) {
+        viewModelScope.launch {
+            themePreferences.saveBackgroundFocus(focus)
         }
     }
 

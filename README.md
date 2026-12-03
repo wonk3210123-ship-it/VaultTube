@@ -22,11 +22,35 @@ conservan su estado:
 | **YouTube Music** | Búsqueda en YouTube Music y reproducción en audio. |
 | **Ajustes** | Tema, reproductor, accesibilidad y ajustes de la app. |
 
+## Temas y personalización
+
+- **45 paletas** organizadas en 15 estilos: gamer, paisajes, rap, rock, jazz,
+  reggae, reguetón, vallenato, ranchera, animales, carros, póster, artistas,
+  álbum y creativo.
+- **Tema desde una imagen**: elige una foto y la app extrae sus colores
+  (Palette) para el tema claro y oscuro.
+- **Fondo propio** con punto de enfoque de 3×3; se muestra en YouTube y
+  YouTube Music con un velo para mantener la legibilidad.
+- Ajustes → **Galería de temas**.
+
+## Descargas
+
+Cada resultado de YouTube y YouTube Music tiene un botón de descarga con
+selector de calidad:
+
+- **Vídeo**: todos los formatos progresivos disponibles (144p a 4K, con audio).
+- **Audio**: todas las pistas de audio disponibles por bitrate.
+
+Las descargas van a la carpeta pública **Descargas** (MediaStore en Android 10+)
+y continúan en segundo plano al cambiar de pestaña.
+
 ## Estado
 
-- Base nativa **compilando** (`assembleFastDebug`).
-- YouTube: búsqueda y resolución de stream con NewPipe Extractor.
-- Pendiente: playlists, historial y descargas con `yt-dlp`, y pulido de YouTube Music.
+- **Release 1.0.0** firmada y publicada.
+- Base nativa para teléfono Android (retrato), `minSdk` 26, `targetSdk` 37.
+- YouTube y YouTube Music: búsqueda nativa, reproducción y descarga.
+- Pendiente: playlists propias de YouTube, historial de búsquedas y sincronía
+  de cuenta.
 
 ## Requisitos
 
@@ -37,14 +61,22 @@ conservan su estado:
 ## Compilar
 
 ```powershell
-# Windows
+# Windows — desarrollo
 .\gradlew.bat :app:assembleFastDebug
+
+# Windows — release firmada
+.\gradlew.bat :app:assembleRelease
 
 # macOS / Linux
 ./gradlew :app:assembleFastDebug
 ```
 
-El APK sale en `app/build/outputs/apk/fastDebug/`.
+El APK de desarrollo sale en `app/build/outputs/apk/fastDebug/` y el de release
+en `app/build/outputs/apk/release/app-release.apk`.
+
+Para firmar, define `VAULT_STORE_FILE`, `VAULT_STORE_PASSWORD`,
+`VAULT_KEY_ALIAS` y `VAULT_KEY_PASSWORD` en `~/.gradle/gradle.properties` o en
+el entorno. Nunca subas el keystore ni las contraseñas al repositorio.
 
 ---
 

@@ -189,6 +189,8 @@
     <string name="search_scope_all_tab">All in tab</string>
     <string name="section_about">About</string>
     <string name="section_appearance">Appearance</string>
+    <string name="section_theme_gallery">Galería de temas</string>
+    <string name="settings_theme_gallery_desc">Paletas por estilo, imagen y fondo</string>
     <string name="section_defaults">Default Preferences</string>
     <string name="section_excluded_folders">Excluded Folders</string>
     <string name="section_gestures">Gesture Controls</string>

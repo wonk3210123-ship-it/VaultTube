@@ -29,6 +29,7 @@ import com.mohamedaminelouati.oplayer.ui.feature.library.HomeScreen
 import com.mohamedaminelouati.oplayer.ui.navigation.Screen
 import com.mohamedaminelouati.oplayer.ui.navigation.AppSection
 import com.mohamedaminelouati.oplayer.ui.feature.youtube.YouTubeScreen
+import com.mohamedaminelouati.oplayer.ui.feature.youtube.YouTubeSectionState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SmartDisplay
@@ -107,6 +108,8 @@ class MainActivity : FragmentActivity() {
             val dynamicColor by themeViewModel.dynamicColor.collectAsState()
             val appIconPrimary by themeViewModel.appIconPrimaryColor.collectAsState()
             val appIconSecondary by themeViewModel.appIconSecondaryColor.collectAsState()
+            val backgroundImageUri by themeViewModel.backgroundImageUri.collectAsState()
+            val backgroundFocus by themeViewModel.backgroundFocus.collectAsState()
 
             LaunchedEffect(appIconPrimary, appIconSecondary) {
                 com.mohamedaminelouati.oplayer.util.AppIconManager.updateTaskDescription(
@@ -200,6 +203,20 @@ class MainActivity : FragmentActivity() {
                     }
 
                     Box(modifier = Modifier.fillMaxSize()) {
+                        if (backgroundImageUri.isNotBlank()) {
+                            coil.compose.AsyncImage(
+                                model = backgroundImageUri,
+                                contentDescription = null,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                alignment = com.mohamedaminelouati.oplayer.ui.feature.settings.backgroundAlignment(backgroundFocus),
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f))
+                            )
+                        }
                         SharedTransitionLayout {
                             NavHost(
                                 navController = navController,
@@ -362,10 +379,16 @@ class MainActivity : FragmentActivity() {
                                 )
                             ) { backStackEntry ->
                                 val payload = backStackEntry.arguments?.getString("payload") ?: ""
-                                val remoteUrl = Screen.Remote.decode(payload)
+                                val remote = Screen.Remote.decode(payload)
+                                val remoteUrl = remote?.url.orEmpty()
                                 LaunchedEffect(remoteUrl) {
                                     if (remoteUrl.isNotBlank()) {
-                                        playbackConnection.playRemote(remoteUrl)
+                                        playbackConnection.playRemote(
+                                            url = remoteUrl,
+                                            title = remote?.title,
+                                            artist = remote?.artist,
+                                            artworkUrl = remote?.artworkUrl,
+                                        )
                                     }
                                 }
                                 DisposableEffect(Unit) {
@@ -515,6 +538,8 @@ fun MainScreen(
     }
 
     var section by rememberSaveable { mutableStateOf(AppSection.PLAYER) }
+    val youtubeState = remember { YouTubeSectionState() }
+    val youtubeMusicState = remember { YouTubeSectionState() }
 
     Scaffold(
         bottomBar = {
@@ -590,16 +615,32 @@ fun MainScreen(
 
             AppSection.YOUTUBE -> YouTubeScreen(
                 musicMode = false,
-                onPlay = { url ->
-                    navController.navigate(Screen.Remote.createRoute(url))
+                state = youtubeState,
+                onPlay = { item, url ->
+                    navController.navigate(
+                        Screen.Remote.createRoute(
+                            url = url,
+                            title = item.title,
+                            artist = item.channel,
+                            artworkUrl = item.thumbnailUrl,
+                        )
+                    )
                 },
                 modifier = Modifier.padding(padding),
             )
 
             AppSection.YOUTUBE_MUSIC -> YouTubeScreen(
                 musicMode = true,
-                onPlay = { url ->
-                    navController.navigate(Screen.Remote.createRoute(url))
+                state = youtubeMusicState,
+                onPlay = { item, url ->
+                    navController.navigate(
+                        Screen.Remote.createRoute(
+                            url = url,
+                            title = item.title,
+                            artist = item.channel,
+                            artworkUrl = item.thumbnailUrl,
+                        )
+                    )
                 },
                 modifier = Modifier.padding(padding),
             )

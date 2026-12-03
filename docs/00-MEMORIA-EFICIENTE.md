@@ -13,8 +13,8 @@
 | Repo | `wonk3210123-ship-it/VaultTube` (privado, `master`) |
 | Build local | `C:\vt` (ruta corta obligatoria en Windows) |
 | Plataforma | **Teléfono Android** (vertical y horizontal). La TV solo se usó como dispositivo de humo. |
-| Estado | Base compilando; 4 secciones; búsqueda y resolución de streams validadas en un dispositivo de prueba; **falta validar en teléfono**: layout vertical, permisos de medios, PiP y reproducción |
-| Calidad | `:app:compileFastDebugKotlin` y `:app:assembleFastDebug` en verde; `NewPipeSmokeTest` resuelve un vídeo real |
+| Estado | **Release 1.0.0 firmada**; 4 secciones; galería de 45 temas, tema/fondo desde imagen y descargas de vídeo/audio con calidades. **Falta validar en teléfono**: layout vertical, permisos de medios, PiP y reproducción real |
+| Calidad | `:app:compileFastDebugKotlin`, `:app:assembleFastDebug` y `:app:assembleRelease` en verde |
 
 ## 2. Decisiones vigentes
 
@@ -31,6 +31,13 @@
 - **D-09**: la plataforma objetivo es **teléfono Android**. Las pruebas en TV son
   solo de humo; la validación real exige un teléfono (vertical, permisos de
   medios, PiP y reproducción).
+- **D-10**: los temas se aplican con las cuatro setters existentes de
+  `ThemePreferences` (sin motor nuevo); 45 paletas en 15 estilos y extracción de
+  colores con `androidx.palette` desde una imagen elegida.
+- **D-11**: las descargas usan los flujos de NewPipe ya resueltos y se guardan en
+  Descargas vía MediaStore (Android 10+) o almacenamiento privado (8–9), sin
+  `yt-dlp` ni FFmpeg. El botón de descarga vive en cada resultado de YouTube y
+  YouTube Music con selector de calidad.
 
 ## 3. Pendientes ahora
 
@@ -38,9 +45,10 @@
       `READ_MEDIA_*`, PiP y reproducción de YouTube.
 - [ ] Pulir YouTube: paginación, filtros y estados de error finos.
 - [ ] YouTube Music: playlists, historial y mini-player específico.
-- [ ] Descargas con `yt-dlp` + FFmpeg (portar `NouYtDlp.kt` de YT-Vault).
+- [x] Descargas nativas de vídeo/audio con selector de calidad (NewPipe, sin FFmpeg).
+- [ ] Indexar las descargas en la biblioteca local (escaneo tras descargar).
 - [ ] Sincronización con el esquema Supabase de YT-Vault.
-- [ ] Validación en dispositivo real (red, reproducción, PiP).
+- [ ] Validación en teléfono real (red, reproducción, PiP, descargas).
 - [ ] Editar la colección de iconos/alias y textos heredados de O Media Player.
 
 ## 4. Backlog abierto
@@ -52,7 +60,9 @@
 | VT-03 | YouTube nativo (búsqueda + stream + reproducción) | Búsqueda y resolución validadas en TV; falta confirmar reproducción |
 | VT-04 | YouTube Music con audio | Hecho básico |
 | VT-09 | Ruta remota Base64 + `playRemote` (URL firmada sin romper) | Cerrado |
-| VT-05 | Descargas `yt-dlp`/FFmpeg | Nueva |
+| VT-05 | Descargas nativas vídeo/audio con calidades | Hecho (MediaStore) |
+| VT-10 | Galería de 45 temas + tema/fondo desde imagen | Hecho |
+| VT-11 | Indexar descargas en la biblioteca | Nueva |
 | VT-06 | Sync Supabase | Nueva |
 | VT-07 | Playlists e historial de YouTube | Nueva |
 | VT-08 | Crash en Android TV por `TaskDescription.setIcon` | Cerrado (captura `Throwable`) |
@@ -71,4 +81,19 @@
 Set-Location C:\vt
 .\gradlew.bat :app:compileFastDebugKotlin
 .\gradlew.bat :app:assembleFastDebug
+.\gradlew.bat :app:assembleRelease
+gh release create v1.0.0 app/build/outputs/apk/release/app-release.apk
 ```
+
+## 7. Bitácora
+
+### 2026-12-03 — Release 1.0.0
+
+- Añadida galería de temas (45 paletas, 15 estilos) y tema/fondo desde imagen
+  con `androidx.palette`; fondo con enfoque 3×3 visible en YouTube/YT Music.
+- Añadido botón de descarga con selector de calidad en cada resultado; descarga
+  en segundo plano a Descargas (MediaStore) con progreso.
+- Estado de YouTube conservado entre pestañas; metadatos en el reproductor
+  remoto.
+- Creado keystore de release fuera del repo y firmada `1.0.0`.
+- Pendiente: validar en teléfono real e indexar las descargas en la biblioteca.

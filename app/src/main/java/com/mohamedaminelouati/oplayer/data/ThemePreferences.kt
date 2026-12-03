@@ -111,6 +111,8 @@ class ThemePreferences(private val context: Context) {
     private val APP_ICON_KEY = stringPreferencesKey("app_icon_style")
     private val APP_ICON_PRIMARY_COLOR_KEY = intPreferencesKey("app_icon_primary_color")
     private val APP_ICON_SECONDARY_COLOR_KEY = intPreferencesKey("app_icon_secondary_color")
+    private val BACKGROUND_IMAGE_URI_KEY = stringPreferencesKey("background_image_uri")
+    private val BACKGROUND_FOCUS_KEY = stringPreferencesKey("background_focus")
 
     val appIconPrimaryColor: Flow<Int> = context.dataStore.data.map { preferences ->
         preferences[APP_ICON_PRIMARY_COLOR_KEY] ?: com.mohamedaminelouati.oplayer.ui.theme.DefaultDarkPrimaryInt
@@ -217,6 +219,14 @@ class ThemePreferences(private val context: Context) {
 
     val showHistoryDate: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[SHOW_HISTORY_DATE_KEY] ?: true
+    }
+
+    val backgroundImageUri: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[BACKGROUND_IMAGE_URI_KEY] ?: ""
+    }
+
+    val backgroundFocus: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[BACKGROUND_FOCUS_KEY] ?: "center"
     }
 
     val speedScope: Flow<PlaybackSpeedScope> = context.dataStore.data.map { preferences ->
@@ -342,6 +352,19 @@ class ThemePreferences(private val context: Context) {
     suspend fun saveLightSecondaryColor(color: Int) {
         context.dataStore.edit { preferences ->
             preferences[LIGHT_SECONDARY_COLOR_KEY] = color
+        }
+    }
+
+    suspend fun saveBackgroundImageUri(uri: String) {
+        context.dataStore.edit { preferences ->
+            if (uri.isBlank()) preferences.remove(BACKGROUND_IMAGE_URI_KEY)
+            else preferences[BACKGROUND_IMAGE_URI_KEY] = uri
+        }
+    }
+
+    suspend fun saveBackgroundFocus(focus: String) {
+        context.dataStore.edit { preferences ->
+            preferences[BACKGROUND_FOCUS_KEY] = focus
         }
     }
 

@@ -2,6 +2,38 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
+## [1.0.0] - 2026-12-03
+
+Primera release pública, firmada, para teléfono Android.
+
+### Añadido
+- **Galería de temas** con 45 paletas en 15 estilos (gamer, paisajes, rap, rock,
+  jazz, reggae, reguetón, vallenato, ranchera, animales, carros, póster,
+  artistas, álbum y creativo), seleccionables desde Ajustes.
+- **Tema a partir de una imagen** con `androidx.palette`: extrae color vibrante
+  y dominante y los aplica al tema claro y oscuro.
+- **Fondo personalizado** con punto de enfoque 3×3, persistido en DataStore y
+  dibujado con velo en YouTube y YouTube Music.
+- **Descarga de vídeo y audio con selector de calidad** en cada resultado de
+  YouTube y YouTube Music:
+  - Vídeo: formatos progresivos disponibles, ordenados de mayor a menor
+    resolución.
+  - Audio: pistas disponibles ordenadas por bitrate.
+  - Progreso en vivo y descarga en segundo plano (MediaStore en Android 10+).
+- El estado de búsqueda y resultados de YouTube/YouTube Music se conserva al
+  cambiar de pestaña.
+- El reproductor remoto recibe título, canal y miniatura del vídeo.
+
+### Corregido
+- La navegación al reproductor remoto decodifica un payload Base64 con metadatos
+  en lugar de una URL suelta.
+
+### Notas
+- Release firmada con un keystore propio; las credenciales viven fuera del
+  repositorio.
+- En Android 8–9 las descargas van al almacenamiento privado de la app; en
+  Android 10+ a la carpeta pública Descargas.
+
 ## [1.0.0-base] - 2026-12-02
 
 Primera base nativa de VaultTube, creada desde O Media Player.

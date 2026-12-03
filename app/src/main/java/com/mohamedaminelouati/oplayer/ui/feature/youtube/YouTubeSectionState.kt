@@ -1,0 +1,18 @@
+package com.mohamedaminelouati.oplayer.ui.feature.youtube
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.mohamedaminelouati.oplayer.data.youtube.YouTubeItem
+
+/**
+ * Estado de una pestaña de YouTube. Vive en `MainScreen`, así que la búsqueda
+ * y los resultados se conservan al cambiar de sección.
+ */
+class YouTubeSectionState {
+    var query by mutableStateOf("")
+    var items by mutableStateOf<List<YouTubeItem>>(emptyList())
+    var isLoading by mutableStateOf(false)
+    var resolvingId by mutableStateOf<String?>(null)
+    var message by mutableStateOf<String?>(null)
+}
