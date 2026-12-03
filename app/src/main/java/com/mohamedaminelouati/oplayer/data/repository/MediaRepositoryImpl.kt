@@ -105,6 +105,9 @@ class MediaRepositoryImpl @Inject constructor(
         return appDao.getCachedTree(id)
     }
 
+    override fun getDownloadedMedia(): Flow<List<com.mohamedaminelouati.oplayer.data.DownloadedMedia>> =
+        appDao.getDownloadedMediaFlow()
+
     override suspend fun saveCachedTree(id: String, treeJson: String) {
         appDao.insertCachedTree(com.mohamedaminelouati.oplayer.data.CachedTree(id, treeJson))
     }

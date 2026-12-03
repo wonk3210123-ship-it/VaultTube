@@ -356,6 +356,7 @@ fun HomeScreen(
 
     val videosByUri by viewModel.videosByUri.collectAsStateWithLifecycle()
     val audiosByUri by audioViewModel.audiosByUri.collectAsStateWithLifecycle()
+    val downloadedCovers by viewModel.downloadedCovers.collectAsStateWithLifecycle()
 
     val sortedPlaylistItems = remember(playlistItems, searchQuery, currentSortOrder, videosByUri, audiosByUri) {
         fun getItemName(item: PlaylistItem): String {
@@ -1017,7 +1018,8 @@ fun HomeScreen(
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED &&
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED
     } else {
-        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
     }
 
     var hasPermission by remember { mutableStateOf(checkPermission()) }
@@ -1445,7 +1447,7 @@ fun HomeScreen(
         },
         floatingActionButton = {
             if (!hasPermission) {
-                ExtendedFloatingActionButton(modifier = Modifier.padding(bottom = 80.dp), text = { Text(stringResource(R.string.grant_access)) }, icon = { Icon(Icons.Default.AddCircle, null) }, onClick = { launcher.launch(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) arrayOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO) else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)) }, containerColor = Color.White, contentColor = Color(0xFF1A1A1A), shape = RoundedCornerShape(16.dp))
+                ExtendedFloatingActionButton(modifier = Modifier.padding(bottom = 80.dp), text = { Text(stringResource(R.string.grant_access)) }, icon = { Icon(Icons.Default.AddCircle, null) }, onClick = { launcher.launch(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) arrayOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO) else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE)) }, containerColor = Color.White, contentColor = Color(0xFF1A1A1A), shape = RoundedCornerShape(16.dp))
             }
         }
     ) { padding ->
@@ -1545,6 +1547,7 @@ fun HomeScreen(
                 audios = audios,
                 videosByUri = videosByUri,
                 audiosByUri = audiosByUri,
+                downloadCovers = downloadedCovers,
                 isVideoPlaying = isVideoPlaying,
                 isAudioPlaying = isAudioPlaying,
                 activeVideoUri = activeVideoUri,

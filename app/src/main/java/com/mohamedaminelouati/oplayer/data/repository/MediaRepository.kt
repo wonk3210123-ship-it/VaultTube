@@ -15,6 +15,8 @@ interface MediaRepository {
     
     suspend fun syncMediaWithSystem()
 
+    fun getDownloadedMedia(): Flow<List<com.mohamedaminelouati.oplayer.data.DownloadedMedia>>
+
     suspend fun removeAudiosFromCache(uris: List<String>)
 
     suspend fun removeVideosFromCache(uris: List<String>)

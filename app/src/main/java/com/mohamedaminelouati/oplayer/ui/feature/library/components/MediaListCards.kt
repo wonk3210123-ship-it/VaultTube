@@ -47,6 +47,7 @@ import com.mohamedaminelouati.oplayer.ui.theme.LocalSavePositionOnQuit
 @Composable
 fun VideoListItem(
     video: VideoModel,
+    coverUrl: String? = null,
     isPlaying: Boolean = false,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
@@ -125,8 +126,12 @@ fun VideoListItem(
                         .clip(RoundedCornerShape(16.dp))
                 ) {
                     val context = LocalContext.current
-                    val imageRequest = remember(video.id) {
-                        videoThumbImageRequest(context, video.uri, "thumb_${video.id}")
+                    val imageRequest = remember(video.id, coverUrl) {
+                        if (coverUrl != null) {
+                            ImageRequest.Builder(context).data(coverUrl).build()
+                        } else {
+                            videoThumbImageRequest(context, video.uri, "thumb_${video.id}")
+                        }
                     }
                     AsyncImage(
                         model = imageRequest,
@@ -341,6 +346,7 @@ fun VideoListItem(
 @Composable
 fun AudioListItem(
     audio: AudioModel,
+    coverUrl: String? = null,
     isPlaying: Boolean = false,
     onClick: () -> Unit,
     onDeleteClick: () -> Unit,
@@ -428,9 +434,9 @@ fun AudioListItem(
                 )
 
                 val context = LocalContext.current
-                val imageRequest = remember(albumArtUri) {
+                val imageRequest = remember(albumArtUri, coverUrl) {
                     ImageRequest.Builder(context)
-                        .data(albumArtUri)
+                        .data(coverUrl ?: albumArtUri)
                         .build()
                 }
                 AsyncImage(

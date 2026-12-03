@@ -444,6 +444,30 @@ class MainActivity : FragmentActivity() {
                                     onBack = { navController.popBackStack() }
                                 )
                             }
+                            composable(
+                                route = Screen.Downloads.route,
+                                enterTransition = {
+                                    fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing)) +
+                                            slideInHorizontally(initialOffsetX = { it / 4 }, animationSpec = tween(200, easing = FastOutSlowInEasing))
+                                },
+                                exitTransition = { fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing)) },
+                                popEnterTransition = { fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing)) },
+                                popExitTransition = {
+                                    fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing)) +
+                                            slideOutHorizontally(targetOffsetX = { it / 4 }, animationSpec = tween(200, easing = FastOutSlowInEasing))
+                                },
+                            ) {
+                                com.mohamedaminelouati.oplayer.ui.feature.downloads.DownloadsScreen(
+                                    onBack = { navController.popBackStack() },
+                                    onPlay = { uri, isVideo ->
+                                        if (isVideo) {
+                                            navController.navigate(Screen.Player.createRoute(uri, from = "downloads"))
+                                        } else {
+                                            navController.navigate(Screen.AudioPlayer.createRoute(uri, from = "downloads"))
+                                        }
+                                    },
+                                )
+                            }
                         }
                     }
 
@@ -626,6 +650,7 @@ fun MainScreen(
                         )
                     )
                 },
+                onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
                 modifier = Modifier.padding(padding),
             )
 
@@ -642,6 +667,7 @@ fun MainScreen(
                         )
                     )
                 },
+                onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
                 modifier = Modifier.padding(padding),
             )
 

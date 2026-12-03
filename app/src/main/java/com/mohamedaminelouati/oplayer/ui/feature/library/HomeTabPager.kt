@@ -72,6 +72,7 @@ fun HomeTabPager(
     audios: List<AudioModel>,
     videosByUri: Map<String, VideoModel>,
     audiosByUri: Map<String, AudioModel>,
+    downloadCovers: Map<String, String> = emptyMap(),
     isVideoPlaying: Boolean,
     isAudioPlaying: Boolean,
     activeVideoUri: String?,
@@ -427,6 +428,7 @@ fun HomeTabPager(
                                         val isLocked = isMediaProtected(uriStr, item.model.path.substringBeforeLast("/", ""))
                                         VideoGridItem(
                                             video = item.model,
+                                            coverUrl = downloadCovers[uriStr],
                                             isPlaying = isVideoPlaying && activeVideoUri == uriStr,
                                             sharedTransitionScope = sharedTransitionScope,
                                             animatedVisibilityScope = animatedVisibilityScope,
@@ -453,6 +455,7 @@ fun HomeTabPager(
                                         val isLocked = isMediaProtected(uriStr, item.model.path.substringBeforeLast("/", ""))
                                         AudioGridItem(
                                             audio = item.model,
+                                            coverUrl = downloadCovers[uriStr],
                                             isPlaying = isAudioPlaying && activeAudioUri == uriStr,
                                             onClick = { uri ->
                                                 runWithMediaAuth(uriStr) {
@@ -480,6 +483,7 @@ fun HomeTabPager(
                                 val isLocked = isMediaProtected(uriStr, video.path.substringBeforeLast("/", ""))
                                 VideoGridItem(
                                     video = video,
+                                    coverUrl = downloadCovers[uriStr],
                                     isPlaying = isVideoPlaying && activeVideoUri == uriStr,
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedVisibilityScope = animatedVisibilityScope,
@@ -507,6 +511,7 @@ fun HomeTabPager(
                                 val isLocked = isMediaProtected(uriStr, audio.path.substringBeforeLast("/", ""))
                                 AudioGridItem(
                                     audio = audio,
+                                    coverUrl = downloadCovers[uriStr],
                                     isPlaying = isAudioPlaying && activeAudioUri == uriStr,
                                     onClick = { uri ->
                                         runWithMediaAuth(uriStr) {
@@ -655,6 +660,7 @@ fun HomeTabPager(
                                         val isLocked = isMediaProtected(uriStr, item.model.path.substringBeforeLast("/", ""))
                                         VideoListItem(
                                             video = item.model,
+                                            coverUrl = downloadCovers[uriStr],
                                             isPlaying = isVideoPlaying && activeVideoUri == uriStr,
                                             sharedTransitionScope = sharedTransitionScope,
                                             animatedVisibilityScope = animatedVisibilityScope,
@@ -681,6 +687,7 @@ fun HomeTabPager(
                                         val isLocked = isMediaProtected(uriStr, item.model.path.substringBeforeLast("/", ""))
                                         AudioListItem(
                                             audio = item.model,
+                                            coverUrl = downloadCovers[uriStr],
                                             isPlaying = isAudioPlaying && activeAudioUri == uriStr,
                                             onClick = {
                                                 runWithMediaAuth(uriStr) {
@@ -708,6 +715,7 @@ fun HomeTabPager(
                                 val isLocked = isMediaProtected(uriStr, video.path.substringBeforeLast("/", ""))
                                 VideoListItem(
                                     video = video,
+                                    coverUrl = downloadCovers[uriStr],
                                     isPlaying = isVideoPlaying && activeVideoUri == uriStr,
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedVisibilityScope = animatedVisibilityScope,
@@ -735,6 +743,7 @@ fun HomeTabPager(
                                 val isLocked = isMediaProtected(uriStr, audio.path.substringBeforeLast("/", ""))
                                 AudioListItem(
                                     audio = audio,
+                                    coverUrl = downloadCovers[uriStr],
                                     isPlaying = isAudioPlaying && activeAudioUri == uriStr,
                                     onClick = {
                                         runWithMediaAuth(uriStr) {

@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -66,6 +67,7 @@ fun YouTubeScreen(
     musicMode: Boolean,
     state: YouTubeSectionState,
     onPlay: (YouTubeItem, String) -> Unit,
+    onOpenDownloads: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -141,11 +143,21 @@ fun YouTubeScreen(
             .fillMaxSize()
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        Text(
-            text = if (musicMode) "YouTube Music" else "YouTube",
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(bottom = 8.dp),
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = if (musicMode) "YouTube Music" else "YouTube",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onOpenDownloads) {
+                Icon(Icons.Default.Folder, contentDescription = "Descargas")
+            }
+        }
         downloadState?.let { ds ->
             Card(
                 modifier = Modifier
@@ -303,7 +315,7 @@ fun YouTubeScreen(
                 TextButton(
                     enabled = selectedOption != null && !optionsLoading,
                     onClick = {
-                        selectedOption?.let { YouTubeDownloader.start(context, item, it) }
+                        selectedOption?.let { YouTubeDownloader.start(context, item, it, musicMode) }
                         downloadTarget = null
                     },
                 ) { Text("Descargar") }

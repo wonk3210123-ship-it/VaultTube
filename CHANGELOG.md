@@ -2,6 +2,32 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
+## [1.1.0] - En curso
+
+### Añadido
+- **VT-12 · Descargas en la biblioteca**: el audio se guarda en `Música/VaultTube`
+  y el vídeo en `Películas/VaultTube` (MediaStore en Android 10+; carpeta pública
+  con `MediaScanner` en 8–9). Al terminar aparece en las pestañas de Audio/Vídeos
+  del Reproductor, sin pasos manuales.
+- Metadatos en el archivo descargado: título, canal como artista y álbum
+  (`YouTube` o `YouTube Music`), más `IS_MUSIC` para el audio.
+- **Pantalla Descargas** (icono de carpeta en YouTube/YouTube Music) con carátula,
+  tipo, canal, reproducción y borrado.
+- **Carátulas de YouTube** en las listas y cuadrículas de la biblioteca cuando el
+  elemento se descargó desde la app (tabla `downloaded_media`, Room v12).
+- Nombres de archivo con tildes y ñ (antes se sustituían por `_`).
+
+### Corregido
+- Una descarga fallida ya no deja una fila `IS_PENDING=1` invisible en MediaStore:
+  se borra al fallar.
+- En Android 8–9 se declara y solicita `WRITE_EXTERNAL_STORAGE` para poder escribir
+  en Música/Películas.
+
+### Pendiente
+- Validar la descarga completa en teléfono (la prueba se cortó al desconectarse
+  ADB). Las descargas siguen muriendo si el sistema mata el proceso: falta un
+  servicio en primer plano o WorkManager (VT-17).
+
 ## [1.0.0] - 2026-12-03
 
 Primera release pública, firmada, para teléfono Android.

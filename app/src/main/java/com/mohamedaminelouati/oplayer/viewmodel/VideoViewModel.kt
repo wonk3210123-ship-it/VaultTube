@@ -61,6 +61,16 @@ class VideoViewModel @Inject constructor(
     val playlists: StateFlow<List<Playlist>> = playlistUseCases.getPlaylists()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    /** Carátulas de lo descargado desde YouTube, indexadas por URI del archivo. */
+    val downloadedCovers: StateFlow<Map<String, String>> = mediaRepository.getDownloadedMedia()
+        .map { downloads ->
+            downloads.mapNotNull { media ->
+                val cover = media.thumbnailUrl?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                media.uri to cover
+            }.toMap()
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
     fun addToPlaylist(playlistId: Int, videoUri: String) {
         viewModelScope.launch {
             playlistUseCases.addToPlaylist(playlistId, videoUri, "video")

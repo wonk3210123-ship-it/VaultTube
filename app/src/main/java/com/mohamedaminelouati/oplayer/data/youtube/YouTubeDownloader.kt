@@ -2,9 +2,13 @@ package com.mohamedaminelouati.oplayer.data.youtube
 
 import android.content.ContentValues
 import android.content.Context
+import android.media.MediaScannerConnection
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import com.mohamedaminelouati.oplayer.data.AppDatabase
+import com.mohamedaminelouati.oplayer.data.DownloadedMedia
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,9 +35,9 @@ data class DownloadOption(
 )
 
 /**
- * Descarga flujos ya resueltos por NewPipe a la carpeta pública de Descargas
- * (MediaStore en Android 10+). No depende de la pantalla, así que sigue
- * avanzando aunque el usuario cambie de pestaña.
+ * Descarga flujos ya resueltos por NewPipe a las colecciones públicas del
+ * teléfono: audio en Música/VaultTube y vídeo en Películas/VaultTube. Así la
+ * biblioteca local los indexa sola y otras apps también los ven.
  */
 object YouTubeDownloader {
 
@@ -44,6 +48,10 @@ object YouTubeDownloader {
         val done: Boolean = false,
         val message: String? = null,
     )
+
+    private const val AUDIO_FOLDER = "Music/VaultTube"
+    private const val VIDEO_FOLDER = "Movies/VaultTube"
+    private const val FOLDER_NAME = "VaultTube"
 
     private val _state = MutableStateFlow<State?>(null)
     val state: StateFlow<State?> = _state.asStateFlow()
@@ -60,10 +68,19 @@ object YouTubeDownloader {
         _state.value = null
     }
 
-    fun start(context: Context, item: YouTubeItem, option: DownloadOption) {
+    fun start(
+        context: Context,
+        item: YouTubeItem,
+        option: DownloadOption,
+        musicMode: Boolean = false,
+    ) {
         val appContext = context.applicationContext
         if (_state.value?.done == false) return
         scope.launch {
+            val isAudio = option.kind == DownloadKind.AUDIO
+            val album = if (musicMode) "YouTube Music" else "YouTube"
+            val dao = AppDatabase.getDatabase(appContext).appDao()
+            var pendingUri: Uri? = null
             _state.value = State(item.title, option.label, 0f)
             try {
                 val request = Request.Builder()
@@ -80,14 +97,30 @@ object YouTubeDownloader {
                     val fileName = sanitize(item.title) + "." + option.suffix
 
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        val collection = if (isAudio) {
+                            MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                        } else {
+                            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                        }
                         val values = ContentValues().apply {
                             put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                             put(MediaStore.MediaColumns.MIME_TYPE, option.mime)
+                            put(
+                                MediaStore.MediaColumns.RELATIVE_PATH,
+                                if (isAudio) AUDIO_FOLDER else VIDEO_FOLDER,
+                            )
+                            put(MediaStore.MediaColumns.TITLE, item.title)
                             put(MediaStore.MediaColumns.IS_PENDING, 1)
+                            if (isAudio) {
+                                put(MediaStore.Audio.Media.ARTIST, item.channel.ifBlank { album })
+                                put(MediaStore.Audio.Media.ALBUM, album)
+                                put(MediaStore.Audio.Media.IS_MUSIC, 1)
+                            }
                         }
                         val uri = appContext.contentResolver
-                            .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                            .insert(collection, values)
                             ?: throw IOException("No se pudo crear el archivo")
+                        pendingUri = uri
 
                         appContext.contentResolver.openOutputStream(uri)?.use { out ->
                             body.byteStream().use { input ->
@@ -100,23 +133,58 @@ object YouTubeDownloader {
                         values.clear()
                         values.put(MediaStore.MediaColumns.IS_PENDING, 0)
                         appContext.contentResolver.update(uri, values, null, null)
+
+                        dao.insertDownloadedMedia(
+                            DownloadedMedia(
+                                uri = uri.toString(),
+                                videoId = item.videoId,
+                                title = item.title,
+                                channel = item.channel,
+                                thumbnailUrl = item.thumbnailUrl,
+                                kind = if (isAudio) "audio" else "video",
+                            ),
+                        )
                         _state.value = State(
                             item.title,
                             option.label,
                             1f,
                             done = true,
-                            message = "Guardado en Descargas",
+                            message = if (isAudio) "Guardado en Música/VaultTube" else "Guardado en Películas/VaultTube",
                         )
                     } else {
-                        val dir = appContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-                            ?: appContext.filesDir
-                        dir.mkdirs()
+                        val baseDir = if (isAudio) {
+                            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
+                        } else {
+                            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES)
+                        }
+                        val dir = File(baseDir, FOLDER_NAME)
+                        if (!dir.exists() && !dir.mkdirs()) {
+                            throw IOException("No se pudo crear la carpeta ${dir.absolutePath}")
+                        }
                         val file = File(dir, fileName)
                         file.outputStream().use { out ->
                             body.byteStream().use { input ->
                                 copy(input, out, total) { progress ->
                                     _state.value = State(item.title, option.label, progress)
                                 }
+                            }
+                        }
+                        MediaScannerConnection.scanFile(
+                            appContext,
+                            arrayOf(file.absolutePath),
+                            arrayOf(option.mime),
+                        ) { _, scanned ->
+                            scope.launch {
+                                dao.insertDownloadedMedia(
+                                    DownloadedMedia(
+                                        uri = (scanned ?: Uri.fromFile(file)).toString(),
+                                        videoId = item.videoId,
+                                        title = item.title,
+                                        channel = item.channel,
+                                        thumbnailUrl = item.thumbnailUrl,
+                                        kind = if (isAudio) "audio" else "video",
+                                    ),
+                                )
                             }
                         }
                         _state.value = State(
@@ -129,6 +197,9 @@ object YouTubeDownloader {
                     }
                 }
             } catch (t: Throwable) {
+                pendingUri?.let { uri ->
+                    runCatching { appContext.contentResolver.delete(uri, null, null) }
+                }
                 _state.value = State(
                     item.title,
                     option.label,
@@ -159,7 +230,11 @@ object YouTubeDownloader {
     }
 
     private fun sanitize(name: String): String =
-        name.replace(Regex("[^a-zA-Z0-9 ._-]"), "_").trim().take(60).ifBlank { "VaultTube" }
+        name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_")
+            .trim()
+            .trimEnd('.')
+            .take(80)
+            .ifBlank { "VaultTube" }
 
     private const val USER_AGENT =
         "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36"

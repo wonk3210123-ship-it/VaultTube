@@ -49,6 +49,18 @@ data class RecentPlayback(
     val size: Long = 0L
 )
 
+@Immutable
+@Entity(tableName = "downloaded_media", indices = [Index("createdAt")])
+data class DownloadedMedia(
+    @PrimaryKey val uri: String,
+    val videoId: String,
+    val title: String,
+    val channel: String,
+    val thumbnailUrl: String?,
+    val kind: String,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 @Dao
 interface AppDao {
     @Query("SELECT * FROM playlists ORDER BY createdAt DESC")
@@ -140,6 +152,21 @@ interface AppDao {
 
     @Query("DELETE FROM cached_trees WHERE id = :id")
     suspend fun deleteCachedTree(id: String)
+
+    @Query("SELECT * FROM downloaded_media ORDER BY createdAt DESC")
+    fun getDownloadedMediaFlow(): Flow<List<DownloadedMedia>>
+
+    @Query("SELECT * FROM downloaded_media ORDER BY createdAt DESC")
+    suspend fun getDownloadedMediaOnce(): List<DownloadedMedia>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertDownloadedMedia(media: DownloadedMedia)
+
+    @Query("DELETE FROM downloaded_media WHERE uri = :uri")
+    suspend fun deleteDownloadedMedia(uri: String)
+
+    @Query("DELETE FROM downloaded_media")
+    suspend fun clearDownloadedMedia()
 }
 
 @Immutable
@@ -150,7 +177,7 @@ data class CachedTree(
 )
 
 @TypeConverters(Converters::class)
-@Database(entities = [Playlist::class, PlaylistItem::class, RecentPlayback::class, VideoModel::class, AudioModel::class, CachedTree::class], version = 11, exportSchema = false)
+@Database(entities = [Playlist::class, PlaylistItem::class, RecentPlayback::class, VideoModel::class, AudioModel::class, CachedTree::class, DownloadedMedia::class], version = 12, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun appDao(): AppDao
 
@@ -171,6 +198,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `downloaded_media` (" +
+                        "`uri` TEXT NOT NULL, `videoId` TEXT NOT NULL, `title` TEXT NOT NULL, " +
+                        "`channel` TEXT NOT NULL, `thumbnailUrl` TEXT, `kind` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, PRIMARY KEY(`uri`))",
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_downloaded_media_createdAt` " +
+                        "ON `downloaded_media` (`createdAt`)",
+                )
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -178,7 +220,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "app_database"
                 )
-                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11)
+                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
                     .build()
                 INSTANCE = instance
                 instance

@@ -48,6 +48,7 @@ import com.mohamedaminelouati.oplayer.ui.theme.LocalSavePositionOnQuit
 @Composable
 fun VideoGridItem(
     video: VideoModel,
+    coverUrl: String? = null,
     isPlaying: Boolean = false,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
@@ -106,8 +107,12 @@ fun VideoGridItem(
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                val imageRequest = remember(video.id) {
-                    videoThumbImageRequest(context, video.uri, "thumb_${video.id}")
+                val imageRequest = remember(video.id, coverUrl) {
+                    if (coverUrl != null) {
+                        ImageRequest.Builder(context).data(coverUrl).build()
+                    } else {
+                        videoThumbImageRequest(context, video.uri, "thumb_${video.id}")
+                    }
                 }
                 AsyncImage(
                     model = imageRequest,
@@ -348,6 +353,7 @@ fun VideoGridItem(
 @Composable
 fun AudioGridItem(
     audio: AudioModel,
+    coverUrl: String? = null,
     isPlaying: Boolean = false,
     onClick: (String) -> Unit,
     onDelete: () -> Unit,
@@ -428,7 +434,7 @@ fun AudioGridItem(
             )
 
             AsyncImage(
-                model = albumArtUri,
+                model = coverUrl ?: albumArtUri,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
