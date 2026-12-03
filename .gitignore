@@ -22,9 +22,14 @@ local.properties
 key.properties
 app/release/
 
-# Logs locales de compilación
+# Logs locales de compilación y de pruebas en dispositivo
 build-log.txt
+build[0-9]*.txt
 compile-log.txt
 test-log.txt
 tasks.txt
-t*.txt
+t[0-9]*.txt
+applog*.txt
+ms*.txt
+ui*.txt
+u[0-9]*.txt
