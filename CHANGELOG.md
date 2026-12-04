@@ -2,6 +2,44 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
+## [1.2.0] - 2026-12-04
+
+### Añadido
+- **Barra de 4 secciones**: Reproductor, YouTube, YT Music y **Mi música**. Ajustes
+  sale de la barra y queda en el engranaje de la esquina superior de cada sección.
+- **Reproductor renovado**: fondo dinámico con la carátula difuminada, carátula
+  grande con sombra, barra de progreso redondeada, título con marquesina y artista,
+  filas compactas de 64 dp (8–10 visibles) y mini-player deslizable con progreso.
+- **YouTube nativo**: inicio por estantes (Continuar viendo, Tendencias, Para ti,
+  Shorts), barra con campanita de novedades, lupa expandible y chips
+  Inicio/Shorts/Suscripciones/Historial. Esqueletos, reintento y estado de error.
+- **Suscripciones y guardados locales**: suscribirse a un canal y guardar vídeos sin
+  cuenta de Google; la campanita usa el feed RSS público de los canales.
+- **Ficha de vídeo**: likes y dislikes (Return YouTube Dislike), vistas, compartir,
+  guardar, suscribirse y comentarios de solo lectura desde InnerTube.
+- **Historial de YouTube** con URI estable `vaulttube://youtube/<id>` y sección
+  "Continuar viendo" que sobrevive a reinicios.
+- **YouTube Music personalizado**: estantes con título y un carril "Porque
+  escuchaste…" generado con el historial local.
+- **Mi música** (antes Reportes): perfil con reproducciones, minutos, artistas,
+  títulos, reparto local/YouTube y rankings; **historias** semanales, mensuales y
+  anuales a pantalla completa con auto-avance, animaciones y degradados por artista.
+- Room v14: `yt_subscriptions`, `yt_saved_videos`, `yt_channel_updates` y
+  `play_stats.durationMs`.
+
+### Corregido
+- **Vídeos de YouTube sin sonido**: `NewPipeResolver` ya no cae a streams
+  `videoOnly` (sin audio); si no hay formato con audio muestra un error claro.
+- El historial y las estadísticas de YouTube guardaban la URL firmada que caduca;
+  ahora se guarda un URI estable por `videoId`.
+
+### Pendiente
+- Validar en teléfono real: inicio de YouTube, campanita, comentarios, segundo
+  plano/PiP y las historias.
+- Páginas de artista y álbum de YouTube Music y Shorts con deslizamiento vertical
+  completo (en 1.2.0 los Shorts aparecen en cuadrícula y se abren en el reproductor).
+- Letras sincronizadas LRC y gestos avanzados del reproductor quedan para 1.2.1.
+
 ## [1.1.0] - 2026-12-03
 
 ### Añadido

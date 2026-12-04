@@ -70,7 +70,41 @@ data class PlayStat(
     val artist: String?,
     val isVideo: Boolean,
     val playCount: Int,
-    val lastPlayed: Long = System.currentTimeMillis()
+    val lastPlayed: Long = System.currentTimeMillis(),
+    val durationMs: Long = 0L,
+)
+
+@Immutable
+@Entity(tableName = "yt_subscriptions")
+data class YtSubscription(
+    @PrimaryKey val channelId: String,
+    val name: String,
+    val avatarUrl: String? = null,
+    val subscribedAt: Long = System.currentTimeMillis(),
+    val lastSeenVideoId: String? = null,
+)
+
+@Immutable
+@Entity(tableName = "yt_saved_videos", indices = [Index("addedAt")])
+data class YtSavedVideo(
+    @PrimaryKey val videoId: String,
+    val title: String,
+    val channel: String,
+    val thumbnailUrl: String? = null,
+    val duration: String? = null,
+    val addedAt: Long = System.currentTimeMillis(),
+)
+
+@Immutable
+@Entity(tableName = "yt_channel_updates", indices = [Index("seen"), Index("publishedAt")])
+data class YtChannelUpdate(
+    @PrimaryKey val videoId: String,
+    val channelId: String,
+    val channelName: String,
+    val title: String,
+    val thumbnailUrl: String? = null,
+    val publishedAt: Long = System.currentTimeMillis(),
+    val seen: Boolean = false,
 )
 
 @Dao
@@ -191,6 +225,48 @@ interface AppDao {
 
     @Query("DELETE FROM play_stats")
     suspend fun clearPlayStats()
+
+    @Query("SELECT * FROM yt_subscriptions ORDER BY name COLLATE NOCASE ASC")
+    fun getSubscriptionsFlow(): Flow<List<YtSubscription>>
+
+    @Query("SELECT * FROM yt_subscriptions")
+    suspend fun getSubscriptionsOnce(): List<YtSubscription>
+
+    @Query("SELECT * FROM yt_subscriptions WHERE channelId = :channelId LIMIT 1")
+    suspend fun getSubscription(channelId: String): YtSubscription?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSubscription(subscription: YtSubscription)
+
+    @Query("DELETE FROM yt_subscriptions WHERE channelId = :channelId")
+    suspend fun deleteSubscription(channelId: String)
+
+    @Query("SELECT * FROM yt_saved_videos ORDER BY addedAt DESC")
+    fun getSavedVideosFlow(): Flow<List<YtSavedVideo>>
+
+    @Query("SELECT * FROM yt_saved_videos WHERE videoId = :videoId LIMIT 1")
+    suspend fun getSavedVideo(videoId: String): YtSavedVideo?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSavedVideo(video: YtSavedVideo)
+
+    @Query("DELETE FROM yt_saved_videos WHERE videoId = :videoId")
+    suspend fun deleteSavedVideo(videoId: String)
+
+    @Query("SELECT * FROM yt_channel_updates ORDER BY publishedAt DESC LIMIT 50")
+    fun getChannelUpdatesFlow(): Flow<List<YtChannelUpdate>>
+
+    @Query("SELECT COUNT(*) FROM yt_channel_updates WHERE seen = 0")
+    fun getUnseenUpdateCountFlow(): Flow<Int>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertChannelUpdate(update: YtChannelUpdate)
+
+    @Query("UPDATE yt_channel_updates SET seen = 1")
+    suspend fun markAllUpdatesSeen()
+
+    @Query("SELECT * FROM play_stats WHERE day >= :fromDay AND mediaUri LIKE 'vaulttube://youtube/%' ORDER BY lastPlayed DESC LIMIT 30")
+    fun getYouTubeStatsSinceFlow(fromDay: String): Flow<List<PlayStat>>
 }
 
 @Immutable
@@ -201,7 +277,7 @@ data class CachedTree(
 )
 
 @TypeConverters(Converters::class)
-@Database(entities = [Playlist::class, PlaylistItem::class, RecentPlayback::class, VideoModel::class, AudioModel::class, CachedTree::class, DownloadedMedia::class, PlayStat::class], version = 13, exportSchema = false)
+@Database(entities = [Playlist::class, PlaylistItem::class, RecentPlayback::class, VideoModel::class, AudioModel::class, CachedTree::class, DownloadedMedia::class, PlayStat::class, YtSubscription::class, YtSavedVideo::class, YtChannelUpdate::class], version = 14, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun appDao(): AppDao
 
@@ -248,6 +324,31 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE `play_stats` ADD COLUMN `durationMs` INTEGER NOT NULL DEFAULT 0")
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `yt_subscriptions` (" +
+                        "`channelId` TEXT NOT NULL, `name` TEXT NOT NULL, `avatarUrl` TEXT, " +
+                        "`subscribedAt` INTEGER NOT NULL, `lastSeenVideoId` TEXT, PRIMARY KEY(`channelId`))",
+                )
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `yt_saved_videos` (" +
+                        "`videoId` TEXT NOT NULL, `title` TEXT NOT NULL, `channel` TEXT NOT NULL, " +
+                        "`thumbnailUrl` TEXT, `duration` TEXT, `addedAt` INTEGER NOT NULL, PRIMARY KEY(`videoId`))",
+                )
+                database.execSQL("CREATE INDEX IF NOT EXISTS `index_yt_saved_videos_addedAt` ON `yt_saved_videos` (`addedAt`)")
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `yt_channel_updates` (" +
+                        "`videoId` TEXT NOT NULL, `channelId` TEXT NOT NULL, `channelName` TEXT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `thumbnailUrl` TEXT, `publishedAt` INTEGER NOT NULL, " +
+                        "`seen` INTEGER NOT NULL, PRIMARY KEY(`videoId`))",
+                )
+                database.execSQL("CREATE INDEX IF NOT EXISTS `index_yt_channel_updates_seen` ON `yt_channel_updates` (`seen`)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS `index_yt_channel_updates_publishedAt` ON `yt_channel_updates` (`publishedAt`)")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -255,7 +356,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "app_database"
                 )
-                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
+                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
                     .build()
                 INSTANCE = instance
                 instance

@@ -134,6 +134,10 @@
     <string name="mid_label">中音 (1kHz)</string>
     <string name="minutes_format">%1$d 分钟</string>
     <string name="nav_home">主页</string>
+    <string name="nav_player">播放器</string>
+    <string name="nav_youtube">YouTube</string>
+    <string name="nav_yt_music">YT Music</string>
+    <string name="nav_my_music">我的音乐</string>
     <string name="nav_settings">设置</string>
     <string name="next_track">下一首</string>
     <string name="no_excluded_folders">暂无隐藏文件夹</string>

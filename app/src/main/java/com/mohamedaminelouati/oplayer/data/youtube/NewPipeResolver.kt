@@ -44,17 +44,17 @@ object NewPipeResolver {
                     .maxByOrNull { it.averageBitrate }
                     ?.content
             } else {
-                val progressive = extractor.videoStreams
-                    .filter { it.content.isNotBlank() }
-                    .maxByOrNull { heightOf(it.resolution) }
-                progressive?.content ?: extractor.videoOnlyStreams
+                // Solo streams progresivos: incluyen vídeo y audio. Los
+                // `videoOnlyStreams` no traen pista de sonido y provocaban
+                // vídeos mudos; es mejor avisar que reproducir en silencio.
+                extractor.videoStreams
                     .filter { it.content.isNotBlank() }
                     .maxByOrNull { heightOf(it.resolution) }
                     ?.content
             }
 
             if (content.isNullOrBlank()) {
-                StreamResult.Failure("YouTube no ofreció un formato reproducible")
+                StreamResult.Failure("Este vídeo no ofrece un formato con audio")
             } else {
                 StreamResult.Success(content, false)
             }
@@ -71,16 +71,33 @@ object NewPipeResolver {
         val extractor = kioskList.defaultKioskExtractor as KioskExtractor<StreamInfoItem>
         val page = extractor.initialPage
         return page.items.filterIsInstance<StreamInfoItem>().mapNotNull { item ->
-            val videoId = item.url.substringAfter("v=", "").substringBefore("&")
-            if (videoId.isBlank()) return@mapNotNull null
-            YouTubeItem(
-                videoId = videoId,
-                title = item.name,
-                channel = item.uploaderName.orEmpty(),
-                thumbnailUrl = item.thumbnails.lastOrNull()?.url,
-                duration = formatDuration(item.duration),
-            )
+            item.toYouTubeItem()
         }
+    }
+
+    /** Vídeos relacionados de un vídeo concreto. */
+    fun related(videoId: String): List<YouTubeItem> {
+        ensureInitialized()
+        return try {
+            val extractor = ServiceList.YouTube.getStreamExtractor("https://www.youtube.com/watch?v=$videoId")
+            extractor.fetchPage()
+            extractor.relatedStreams?.items.orEmpty().mapNotNull { item -> item.toYouTubeItem() }
+        } catch (t: Throwable) {
+            emptyList()
+        }
+    }
+
+    private fun StreamInfoItem.toYouTubeItem(): YouTubeItem? {
+        val videoId = url.substringAfter("v=", "").substringBefore("&")
+        if (videoId.isBlank()) return null
+        return YouTubeItem(
+            videoId = videoId,
+            title = name,
+            channel = uploaderName.orEmpty(),
+            thumbnailUrl = thumbnails.lastOrNull()?.url,
+            duration = formatDuration(duration),
+            isShort = duration in 1..60,
+        )
     }
 
     private fun formatDuration(seconds: Long): String? {

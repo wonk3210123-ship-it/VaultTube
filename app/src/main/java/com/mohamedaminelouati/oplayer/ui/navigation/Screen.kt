@@ -9,6 +9,8 @@ data class RemotePlayback(
     val title: String? = null,
     val artist: String? = null,
     val artworkUrl: String? = null,
+    val videoId: String? = null,
+    val channelId: String? = null,
 )
 
 sealed class Screen(val route: String) {
@@ -36,8 +38,10 @@ sealed class Screen(val route: String) {
             title: String? = null,
             artist: String? = null,
             artworkUrl: String? = null,
+            videoId: String? = null,
+            channelId: String? = null,
         ): String {
-            val json = Gson().toJson(RemotePlayback(url, title, artist, artworkUrl))
+            val json = Gson().toJson(RemotePlayback(url, title, artist, artworkUrl, videoId, channelId))
             val payload = Base64.encodeToString(json.toByteArray(Charsets.UTF_8), FLAGS)
             return "remote/$payload"
         }

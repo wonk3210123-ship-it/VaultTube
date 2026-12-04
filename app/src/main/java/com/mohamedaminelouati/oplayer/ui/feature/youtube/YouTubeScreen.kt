@@ -1,9 +1,11 @@
 package com.mohamedaminelouati.oplayer.ui.feature.youtube
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,28 +15,49 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,11 +70,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.mohamedaminelouati.oplayer.data.AppDatabase
+import com.mohamedaminelouati.oplayer.data.YtChannelUpdate
+import com.mohamedaminelouati.oplayer.data.YtSavedVideo
+import com.mohamedaminelouati.oplayer.data.YtSubscription
+import com.mohamedaminelouati.oplayer.data.youtube.ChannelFeedClient
 import com.mohamedaminelouati.oplayer.data.youtube.DownloadKind
 import com.mohamedaminelouati.oplayer.data.youtube.DownloadOption
 import com.mohamedaminelouati.oplayer.data.youtube.InnerTubeClient
@@ -59,69 +88,45 @@ import com.mohamedaminelouati.oplayer.data.youtube.NewPipeResolver
 import com.mohamedaminelouati.oplayer.data.youtube.StreamResult
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeDownloader
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeItem
+import com.mohamedaminelouati.oplayer.data.youtube.YouTubeShelf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
+private val youtubeTabs = listOf("Inicio", "Shorts", "Suscripciones", "Historial")
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun YouTubeScreen(
     musicMode: Boolean,
     state: YouTubeSectionState,
     onPlay: (YouTubeItem, String) -> Unit,
     onOpenDownloads: () -> Unit = {},
+    onSettingsClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val dao = remember(context) { AppDatabase.getDatabase(context).appDao() }
+
+    val subscriptions by dao.getSubscriptionsFlow().collectAsStateWithLifecycle(emptyList())
+    val updates by dao.getChannelUpdatesFlow().collectAsStateWithLifecycle(emptyList())
+    val unseen by dao.getUnseenUpdateCountFlow().collectAsStateWithLifecycle(0)
+    val saved by dao.getSavedVideosFlow().collectAsStateWithLifecycle(emptyList())
+    val fromDay = remember { LocalDate.now().minusDays(45).toString() }
+    val watchHistory by dao.getYouTubeStatsSinceFlow(fromDay).collectAsStateWithLifecycle(emptyList())
+
+    var showNotifications by remember { mutableStateOf(false) }
+    var channelVideos by remember { mutableStateOf<Pair<String, List<YouTubeItem>>?>(null) }
     var downloadTarget by remember { mutableStateOf<YouTubeItem?>(null) }
     var downloadOptions by remember { mutableStateOf<List<DownloadOption>>(emptyList()) }
     var optionsLoading by remember { mutableStateOf(false) }
     var optionsError by remember { mutableStateOf<String?>(null) }
     var selectedOption by remember { mutableStateOf<DownloadOption?>(null) }
     val downloadState by YouTubeDownloader.state.collectAsStateWithLifecycle()
-
-    fun openDownload(item: YouTubeItem) {
-        downloadTarget = item
-        downloadOptions = emptyList()
-        selectedOption = null
-        optionsError = null
-        optionsLoading = true
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching { NewPipeResolver.listDownloadOptions(item.videoId) }
-            }
-            optionsLoading = false
-            result
-                .onSuccess {
-                    downloadOptions = it
-                    if (it.isEmpty()) optionsError = "Sin formatos disponibles"
-                }
-                .onFailure {
-                    optionsError = it.message ?: "No se pudieron leer las calidades"
-                }
-        }
-    }
-
-    fun search() {
-        val term = state.query.trim()
-        if (term.isEmpty() || state.isLoading) return
-        state.isLoading = true
-        state.message = null
-        scope.launch {
-            try {
-                val result = withContext(Dispatchers.IO) {
-                    if (musicMode) InnerTubeClient.searchMusic(term)
-                    else InnerTubeClient.searchVideos(term)
-                }
-                state.items = result
-                if (result.isEmpty()) state.message = "Sin resultados"
-            } catch (t: Throwable) {
-                state.message = t.message ?: "No se pudo conectar con YouTube"
-            } finally {
-                state.isLoading = false
-            }
-        }
-    }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     fun play(item: YouTubeItem) {
         if (state.resolvingId != null) return
@@ -139,156 +144,346 @@ fun YouTubeScreen(
         }
     }
 
-    LaunchedEffect(musicMode) {
-        if (state.items.isNotEmpty() || state.isLoading) return@LaunchedEffect
+    fun search() {
+        val term = state.query.trim()
+        if (term.isEmpty() || state.isLoading) return
         state.isLoading = true
         state.message = null
-        try {
-            val result = withContext(Dispatchers.IO) {
-                if (musicMode) InnerTubeClient.browseMusicHome()
-                else NewPipeResolver.trending()
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    if (musicMode) InnerTubeClient.searchMusic(term) else InnerTubeClient.searchVideos(term)
+                }
+                state.items = result
+                if (result.isEmpty()) state.message = "Sin resultados"
+            } catch (t: Throwable) {
+                state.message = t.message ?: "No se pudo conectar con YouTube"
+            } finally {
+                state.isLoading = false
             }
-            if (state.items.isEmpty()) state.items = result
-            if (result.isEmpty() && state.items.isEmpty()) {
-                state.message = "No se pudo cargar el inicio"
-            }
-        } catch (t: Throwable) {
-            if (state.items.isEmpty()) {
-                state.message = t.message ?: "No se pudo cargar el inicio"
-            }
-        } finally {
-            state.isLoading = false
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = if (musicMode) "YouTube Music" else "YouTube",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(onClick = onOpenDownloads) {
-                Icon(Icons.Default.Folder, contentDescription = "Descargas")
-            }
-        }
-        if (state.query.isBlank() && state.items.isNotEmpty()) {
-            Text(
-                text = if (musicMode) "Inicio" else "Tendencias",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-        }
-        downloadState?.let { ds ->
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                ),
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = if (ds.done) "Descarga: ${ds.label}" else "Descargando: ${ds.label}",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f),
-                        )
-                        IconButton(onClick = { YouTubeDownloader.clear() }) {
-                            Icon(Icons.Default.Close, contentDescription = "Cerrar")
+    fun loadHome(force: Boolean = false) {
+        if (state.isLoading) return
+        if (!force && state.homeLoaded && state.shelves.isNotEmpty()) return
+        state.isLoading = true
+        state.message = null
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    if (musicMode) {
+                        val base = InnerTubeClient.browseMusicShelves()
+                        val stats = dao.getPlayStatsSinceFlow(fromDay).first()
+                        val seeds = stats
+                            .filter { !it.artist.isNullOrBlank() }
+                            .groupBy { it.artist!! }
+                            .mapValues { (_, entries) -> entries.sumOf { it.playCount } }
+                            .entries
+                            .sortedByDescending { it.value }
+                            .take(3)
+                        val personal = seeds.mapNotNull { (artist, _) ->
+                            val songs = runCatching { InnerTubeClient.searchMusic(artist) }.getOrDefault(emptyList())
+                            if (songs.isEmpty()) null else YouTubeShelf("Porque escuchaste $artist", songs.take(12))
+                        }
+                        personal + base
+                    } else {
+                        InnerTubeClient.browseHome().ifEmpty {
+                            listOf(YouTubeShelf("Tendencias", NewPipeResolver.trending()))
                         }
                     }
-                    if (!ds.done && ds.message == null) {
-                        LinearProgressIndicator(
-                            progress = { ds.progress },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    ds.message?.let {
-                        Text(
-                            text = it,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                }
+                if (result.isNotEmpty()) {
+                    state.shelves = result
+                    state.homeLoaded = true
+                } else if (state.shelves.isEmpty()) {
+                    state.message = "No se pudo cargar el inicio. Pulsa reintentar."
+                }
+            } catch (t: Throwable) {
+                if (state.shelves.isEmpty()) {
+                    state.message = t.message ?: "No se pudo cargar el inicio"
+                }
+            } finally {
+                state.isLoading = false
+            }
+        }
+    }
+
+    fun toggleSubscribe(item: YouTubeItem) {
+        val channelId = item.channelId ?: return
+        scope.launch(Dispatchers.IO) {
+            val existing = dao.getSubscription(channelId)
+            if (existing != null) {
+                dao.deleteSubscription(channelId)
+            } else {
+                dao.upsertSubscription(
+                    YtSubscription(
+                        channelId = channelId,
+                        name = item.channel.ifBlank { "Canal" },
+                        avatarUrl = item.thumbnailUrl,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun toggleSaved(item: YouTubeItem) {
+        scope.launch(Dispatchers.IO) {
+            if (dao.getSavedVideo(item.videoId) != null) {
+                dao.deleteSavedVideo(item.videoId)
+            } else {
+                dao.upsertSavedVideo(
+                    YtSavedVideo(
+                        videoId = item.videoId,
+                        title = item.title,
+                        channel = item.channel,
+                        thumbnailUrl = item.thumbnailUrl,
+                        duration = item.duration,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun openDownload(item: YouTubeItem) {
+        downloadTarget = item
+        downloadOptions = emptyList()
+        selectedOption = null
+        optionsError = null
+        optionsLoading = true
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { NewPipeResolver.listDownloadOptions(item.videoId) }
+            }
+            optionsLoading = false
+            result
+                .onSuccess {
+                    downloadOptions = it
+                    if (it.isEmpty()) optionsError = "Sin formatos disponibles"
+                }
+                .onFailure { optionsError = it.message ?: "No se pudieron leer las calidades" }
+        }
+    }
+
+    fun openChannel(channelId: String, name: String) {
+        scope.launch {
+            state.message = null
+            val videos = withContext(Dispatchers.IO) { runCatching { InnerTubeClient.browseChannel(channelId) }.getOrDefault(emptyList()) }
+            if (videos.isEmpty()) state.message = "No se pudieron cargar los vídeos del canal" else channelVideos = name to videos
+        }
+    }
+
+    LaunchedEffect(musicMode) {
+        loadHome()
+    }
+
+    LaunchedEffect(subscriptions.map { it.channelId }) {
+        if (subscriptions.isEmpty()) return@LaunchedEffect
+        val now = System.currentTimeMillis()
+        if (now - state.lastUpdatesCheck < 10 * 60 * 1000L) return@LaunchedEffect
+        state.lastUpdatesCheck = now
+        withContext(Dispatchers.IO) {
+            subscriptions.forEach { subscription ->
+                ChannelFeedClient.latestVideos(subscription.channelId).take(3).forEach { video ->
+                    dao.upsertChannelUpdate(
+                        YtChannelUpdate(
+                            videoId = video.videoId,
+                            channelId = subscription.channelId,
+                            channelName = subscription.name,
+                            title = video.title,
+                            thumbnailUrl = video.thumbnailUrl,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    if (showNotifications) {
+        ModalBottomSheet(onDismissRequest = { showNotifications = false }, sheetState = sheetState) {
+            LaunchedEffect(Unit) { dao.markAllUpdatesSeen() }
+            Text(
+                "Novedades de tus canales",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            if (updates.isEmpty()) {
+                Text(
+                    "Suscríbete a canales para ver aquí sus últimos vídeos.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp),
+                )
+            } else {
+                LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+                    items(updates, key = { it.videoId }) { update ->
+                        UpdateRow(update) {
+                            showNotifications = false
+                            play(
+                                YouTubeItem(
+                                    videoId = update.videoId,
+                                    title = update.title,
+                                    channel = update.channelName,
+                                    thumbnailUrl = update.thumbnailUrl,
+                                    duration = null,
+                                ),
+                            )
+                        }
                     }
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = { state.query = it },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                placeholder = { Text(if (musicMode) "Buscar en YouTube Music" else "Buscar en YouTube") },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { search() }),
-            )
-            Spacer(Modifier.width(8.dp))
-            FilledIconButton(onClick = { search() }) {
-                if (state.isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                } else {
+    }
+
+    Column(modifier = modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (state.searchExpanded) {
+                OutlinedTextField(
+                    value = state.query,
+                    onValueChange = { state.query = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    placeholder = { Text(if (musicMode) "Buscar en YouTube Music" else "Buscar en YouTube") },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { search() }),
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            if (state.query.isNotBlank()) {
+                                search()
+                            } else {
+                                state.searchExpanded = false
+                            }
+                        }) {
+                            Icon(if (state.query.isBlank()) Icons.Default.Close else Icons.Default.Search, contentDescription = "Buscar")
+                        }
+                    },
+                )
+            } else {
+                Text(
+                    text = if (musicMode) "YouTube Music" else "YouTube",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onOpenDownloads) {
+                    Icon(Icons.Default.Folder, contentDescription = "Descargas")
+                }
+                IconButton(onClick = { showNotifications = true }) {
+                    BadgedBox(badge = {
+                        if (unseen > 0) Badge { Text(if (unseen > 99) "99+" else "$unseen") }
+                    }) {
+                        Icon(Icons.Default.Notifications, contentDescription = "Novedades")
+                    }
+                }
+                IconButton(onClick = { state.searchExpanded = true }) {
                     Icon(Icons.Default.Search, contentDescription = "Buscar")
                 }
+                IconButton(onClick = onSettingsClick) {
+                    Icon(Icons.Default.Settings, contentDescription = "Ajustes")
+                }
             }
+        }
+
+        if (!state.searchExpanded && state.query.isBlank()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 6.dp)) {
+                youtubeTabs.forEachIndexed { index, label ->
+                    FilterChip(
+                        selected = state.selectedTab == index,
+                        onClick = { state.selectedTab = index },
+                        label = { Text(label) },
+                    )
+                }
+            }
+        }
+
+        if (downloadState != null) {
+            DownloadBanner()
         }
 
         state.message?.let {
-            Text(
-                text = it,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
-
-        if (state.items.isEmpty() && !state.isLoading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center,
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Busca un vídeo o una canción para empezar.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = it,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
                 )
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(state.items, key = { it.videoId }) { item ->
-                    YouTubeRow(
-                        item = item,
-                        resolving = state.resolvingId == item.videoId,
-                        musicMode = musicMode,
-                        onClick = { play(item) },
-                        onDownload = { openDownload(item) },
-                    )
+                IconButton(onClick = { loadHome(true) }) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Reintentar")
                 }
             }
         }
+
+        when {
+            state.query.isNotBlank() || (state.isLoading && state.items.isNotEmpty()) -> {
+                ResultsList(state, saved.map { it.videoId }.toSet(), subscriptions, ::play, ::toggleSaved, ::toggleSubscribe, ::openDownload)
+            }
+            state.selectedTab == 1 -> {
+                ShortsGrid(state, ::play)
+            }
+            state.selectedTab == 2 -> {
+                SubscriptionsList(subscriptions, ::openChannel) { channelId ->
+                    scope.launch(Dispatchers.IO) { dao.deleteSubscription(channelId) }
+                }
+            }
+            state.selectedTab == 3 -> {
+                WatchHistoryList(watchHistory, ::play)
+            }
+            state.isLoading && state.shelves.isEmpty() -> {
+                LoadingSkeleton()
+            }
+            else -> {
+                HomeFeed(
+                    state = state,
+                    subscriptions = subscriptions,
+                    watchHistory = watchHistory,
+                    savedIds = saved.map { it.videoId }.toSet(),
+                    onPlay = ::play,
+                    onToggleSaved = ::toggleSaved,
+                    onToggleSubscribe = ::toggleSubscribe,
+                    onDownload = ::openDownload,
+                    onOpenChannel = ::openChannel,
+                    onRetry = { loadHome(true) },
+                )
+            }
+        }
+    }
+
+    channelVideos?.let { (name, videos) ->
+        AlertDialog(
+            onDismissRequest = { channelVideos = null },
+            title = { Text(name) },
+            text = {
+                LazyColumn(modifier = Modifier.height(360.dp)) {
+                    items(videos, key = { it.videoId }) { item ->
+                        YouTubeRow(
+                            item = item,
+                            resolving = state.resolvingId == item.videoId,
+                            musicMode = musicMode,
+                            saved = false,
+                            subscribed = subscriptions.any { it.channelId == item.channelId },
+                            onClick = {
+                                channelVideos = null
+                                play(item)
+                            },
+                            onDownload = { openDownload(item) },
+                            onToggleSaved = {},
+                            onToggleSubscribe = {},
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { channelVideos = null }) { Text("Cerrar") }
+            },
+        )
     }
 
     downloadTarget?.let { item ->
@@ -305,41 +500,23 @@ fun YouTubeScreen(
                     )
                     if (optionsLoading) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                            )
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = "Buscando calidades…",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
+                            Text("Buscando calidades…", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     optionsError?.let {
-                        Text(
-                            text = it,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                     val videos = downloadOptions.filter { it.kind == DownloadKind.VIDEO }
                     val audios = downloadOptions.filter { it.kind == DownloadKind.AUDIO }
-                    if (videos.isNotEmpty()) {
-                        Text("Vídeo", style = MaterialTheme.typography.labelLarge)
-                    }
+                    if (videos.isNotEmpty()) Text("Vídeo", style = MaterialTheme.typography.labelLarge)
                     videos.forEach { option ->
-                        DownloadOptionRow(option, selectedOption == option) {
-                            selectedOption = option
-                        }
+                        DownloadOptionRow(option, selectedOption == option) { selectedOption = option }
                     }
-                    if (audios.isNotEmpty()) {
-                        Text("Audio", style = MaterialTheme.typography.labelLarge)
-                    }
+                    if (audios.isNotEmpty()) Text("Audio", style = MaterialTheme.typography.labelLarge)
                     audios.forEach { option ->
-                        DownloadOptionRow(option, selectedOption == option) {
-                            selectedOption = option
-                        }
+                        DownloadOptionRow(option, selectedOption == option) { selectedOption = option }
                     }
                 }
             },
@@ -360,16 +537,537 @@ fun YouTubeScreen(
 }
 
 @Composable
-private fun DownloadOptionRow(
-    option: DownloadOption,
-    selected: Boolean,
-    onClick: () -> Unit,
+private fun DownloadBanner() {
+    val ds = YouTubeDownloader.state.collectAsStateWithLifecycle().value ?: return
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = if (ds.done) "Descarga: ${ds.label}" else "Descargando: ${ds.label}",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = { YouTubeDownloader.clear() }) {
+                    Icon(Icons.Default.Close, contentDescription = "Cerrar")
+                }
+            }
+            if (!ds.done && ds.message == null) {
+                LinearProgressIndicator(progress = { ds.progress }, modifier = Modifier.fillMaxWidth())
+            }
+            ds.message?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeFeed(
+    state: YouTubeSectionState,
+    subscriptions: List<YtSubscription>,
+    watchHistory: List<com.mohamedaminelouati.oplayer.data.PlayStat>,
+    savedIds: Set<String>,
+    onPlay: (YouTubeItem) -> Unit,
+    onToggleSaved: (YouTubeItem) -> Unit,
+    onToggleSubscribe: (YouTubeItem) -> Unit,
+    onDownload: (YouTubeItem) -> Unit,
+    onOpenChannel: (String, String) -> Unit,
+    onRetry: () -> Unit,
 ) {
+    val historyItems = remember(watchHistory) {
+        watchHistory.mapNotNull { stat ->
+            val id = stat.mediaUri.substringAfterLast('/')
+            if (id.isBlank()) null else YouTubeItem(
+                videoId = id,
+                title = stat.title,
+                channel = stat.artist.orEmpty(),
+                thumbnailUrl = "https://i.ytimg.com/vi/$id/mqdefault.jpg",
+                duration = null,
+            )
+        }.distinctBy { it.videoId }
+    }
+
+    if (state.shelves.isEmpty() && historyItems.isEmpty() && subscriptions.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    "No se pudo cargar el inicio.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = onRetry) {
+                    Icon(Icons.Default.Refresh, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Reintentar")
+                }
+            }
+        }
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 16.dp, top = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (historyItems.isNotEmpty()) {
+            item {
+                Shelf(
+                    title = "Continuar viendo",
+                    items = historyItems,
+                    savedIds = savedIds,
+                    subscriptions = subscriptions,
+                    onPlay = onPlay,
+                    onToggleSaved = onToggleSaved,
+                    onToggleSubscribe = onToggleSubscribe,
+                    onDownload = onDownload,
+                )
+            }
+        }
+        if (subscriptions.isNotEmpty()) {
+            item {
+                Text(
+                    "Tus canales",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                ) {
+                    items(subscriptions, key = { it.channelId }) { subscription ->
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.width(84.dp).clickable { onOpenChannel(subscription.channelId, subscription.name) },
+                        ) {
+                            Box(
+                                modifier = Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    subscription.name.take(1).uppercase(),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            }
+                            Text(
+                                subscription.name,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        state.shelves.forEach { shelf ->
+            item(key = "shelf_${shelf.title}_${shelf.items.firstOrNull()?.videoId}") {
+                Shelf(
+                    title = shelf.title,
+                    items = shelf.items,
+                    savedIds = savedIds,
+                    subscriptions = subscriptions,
+                    onPlay = onPlay,
+                    onToggleSaved = onToggleSaved,
+                    onToggleSubscribe = onToggleSubscribe,
+                    onDownload = onDownload,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Shelf(
+    title: String,
+    items: List<YouTubeItem>,
+    savedIds: Set<String>,
+    subscriptions: List<YtSubscription>,
+    onPlay: (YouTubeItem) -> Unit,
+    onToggleSaved: (YouTubeItem) -> Unit,
+    onToggleSubscribe: (YouTubeItem) -> Unit,
+    onDownload: (YouTubeItem) -> Unit,
+) {
+    Column {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+        )
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 4.dp),
+        ) {
+            items(items, key = { it.videoId }) { item ->
+                VideoCard(
+                    item = item,
+                    saved = savedIds.contains(item.videoId),
+                    subscribed = subscriptions.any { it.channelId == item.channelId },
+                    onClick = { onPlay(item) },
+                    onToggleSaved = { onToggleSaved(item) },
+                    onToggleSubscribe = { onToggleSubscribe(item) },
+                    onDownload = { onDownload(item) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoCard(
+    item: YouTubeItem,
+    saved: Boolean,
+    subscribed: Boolean,
+    onClick: () -> Unit,
+    onToggleSaved: () -> Unit,
+    onToggleSubscribe: () -> Unit,
+    onDownload: () -> Unit,
+) {
+    val width = if (item.isShort) 128.dp else 232.dp
+    Column(modifier = Modifier.width(width)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(if (item.isShort) 190.dp else 130.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onClick),
+        ) {
+            AsyncImage(
+                model = item.thumbnailUrl,
+                contentDescription = item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            item.duration?.let { duration ->
+                Surface(
+                    color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.75f),
+                    shape = RoundedCornerShape(4.dp),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp),
+                ) {
+                    Text(
+                        duration,
+                        color = androidx.compose.ui.graphics.Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            item.title,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        if (item.channel.isNotBlank()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    item.channel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (item.channelId != null) {
+                    IconButton(onClick = onToggleSubscribe, modifier = Modifier.size(28.dp)) {
+                        Icon(
+                            if (subscribed) Icons.Default.Check else Icons.Default.Person,
+                            contentDescription = "Suscribirse",
+                            modifier = Modifier.size(16.dp),
+                            tint = if (subscribed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                IconButton(onClick = onToggleSaved, modifier = Modifier.size(28.dp)) {
+                    Icon(
+                        if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                        contentDescription = "Guardar",
+                        modifier = Modifier.size(16.dp),
+                        tint = if (saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = onDownload, modifier = Modifier.size(28.dp)) {
+                    Icon(Icons.Default.Download, contentDescription = "Descargar", modifier = Modifier.size(16.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResultsList(
+    state: YouTubeSectionState,
+    savedIds: Set<String>,
+    subscriptions: List<YtSubscription>,
+    onPlay: (YouTubeItem) -> Unit,
+    onToggleSaved: (YouTubeItem) -> Unit,
+    onToggleSubscribe: (YouTubeItem) -> Unit,
+    onDownload: (YouTubeItem) -> Unit,
+) {
+    if (state.items.isEmpty() && state.isLoading) {
+        LoadingSkeleton()
+        return
+    }
+    if (state.items.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                "Busca un vídeo o una canción para empezar.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = 6.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(state.items, key = { it.videoId }) { item ->
+            YouTubeRow(
+                item = item,
+                resolving = state.resolvingId == item.videoId,
+                musicMode = false,
+                saved = savedIds.contains(item.videoId),
+                subscribed = subscriptions.any { it.channelId == item.channelId },
+                onClick = { onPlay(item) },
+                onDownload = { onDownload(item) },
+                onToggleSaved = { onToggleSaved(item) },
+                onToggleSubscribe = { onToggleSubscribe(item) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShortsGrid(
+    state: YouTubeSectionState,
+    onPlay: (YouTubeItem) -> Unit,
+) {
+    val shorts = remember(state.shelves) {
+        state.shelves.flatMap { it.items }.filter { it.isShort }.distinctBy { it.videoId }
+    }
+    if (shorts.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                "Todavía no hay Shorts en el inicio.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = 6.dp, bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        items(shorts, key = { it.videoId }) { item ->
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(240.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable { onPlay(item) },
+            ) {
+                AsyncImage(
+                    model = item.thumbnailUrl,
+                    contentDescription = item.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomStart)
+                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.8f)),
+                        )),
+                ) {
+                    Text(
+                        item.title,
+                        color = androidx.compose.ui.graphics.Color.White,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(8.dp),
+                    )
+                }
+                Icon(
+                    Icons.Default.PlayArrow,
+                    contentDescription = null,
+                    tint = androidx.compose.ui.graphics.Color.White,
+                    modifier = Modifier.align(Alignment.Center).size(36.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SubscriptionsList(
+    subscriptions: List<YtSubscription>,
+    onOpenChannel: (String, String) -> Unit,
+    onUnsubscribe: (String) -> Unit,
+) {
+    if (subscriptions.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                "Aún no sigues ningún canal. Suscríbete desde cualquier vídeo.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = 6.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(subscriptions, key = { it.channelId }) { subscription ->
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable { onOpenChannel(subscription.channelId, subscription.name) },
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            subscription.name.take(1).uppercase(),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(subscription.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Ver últimos vídeos",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(onClick = { onUnsubscribe(subscription.channelId) }) {
+                        Text("Quitar")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WatchHistoryList(
+    history: List<com.mohamedaminelouati.oplayer.data.PlayStat>,
+    onPlay: (YouTubeItem) -> Unit,
+) {
+    val items = remember(history) {
+        history.mapNotNull { stat ->
+            val id = stat.mediaUri.substringAfterLast('/')
+            if (id.isBlank()) null else YouTubeItem(
+                videoId = id,
+                title = stat.title,
+                channel = stat.artist.orEmpty(),
+                thumbnailUrl = "https://i.ytimg.com/vi/$id/mqdefault.jpg",
+                duration = null,
+            )
+        }.distinctBy { it.videoId }
+    }
+    if (items.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                "Todavía no has visto vídeos de YouTube.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = 6.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(items, key = { it.videoId }) { item ->
+            YouTubeRow(
+                item = item,
+                resolving = false,
+                musicMode = false,
+                saved = false,
+                subscribed = false,
+                onClick = { onPlay(item) },
+                onDownload = {},
+                onToggleSaved = {},
+                onToggleSubscribe = {},
+            )
+        }
+    }
+}
+
+@Composable
+private fun UpdateRow(update: YtChannelUpdate, onClick: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AsyncImage(
+            model = update.thumbnailUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.width(96.dp).height(56.dp).clip(RoundedCornerShape(8.dp)),
+        )
+        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(update.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                update.channelName,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LoadingSkeleton() {
+    Column(modifier = Modifier.fillMaxSize().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        repeat(3) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                repeat(2) {
+                    Box(
+                        modifier = Modifier
+                            .width(170.dp)
+                            .height(120.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadOptionRow(option: DownloadOption, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = onClick)
@@ -382,8 +1080,12 @@ private fun YouTubeRow(
     item: YouTubeItem,
     resolving: Boolean,
     musicMode: Boolean,
+    saved: Boolean,
+    subscribed: Boolean,
     onClick: () -> Unit,
     onDownload: () -> Unit,
+    onToggleSaved: () -> Unit,
+    onToggleSubscribe: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -406,19 +1108,14 @@ private fun YouTubeRow(
                 modifier = Modifier.fillMaxSize(),
             )
             if (resolving) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(26.dp),
-                    strokeWidth = 2.dp,
-                )
+                CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.dp)
             }
             item.duration?.let { duration ->
                 Text(
                     text = duration,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(4.dp),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp),
                 )
             }
         }
@@ -438,6 +1135,21 @@ private fun YouTubeRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            Row {
+                if (item.channelId != null) {
+                    TextButton(onClick = onToggleSubscribe, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
+                        Text(if (subscribed) "Siguiendo" else "Suscribirse", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                IconButton(onClick = onToggleSaved, modifier = Modifier.size(32.dp)) {
+                    Icon(
+                        if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                        contentDescription = "Guardar",
+                        modifier = Modifier.size(18.dp),
+                        tint = if (saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         IconButton(onClick = onDownload, enabled = !resolving) {

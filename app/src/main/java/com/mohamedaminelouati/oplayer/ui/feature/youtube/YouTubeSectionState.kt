@@ -4,15 +4,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeItem
+import com.mohamedaminelouati.oplayer.data.youtube.YouTubeShelf
 
 /**
- * Estado de una pestaña de YouTube. Vive en `MainScreen`, así que la búsqueda
- * y los resultados se conservan al cambiar de sección.
+ * Estado de una pestaña de YouTube. Vive en `MainScreen`, así que la búsqueda,
+ * el inicio y los resultados se conservan al cambiar de sección.
  */
 class YouTubeSectionState {
     var query by mutableStateOf("")
     var items by mutableStateOf<List<YouTubeItem>>(emptyList())
+    var shelves by mutableStateOf<List<YouTubeShelf>>(emptyList())
     var isLoading by mutableStateOf(false)
     var resolvingId by mutableStateOf<String?>(null)
     var message by mutableStateOf<String?>(null)
+    var selectedTab by mutableStateOf(0)
+    var searchExpanded by mutableStateOf(false)
+    var homeLoaded by mutableStateOf(false)
+    var lastUpdatesCheck by mutableStateOf(0L)
 }

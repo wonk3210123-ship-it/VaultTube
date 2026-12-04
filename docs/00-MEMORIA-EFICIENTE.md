@@ -9,12 +9,12 @@
 | Proyecto | VaultTube — reproductor local + YouTube/YouTube Music |
 | Origen | Fork de O Media Player (GPL-3.0), basado en OmegaPlayer |
 | Stack | Kotlin 2.4 · Jetpack Compose (M3) · Media3 1.11 · Hilt · Room · OkHttp |
-| Versión | `1.1.0` (`app/build.gradle.kts`), `applicationId = com.vaulttube.app` |
+| Versión | `1.2.0` (`app/build.gradle.kts`), `applicationId = com.vaulttube.app` |
 | Repo | `wonk3210123-ship-it/VaultTube` (privado, `master`) |
 | Build local | `C:\vt` (ruta corta obligatoria en Windows) |
 | Plataforma | **Teléfono Android** (vertical y horizontal). La TV solo se usó como dispositivo de humo. |
-| Estado | **1.1.0**: descargas a Música/Películas con pantalla Descargas y carátulas, biblioteca **sin carpetas**, inicio de YouTube (tendencias) y YouTube Music (estantes), pestaña Reportes semana/mes/año y categoría neón. **Falta validar en teléfono** (ADB desconectado) |
-| Calidad | `:app:compileFastDebugKotlin` en verde tras todos los cambios; `assembleRelease` para la publicación de 1.1.0 |
+| Estado | **1.2.0**: 4 pestañas (Ajustes al engranaje), reproductor con fondo de carátula y filas compactas, YouTube con inicio por estantes, campanita, suscripciones/guardados locales, ficha de vídeo con likes/dislike/comentarios, historial estable, YT Music personalizado y sección **Mi música** con perfil e historias. **Falta validar en teléfono** |
+| Calidad | `:app:compileFastDebugKotlin` en verde; `assembleRelease` para publicar 1.2.0 |
 
 ## 2. Decisiones vigentes
 
@@ -61,6 +61,13 @@
   de 3 s; cuentan todo lo reproducido en la app.
 - **D-19**: el login de Google para YouTube queda **pendiente** (riesgo de
   `disallowed_useragent` y Términos de Servicio); no entra en 1.1.0.
+- **D-20 (1.2.0)**: YouTube es una réplica **nativa y sin anuncios**; suscripciones,
+  "me gusta", guardados y campanita son **locales** (feed RSS público), sin cuenta.
+- **D-21**: el historial de YouTube usa un URI estable
+  `vaulttube://youtube/<videoId>`; la URL firmada solo sirve para reproducir.
+- **D-22**: en 1.2.0 los Shorts aparecen en cuadrícula y se abren en el reproductor;
+  el pager vertical y las páginas de artista de YT Music quedan para 1.2.1.
+- **D-23**: la barra inferior tiene 4 pestañas; Ajustes vive en el engranaje superior.
 
 ## 3. Pendientes ahora
 
@@ -171,3 +178,27 @@ gh release create v1.0.0 app/build/outputs/apk/release/app-release.apk
   desconectado.
 - **Pendiente:** VT-16 (validación real), VT-17 (descarga en primer plano) y
   login de Google (D-19).
+
+### 2026-12-04 — 1.2.0: 4 pestañas, reproductor renovado, YouTube completo y Mi música
+
+- **Navegación:** `REPORTS` → `MY_MUSIC`; la barra baja a 4 pestañas y Ajustes se
+  abre desde el engranaje superior, presente también en YouTube, YT Music y Mi música.
+- **Reproductor:** fondo con la carátula difuminada, carátula con sombra y tamaño
+  relativo, barra de 6 dp, título con marquesina y artista, filas compactas de
+  64 dp con carátula de 56 dp y mini-player con progreso y deslizamiento.
+- **Audio de YouTube:** `NewPipeResolver` solo usa streams progresivos; se eliminó
+  el fallback a `videoOnlyStreams`, que producía vídeos mudos.
+- **YouTube:** inicio por estantes (`FEwhat_to_watch`), campanita con badge y feed
+  RSS de los canales suscritos, lupa expandible, chips Inicio/Shorts/Suscripciones/
+  Historial, guardados y suscripciones locales, ficha de vídeo con likes/dislikes
+  (Return YouTube Dislike), compartir y comentarios de solo lectura.
+- **Historial:** las estadísticas usan `vaulttube://youtube/<videoId>` y
+  `PlayStat.durationMs`; "Continuar viendo" ya no depende de URLs firmadas.
+- **YT Music:** estantes con título y carril "Porque escuchaste…" desde el historial.
+- **Mi música:** perfil con totales, artistas/canciones top, reparto local/YouTube e
+  historias de semana/mes/año a pantalla completa con auto-avance y animaciones.
+- **Datos:** Room v14 con `yt_subscriptions`, `yt_saved_videos` y
+  `yt_channel_updates`.
+- **Verificación:** `compileFastDebugKotlin` en verde; pendiente pruebe en teléfono.
+- **Pendiente:** páginas de artista/álbum de YT Music, Shorts con pager vertical,
+  letras LRC, validación real y release 1.2.0.

@@ -1,0 +1,574 @@
+package com.mohamedaminelouati.oplayer.ui.feature.musicprofile
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mohamedaminelouati.oplayer.data.AppDatabase
+import com.mohamedaminelouati.oplayer.data.PlayStat
+import kotlinx.coroutines.delay
+import java.time.LocalDate
+
+enum class ProfilePeriod(val label: String, val storyLabel: String) {
+    WEEK("Semana", "Tu semana"),
+    MONTH("Mes", "Tu mes"),
+    YEAR("Año", "Tu año"),
+}
+
+private fun periodStart(period: ProfilePeriod): String {
+    val today = LocalDate.now()
+    val from = when (period) {
+        ProfilePeriod.WEEK -> today.minusDays(6)
+        ProfilePeriod.MONTH -> today.withDayOfMonth(1)
+        ProfilePeriod.YEAR -> today.withDayOfYear(1)
+    }
+    return from.toString()
+}
+
+private data class ArtistStat(
+    val name: String,
+    val plays: Int,
+    val topTitle: String,
+)
+
+private data class TrackStat(
+    val title: String,
+    val artist: String,
+    val plays: Int,
+)
+
+@Composable
+fun MusicProfileScreen(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    onSettingsClick: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    val dao = remember(context) { AppDatabase.getDatabase(context).appDao() }
+    var period by rememberSaveable { mutableStateOf(ProfilePeriod.MONTH) }
+    var showStories by remember { mutableStateOf(false) }
+
+    val fromDay = remember(period) { periodStart(period) }
+    val stats by remember(dao, fromDay) { dao.getPlayStatsSinceFlow(fromDay) }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+
+    val artists = remember(stats) { aggregateArtists(stats) }
+    val tracks = remember(stats) { aggregateTracks(stats) }
+    val totalPlays = remember(stats) { stats.sumOf { it.playCount } }
+    val minutes = remember(stats) {
+        stats.sumOf { stat ->
+            val duration = if (stat.durationMs > 0L) stat.durationMs else 210_000L
+            duration * stat.playCount
+        } / 60_000L
+    }
+    val localPlays = remember(stats) { stats.count { !it.mediaUri.startsWith("vaulttube://youtube/") } }
+    val youtubePlays = remember(stats) { stats.count { it.mediaUri.startsWith("vaulttube://youtube/") } }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize().padding(contentPadding),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary),
+                            ),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Default.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(34.dp))
+                }
+                Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text("Tu música", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Lo que escuchas en VaultTube",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = onSettingsClick) {
+                    Icon(Icons.Default.Settings, contentDescription = "Ajustes")
+                }
+            }
+        }
+
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ProfilePeriod.entries.forEach { option ->
+                    androidx.compose.material3.FilterChip(
+                        selected = period == option,
+                        onClick = { period = option },
+                        label = { Text(option.label) },
+                    )
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)),
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text("$totalPlays reproducciones", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        "$minutes minutos · ${tracks.size} títulos · ${artists.size} artistas",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SourceChip("Local", localPlays, Modifier.weight(1f))
+                        SourceChip("YouTube", youtubePlays, Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
+        item {
+            FilledTonalButton(
+                onClick = { showStories = true },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+            ) {
+                Icon(Icons.Default.PlayArrow, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Ver ${period.storyLabel.lowercase()} en historias")
+            }
+        }
+
+        item {
+            Text("Artistas más escuchados", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+
+        if (artists.isEmpty()) {
+            item {
+                Text(
+                    "Todavía no hay reproducciones en este período. Pon música y vuelve.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 20.dp),
+                )
+            }
+        } else {
+            itemsIndexed(artists.take(10)) { index, artist ->
+                ArtistRow(index + 1, artist, maxPlays = artists.first().plays)
+            }
+        }
+
+        if (tracks.isNotEmpty()) {
+            item {
+                Text("Canciones más escuchadas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+            itemsIndexed(tracks.take(10)) { index, track ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "${index + 1}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.width(28.dp),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(track.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (track.artist.isNotBlank()) {
+                                Text(
+                                    track.artist,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                        Text("${track.plays}×", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+    }
+
+    if (showStories) {
+        StoryDialog(
+            period = period,
+            totalPlays = totalPlays,
+            minutes = minutes,
+            artists = artists,
+            tracks = tracks,
+            onClose = { showStories = false },
+        )
+    }
+}
+
+@Composable
+private fun SourceChip(label: String, plays: Int, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
+            .padding(10.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("$plays", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun ArtistRow(rank: Int, artist: ArtistStat, maxPlays: Int) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .background(Brush.linearGradient(colorsFor(artist.name))),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(artist.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+            }
+            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(artist.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "${artist.plays} reproducciones · ${artist.topTitle}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(5.dp))
+                LinearProgressIndicator(
+                    progress = { artist.plays.toFloat() / maxPlays.coerceAtLeast(1) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Text("#$rank", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 10.dp))
+        }
+    }
+}
+
+@Composable
+private fun StoryDialog(
+    period: ProfilePeriod,
+    totalPlays: Int,
+    minutes: Long,
+    artists: List<ArtistStat>,
+    tracks: List<TrackStat>,
+    onClose: () -> Unit,
+) {
+    val pages = remember(period, artists, tracks) {
+        buildList {
+            add(StoryPage.Intro(period.storyLabel, totalPlays, minutes, artists.size))
+            artists.take(5).forEachIndexed { index, artist -> add(StoryPage.Artist(index + 1, artist)) }
+            tracks.firstOrNull()?.let { add(StoryPage.TopTrack(it)) }
+            add(StoryPage.Outro(totalPlays))
+        }
+    }
+    val pagerState = rememberPagerState(pageCount = { pages.size })
+    var tick by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(pagerState.currentPage) {
+        tick = 0
+        repeat(50) {
+            delay(100)
+            tick += 1
+        }
+        if (pagerState.currentPage < pages.lastIndex) {
+            pagerState.animateScrollToPage(pagerState.currentPage + 1)
+        } else {
+            onClose()
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+            ) { index ->
+                val page = pages[index]
+                val gradient = when (page) {
+                    is StoryPage.Artist -> colorsFor(page.artist.name)
+                    else -> listOf(Color(0xFF1B1035), Color(0xFF4A1D6E))
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(gradient)),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        AnimatedContent(
+                            targetState = page,
+                            transitionSpec = {
+                                (fadeIn(tween(400)) + slideInVertically(initialOffsetY = { it / 6 })) togetherWith
+                                    (fadeOut(tween(200)) + slideOutVertically(targetOffsetY = { -it / 6 }))
+                            },
+                            label = "story",
+                        ) { current ->
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                when (current) {
+                                    is StoryPage.Intro -> {
+                                        Text(
+                                            current.title.uppercase(),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = Color.White.copy(alpha = 0.75f),
+                                        )
+                                        Spacer(Modifier.height(12.dp))
+                                        Text(
+                                            "${current.totalPlays}",
+                                            style = MaterialTheme.typography.displayLarge,
+                                            fontWeight = FontWeight.Black,
+                                            color = Color.White,
+                                        )
+                                        Text("reproducciones", style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.8f))
+                                        Spacer(Modifier.height(18.dp))
+                                        Text(
+                                            "${current.minutes} minutos con ${current.artists} artistas",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = Color.White.copy(alpha = 0.85f),
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    }
+                                    is StoryPage.Artist -> {
+                                        Text(
+                                            "TU ARTISTA #${current.rank}",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = Color.White.copy(alpha = 0.75f),
+                                        )
+                                        Spacer(Modifier.height(18.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .size(150.dp)
+                                                .clip(CircleShape)
+                                                .background(Brush.linearGradient(colorsFor(current.artist.name))),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(
+                                                current.artist.name.take(1).uppercase(),
+                                                style = MaterialTheme.typography.displayMedium,
+                                                fontWeight = FontWeight.Black,
+                                                color = Color.White,
+                                            )
+                                        }
+                                        Spacer(Modifier.height(18.dp))
+                                        Text(
+                                            current.artist.name,
+                                            style = MaterialTheme.typography.headlineMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                        Text(
+                                            "${current.artist.plays} reproducciones",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = Color.White.copy(alpha = 0.8f),
+                                        )
+                                    }
+                                    is StoryPage.TopTrack -> {
+                                        Text("TU CANCIÓN", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.75f))
+                                        Spacer(Modifier.height(14.dp))
+                                        Icon(Icons.Default.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(80.dp))
+                                        Spacer(Modifier.height(14.dp))
+                                        Text(
+                                            current.track.title,
+                                            style = MaterialTheme.typography.headlineMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                        Text(
+                                            "${current.track.artist} · ${current.track.plays} reproducciones",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = Color.White.copy(alpha = 0.8f),
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    }
+                                    is StoryPage.Outro -> {
+                                        Text("SIGUE ASÍ", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.75f))
+                                        Spacer(Modifier.height(12.dp))
+                                        Text(
+                                            "Tu música te acompaña",
+                                            style = MaterialTheme.typography.headlineMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                        Spacer(Modifier.height(10.dp))
+                                        Text(
+                                            "${current.totalPlays} reproducciones y contando",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = Color.White.copy(alpha = 0.85f),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 18.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                pages.indices.forEach { index ->
+                    val progress = when {
+                        index < pagerState.currentPage -> 1f
+                        index > pagerState.currentPage -> 0f
+                        else -> tick / 50f
+                    }
+                    val animated by animateFloatAsState(progress, tween(120), label = "story_progress")
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(3.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.3f)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(animated)
+                                .height(3.dp)
+                                .background(Color.White),
+                        )
+                    }
+                }
+            }
+
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 30.dp, end = 12.dp),
+            ) {
+                Icon(Icons.Default.Close, contentDescription = "Cerrar", tint = Color.White)
+            }
+        }
+    }
+}
+
+private sealed interface StoryPage {
+    data class Intro(val title: String, val totalPlays: Int, val minutes: Long, val artists: Int) : StoryPage
+    data class Artist(val rank: Int, val artist: ArtistStat) : StoryPage
+    data class TopTrack(val track: TrackStat) : StoryPage
+    data class Outro(val totalPlays: Int) : StoryPage
+}
+
+private fun aggregateArtists(stats: List<PlayStat>): List<ArtistStat> {
+    return stats
+        .groupBy { it.artist?.takeIf { artist -> artist.isNotBlank() } ?: "Desconocido" }
+        .map { (name, entries) ->
+            ArtistStat(
+                name = name,
+                plays = entries.sumOf { it.playCount },
+                topTitle = entries.maxByOrNull { it.playCount }?.title.orEmpty(),
+            )
+        }
+        .sortedByDescending { it.plays }
+}
+
+private fun aggregateTracks(stats: List<PlayStat>): List<TrackStat> {
+    return stats
+        .groupBy { it.mediaUri }
+        .map { (_, entries) ->
+            val latest = entries.maxByOrNull { it.lastPlayed }
+            TrackStat(
+                title = latest?.title ?: entries.first().title,
+                artist = latest?.artist.orEmpty(),
+                plays = entries.sumOf { it.playCount },
+            )
+        }
+        .sortedByDescending { it.plays }
+}
+
+private fun colorsFor(name: String): List<Color> {
+    val hash = name.hashCode()
+    val hue = ((hash % 360) + 360) % 360
+    return listOf(
+        Color.hsv((hue + 20f) % 360f, 0.65f, 0.45f),
+        Color.hsv(hue.toFloat(), 0.8f, 0.25f),
+    )
+}

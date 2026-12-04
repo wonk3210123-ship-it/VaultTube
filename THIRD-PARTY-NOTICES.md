@@ -32,6 +32,12 @@ y autores. El binario distribuido se publica bajo **GPL-3.0**.
 - Licencia: AGPL-3.0
 - Uso: ideas, diseño de la sección de YouTube y partes portadas.
 
+## Return YouTube Dislike
+
+- Fuente: https://returnyoutubedislikeapi.com
+- Uso: contador público de likes y dislikes de un vídeo. Solo se consulta al abrir
+  la ficha de un vídeo; no se envía información de la cuenta.
+
 ## Bibliotecas de Android
 
 - AndroidX, Jetpack Compose, Media3, Hilt, Room, DataStore, Coil, OkHttp,

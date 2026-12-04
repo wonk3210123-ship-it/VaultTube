@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -32,11 +34,11 @@ import com.mohamedaminelouati.oplayer.ui.navigation.AppSection
 import com.mohamedaminelouati.oplayer.ui.feature.youtube.YouTubeScreen
 import com.mohamedaminelouati.oplayer.ui.feature.youtube.YouTubeSectionState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Settings as SettingsIcon
+import androidx.compose.ui.res.stringResource
 import com.mohamedaminelouati.oplayer.ui.feature.player.VideoPlayerScreen
 import com.mohamedaminelouati.oplayer.ui.feature.settings.SettingsScreen
 import com.mohamedaminelouati.oplayer.ui.theme.OMediaPlayerTheme
@@ -390,6 +392,7 @@ class MainActivity : FragmentActivity() {
                                             title = remote?.title,
                                             artist = remote?.artist,
                                             artworkUrl = remote?.artworkUrl,
+                                            mediaId = remote?.videoId?.let { "vaulttube://youtube/$it" },
                                         )
                                     }
                                 }
@@ -409,6 +412,11 @@ class MainActivity : FragmentActivity() {
                                     animatedVisibilityScope = this@composable,
                                     initialPosition = -1L,
                                     isInPiPMode = isInPictureInPictureModeState,
+                                    remoteVideoId = remote?.videoId,
+                                    remoteTitle = remote?.title,
+                                    remoteChannel = remote?.artist,
+                                    remoteChannelId = remote?.channelId,
+                                    remoteThumbnail = remote?.artworkUrl,
                                     onBack = {
                                         if (!navController.popBackStack()) {
                                             navController.navigate(Screen.Main.route) {
@@ -610,36 +618,58 @@ fun MainScreen(
                         selected = section == AppSection.PLAYER,
                         onClick = { section = AppSection.PLAYER },
                         icon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
-                        label = { Text("Reproductor") },
+                        label = { Text(stringResource(R.string.nav_player)) },
                     )
                     NavigationBarItem(
                         selected = section == AppSection.YOUTUBE,
                         onClick = { section = AppSection.YOUTUBE },
                         icon = { Icon(Icons.Default.SmartDisplay, contentDescription = null) },
-                        label = { Text("YouTube") },
+                        label = { Text(stringResource(R.string.nav_youtube)) },
                     )
                     NavigationBarItem(
                         selected = section == AppSection.YOUTUBE_MUSIC,
                         onClick = { section = AppSection.YOUTUBE_MUSIC },
                         icon = { Icon(Icons.Default.MusicNote, contentDescription = null) },
-                        label = { Text("Music") },
+                        label = { Text(stringResource(R.string.nav_yt_music)) },
                     )
                     NavigationBarItem(
-                        selected = section == AppSection.REPORTS,
-                        onClick = { section = AppSection.REPORTS },
-                        icon = { Icon(Icons.Default.BarChart, contentDescription = null) },
-                        label = { Text("Reportes") },
-                    )
-                    NavigationBarItem(
-                        selected = section == AppSection.SETTINGS,
-                        onClick = { section = AppSection.SETTINGS },
-                        icon = { Icon(Icons.Default.SettingsIcon, contentDescription = null) },
-                        label = { Text("Ajustes") },
+                        selected = section == AppSection.MY_MUSIC,
+                        onClick = { section = AppSection.MY_MUSIC },
+                        icon = { Icon(Icons.Default.Person, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_my_music)) },
                     )
                 }
             }
         }
     ) { padding ->
+        Box(modifier = Modifier.fillMaxSize()) {
+        val playerArtwork = currentMediaItem?.mediaMetadata?.artworkUri
+        if (section == AppSection.PLAYER && playerArtwork != null) {
+            coil.compose.AsyncImage(
+                model = playerArtwork,
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blur(56.dp)
+                    .graphicsLayer {
+                        scaleX = 1.25f
+                        scaleY = 1.25f
+                    }
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.45f),
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                            )
+                        )
+                    )
+            )
+        }
         when (section) {
             AppSection.PLAYER -> HomeScreen(
                 viewModel = videoViewModel,
@@ -669,10 +699,13 @@ fun MainScreen(
                             title = item.title,
                             artist = item.channel,
                             artworkUrl = item.thumbnailUrl,
+                            videoId = item.videoId,
+                            channelId = item.channelId,
                         )
                     )
                 },
                 onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
+                onSettingsClick = { section = AppSection.SETTINGS },
                 modifier = Modifier.padding(padding),
             )
 
@@ -686,16 +719,20 @@ fun MainScreen(
                             title = item.title,
                             artist = item.channel,
                             artworkUrl = item.thumbnailUrl,
+                            videoId = item.videoId,
+                            channelId = item.channelId,
                         )
                     )
                 },
                 onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
+                onSettingsClick = { section = AppSection.SETTINGS },
                 modifier = Modifier.padding(padding),
             )
 
-            AppSection.REPORTS -> com.mohamedaminelouati.oplayer.ui.feature.reports.ReportsScreen(
+            AppSection.MY_MUSIC -> com.mohamedaminelouati.oplayer.ui.feature.musicprofile.MusicProfileScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = padding,
+                onSettingsClick = { section = AppSection.SETTINGS },
             )
 
             AppSection.SETTINGS -> Box(
@@ -705,6 +742,7 @@ fun MainScreen(
             ) {
                 SettingsScreen(onBack = { section = AppSection.PLAYER })
             }
+        }
         }
     }
 }

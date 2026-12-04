@@ -8,6 +8,6 @@ enum class AppSection {
     PLAYER,
     YOUTUBE,
     YOUTUBE_MUSIC,
-    REPORTS,
+    MY_MUSIC,
     SETTINGS,
 }

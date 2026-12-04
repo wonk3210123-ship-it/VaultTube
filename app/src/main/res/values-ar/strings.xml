@@ -131,6 +131,10 @@
     <string name="mid_label">متوسط (1 كيلوهرتز)</string>
     <string name="minutes_format">%1$d دقائق</string>
     <string name="nav_home">الرئيسية</string>
+    <string name="nav_player">المشغل</string>
+    <string name="nav_youtube">YouTube</string>
+    <string name="nav_yt_music">YT Music</string>
+    <string name="nav_my_music">موسيقاي</string>
     <string name="nav_settings">الإعدادات</string>
     <string name="next_track">المقطع التالي</string>
     <string name="no_excluded_folders">لا توجد مجلدات مستبعدة</string>

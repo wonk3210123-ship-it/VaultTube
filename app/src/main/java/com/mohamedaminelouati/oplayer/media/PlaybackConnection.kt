@@ -175,8 +175,11 @@ class PlaybackConnection @Inject constructor(
                     if (currentUri != null) {
                         val queueItem = _currentQueue.value.find { it.uri == currentUri }
                         val isVideo = queueItem?.isVideo ?: (mediaItem?.let { MediaUtils.isVideoMediaItem(it) } ?: false)
+                        val stableUri = mediaItem?.mediaId
+                            ?.takeIf { it.startsWith("vaulttube://") }
+                            ?: currentUri
                         recordItemStarted(
-                            uri = currentUri,
+                            uri = stableUri,
                             position = controller.currentPosition.coerceAtLeast(0L),
                             duration = queueItem?.duration ?: controller.duration.coerceAtLeast(0L),
                             isVideo = isVideo,
@@ -274,6 +277,7 @@ class PlaybackConnection @Inject constructor(
         title: String? = null,
         artist: String? = null,
         artworkUrl: String? = null,
+        mediaId: String? = null,
     ) {
         initializeController {
             val controller = _mediaController.value ?: return@initializeController
@@ -284,6 +288,7 @@ class PlaybackConnection @Inject constructor(
             }.build()
             val item = MediaItem.Builder()
                 .setUri(url)
+                .setMediaId(mediaId ?: url)
                 .setMediaMetadata(metadata)
                 .build()
             controller.setMediaItem(item)
@@ -410,6 +415,7 @@ class PlaybackConnection @Inject constructor(
                         artist = finalArtist,
                         isVideo = resolvedIsVideo,
                         playCount = (previous?.playCount ?: 0) + 1,
+                        durationMs = if (finalDuration > 0L) finalDuration else (previous?.durationMs ?: 0L),
                     )
                 )
             }

@@ -125,6 +125,11 @@ fun VideoPlayerScreen(
     animatedVisibilityScope: AnimatedVisibilityScope,
     initialPosition: Long = -1L,
     isInPiPMode: Boolean = false,
+    remoteVideoId: String? = null,
+    remoteTitle: String? = null,
+    remoteChannel: String? = null,
+    remoteChannelId: String? = null,
+    remoteThumbnail: String? = null,
     onBack: () -> Unit,
     onAudioTransition: (String) -> Unit = {}
 ) {
@@ -171,6 +176,7 @@ fun VideoPlayerScreen(
     var isVerticalVideo by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
+    var showYouTubeInfo by remember { mutableStateOf(false) }
     var showInfoDialog by remember { mutableStateOf(false) }
 
     var pendingUrisToDelete by remember { mutableStateOf<List<Uri>>(emptyList()) }
@@ -545,6 +551,17 @@ fun VideoPlayerScreen(
         player.setPlaybackSpeed(effectiveSpeed)
         playbackSpeed = effectiveSpeed
         player.playWhenReady = true
+    }
+
+    if (showYouTubeInfo && remoteVideoId != null) {
+        com.mohamedaminelouati.oplayer.ui.feature.youtube.YouTubeVideoSheet(
+            videoId = remoteVideoId,
+            title = remoteTitle ?: "",
+            channel = remoteChannel.orEmpty(),
+            channelId = remoteChannelId,
+            thumbnailUrl = remoteThumbnail,
+            onDismiss = { showYouTubeInfo = false },
+        )
     }
 
     DisposableEffect(mediaController) {
@@ -1321,6 +1338,14 @@ fun VideoPlayerScreen(
                                 .weight(1f)
                                 .padding(horizontal = 8.dp)
                         )
+                        if (remoteVideoId != null) {
+                            IconButton(onClick = {
+                                showYouTubeInfo = true
+                                controlsLastInteraction = System.currentTimeMillis()
+                            }) {
+                                Icon(Icons.Default.SmartDisplay, contentDescription = "Información de YouTube", tint = Color.White)
+                            }
+                        }
                         IconButton(onClick = {
                             showQueueSheet = true
                             controlsLastInteraction = System.currentTimeMillis()

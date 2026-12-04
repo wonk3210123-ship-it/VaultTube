@@ -134,6 +134,10 @@ Licenciado sob GNU GPL v3.0</string>
     <string name="mid_label">Médios (1kHz)</string>
     <string name="minutes_format">%1$d minutos</string>
     <string name="nav_home">Início</string>
+    <string name="nav_player">Reprodutor</string>
+    <string name="nav_youtube">YouTube</string>
+    <string name="nav_yt_music">YT Music</string>
+    <string name="nav_my_music">Minha música</string>
     <string name="nav_settings">Configurações</string>
     <string name="next_track">Próxima Faixa</string>
     <string name="no_excluded_folders">Nenhuma pasta ocultada</string>

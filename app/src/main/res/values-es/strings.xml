@@ -131,6 +131,10 @@
     <string name="mid_label">Medios (1kHz)</string>
     <string name="minutes_format">%1$d minutos</string>
     <string name="nav_home">Inicio</string>
+    <string name="nav_player">Reproductor</string>
+    <string name="nav_youtube">YouTube</string>
+    <string name="nav_yt_music">YT Music</string>
+    <string name="nav_my_music">Mi música</string>
     <string name="nav_settings">Ajustes</string>
     <string name="next_track">Siguiente pista</string>
     <string name="no_excluded_folders">Sin carpetas excluidas</string>

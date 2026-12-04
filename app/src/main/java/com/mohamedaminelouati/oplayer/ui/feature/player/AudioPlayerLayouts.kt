@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
@@ -26,6 +27,7 @@ import androidx.media3.common.Player
 import com.mohamedaminelouati.oplayer.util.MediaUtils.formatDuration
 import coil.compose.AsyncImage
 import com.mohamedaminelouati.oplayer.ui.common.WaveformVisualizer
+import com.mohamedaminelouati.oplayer.ui.common.MarqueeText
 import android.net.Uri
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
@@ -192,21 +194,28 @@ fun AudioPlayerContent(
         }
 
         val mediaInfo: @Composable () -> Unit = {
-            val truncation = LocalTextTruncationMode.current
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
+                MarqueeText(
                     text = currentAudio?.name ?: stringResource(R.string.unknown_title),
                     modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Center,
                     color = Color.White,
-                    maxLines = truncation.maxLines,
-                    overflow = truncation.overflow
                 )
+                val artist = currentAudio?.artist.orEmpty()
+                if (artist.isNotBlank()) {
+                    Text(
+                        text = artist,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White.copy(alpha = 0.7f),
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                    )
+                }
             }
         }
 
@@ -296,8 +305,8 @@ fun AudioPlayerContent(
                     thumb = {
                         Box(
                             modifier = Modifier
-                                .size(16.dp)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                .size(12.dp)
+                                .background(Color.White, CircleShape)
                         )
                     },
                     track = { sliderState ->
@@ -307,7 +316,7 @@ fun AudioPlayerContent(
                                 inactiveTrackColor = Color.White.copy(alpha = 0.24f)
                             ),
                             sliderState = sliderState,
-                            modifier = Modifier.height(2.dp)
+                            modifier = Modifier.height(6.dp)
                         )
                     }
                 )
@@ -412,7 +421,9 @@ fun AudioPlayerContent(
                 Spacer(modifier = Modifier.height(12.dp))
                 Box(
                     modifier = Modifier
-                        .size(320.dp)
+                        .fillMaxWidth(0.82f)
+                        .aspectRatio(1f)
+                        .shadow(28.dp, RoundedCornerShape(32.dp))
                         .graphicsLayer {
                             scaleX = artScale
                             scaleY = artScale

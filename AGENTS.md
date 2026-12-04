@@ -35,8 +35,10 @@ secciones extra. Sucesor nativo de **YT-Vault** (React Native), construido sobre
 
 ## Secciones
 
-`AppSection { PLAYER, YOUTUBE, YOUTUBE_MUSIC, SETTINGS }` en
-`ui/navigation/AppSection.kt`, renderizadas desde `MainActivity.kt` (`MainScreen`).
+`AppSection { PLAYER, YOUTUBE, YOUTUBE_MUSIC, MY_MUSIC, SETTINGS }` en
+`ui/navigation/AppSection.kt`. La barra inferior muestra cuatro pestañas
+(Reproductor, YouTube, YT Music, Mi música); Ajustes se abre desde el engranaje
+superior de cada sección y se renderiza desde `MainActivity.kt` (`MainScreen`).
 
 ## Motor de YouTube
 

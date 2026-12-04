@@ -134,6 +134,10 @@
     <string name="mid_label">Средние (1кГц)</string>
     <string name="minutes_format">%1$d минут</string>
     <string name="nav_home">Главная</string>
+    <string name="nav_player">Плеер</string>
+    <string name="nav_youtube">YouTube</string>
+    <string name="nav_yt_music">YT Music</string>
+    <string name="nav_my_music">Моя музыка</string>
     <string name="nav_settings">Настройки</string>
     <string name="next_track">Следующий трек</string>
     <string name="no_excluded_folders">Нет скрытых папок</string>

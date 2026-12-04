@@ -2,6 +2,26 @@
 
 Bitácora de sesiones. La ficha compacta es `docs/00-MEMORIA-EFICIENTE.md`.
 
+## 2026-12-04 — 1.2.0: reproductor, YouTube completo y Mi música
+
+- **Contexto:** Hernán pidió quitar Ajustes de la barra, modernizar el reproductor,
+  hacer YouTube nativo con campanita, búsqueda expandible, recomendados, likes,
+  dislike, comentarios, suscripciones, guardados, Shorts y segundo plano, además de
+  YouTube Music personalizado y una sección "Mi música" con historias.
+- **Decisiones:** `D-20` sin anuncios ni login (todo local), `D-21` URI estable de
+  YouTube, `D-22` Shorts en cuadrícula y artistas de YT Music para 1.2.1, `D-23`
+  barra de 4 pestañas.
+- **Hecho:** barra de 4 secciones con engranaje superior; reproductor con fondo de
+  carátula, filas compactas con marquesina, carátula con sombra y progreso redondeado;
+  corrección del vídeo mudo (`videoOnlyStreams` eliminado); inicio de YouTube por
+  estantes, campanita con RSS, lupa expandible, chips, suscripciones/guardados
+  locales, ficha de vídeo con likes/dislike/comentarios; historial estable;
+  estantes de YT Music con "Porque escuchaste…"; sección **Mi música** con perfil e
+  historias semanales/mensuales/anuales; Room v14.
+- **Verificación:** `:app:compileFastDebugKotlin` en verde. Falta prueba en teléfono.
+- **Pendiente:** páginas de artista/álbum de YT Music, pager vertical de Shorts,
+  letras LRC, validación real y release 1.2.0.
+
 ## 2026-12-03 — VT-12: descargas en la biblioteca
 
 - **Contexto:** Hernán pidió que el reproductor encuentre la música y los vídeos

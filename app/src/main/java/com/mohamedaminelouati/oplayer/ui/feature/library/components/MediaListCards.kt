@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.mohamedaminelouati.oplayer.R
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import coil.compose.AsyncImage
@@ -38,6 +39,7 @@ import com.mohamedaminelouati.oplayer.ui.theme.LocalTextTruncationMode
 import com.mohamedaminelouati.oplayer.ui.theme.maxLines
 import com.mohamedaminelouati.oplayer.ui.theme.overflow
 import com.mohamedaminelouati.oplayer.ui.common.videoThumbImageRequest
+import com.mohamedaminelouati.oplayer.ui.common.MarqueeText
 import com.mohamedaminelouati.oplayer.util.MediaUtils
 import com.mohamedaminelouati.oplayer.util.MediaUtils.formatDuration
 import com.mohamedaminelouati.oplayer.ui.theme.LocalPlaybackProgress
@@ -116,13 +118,12 @@ fun VideoListItem(
                 modifier = Modifier
                     .padding(8.dp)
                     .fillMaxWidth()
-                    .heightIn(min = 84.dp),
+                    .heightIn(min = 64.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .width(118.dp)
-                        .height(74.dp)
+                        .size(56.dp)
                         .clip(RoundedCornerShape(16.dp))
                 ) {
                     val context = LocalContext.current
@@ -213,15 +214,12 @@ fun VideoListItem(
                 val savePositionOnQuit = LocalSavePositionOnQuit.current
                 val playbackProgress = if (savePositionOnQuit) LocalPlaybackProgress.current[video.uri.toString()] ?: 0f else 0f
                 Column(modifier = Modifier.padding(start = 10.dp, end = 4.dp).weight(1f)) {
-                    Text(
+                    MarqueeText(
                         text = video.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Justify,
-                        maxLines = truncation.maxLines,
-                        overflow = truncation.overflow
                     )
                     if (playbackProgress > 0f) {
                         Spacer(modifier = Modifier.height(6.dp))
@@ -408,13 +406,12 @@ fun AudioListItem(
             modifier = Modifier
                 .padding(8.dp)
                 .fillMaxWidth()
-                .heightIn(min = 84.dp),
+                .heightIn(min = 64.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .width(118.dp)
-                    .height(74.dp)
+                    .size(56.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .background(
                         Brush.linearGradient(
@@ -514,16 +511,22 @@ fun AudioListItem(
             val savePositionOnQuit = LocalSavePositionOnQuit.current
             val playbackProgress = if (savePositionOnQuit) LocalPlaybackProgress.current[audio.uri.toString()] ?: 0f else 0f
             Column(modifier = Modifier.padding(start = 10.dp, end = 4.dp).weight(1f)) {
-                Text(
+                MarqueeText(
                     text = audio.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
                     color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Justify,
-                    maxLines = truncation.maxLines,
-                    overflow = truncation.overflow
                 )
+                if (audio.artist.isNotBlank()) {
+                    Text(
+                        text = audio.artist,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (playbackProgress > 0f) {
                     Spacer(modifier = Modifier.height(6.dp))
                     LinearProgressIndicator(
