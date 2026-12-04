@@ -2,6 +2,31 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
+## [1.2.1] - 2026-12-04
+
+### Corregido
+- **YouTube ya no se queda negro**: el inicio oficial devuelve `richGridRenderer`
+  vacío para sesiones sin cuenta, así que ahora se usa una cadena de respaldo con
+  búsquedas temáticas (tendencias, Shorts y "Para ti" según el historial) y una
+  caché local de la última carga válida.
+- **Parser de YouTube ampliado**: entiende `richGridRenderer`, `richSectionRenderer`,
+  `richItemRenderer`, `videoRenderer` y el nuevo `lockupViewModel`.
+- **YouTube Music muestra álbumes y artistas**: se parsean los
+  `musicTwoRowItemRenderer` (álbum, artista, playlist y mezcla) con su `browseId`,
+  en lugar de descartarlos por no tener `videoId`.
+- **Sonido garantizado**: si un vídeo no ofrece stream progresivo, se reproduce la
+  mejor pista de audio en vez de quedarse mudo.
+
+### Cambiado
+- **Mini-player pegado a la barra inferior**, sin margen y con esquinas superiores
+  redondeadas; se oculta deslizando hacia abajo y vuelve con una pestaña fina.
+- **Barra de YouTube/YT Music solo con iconos**: descargas, campanita, lupa, filtro
+  y ajustes. El filtro abre una hoja de secciones.
+- **Pantalla de búsqueda dedicada** con campo enfocado, historial local y resultados
+  bajo el campo (incluye búsqueda mientras se escribe).
+- **YouTube Music sin Shorts**: pestañas Inicio, Explorar, Suscripciones e Historial;
+  Explorar agrupa álbumes, artistas, listas y mezclas.
+
 ## [1.2.0] - 2026-12-04
 
 ### Añadido

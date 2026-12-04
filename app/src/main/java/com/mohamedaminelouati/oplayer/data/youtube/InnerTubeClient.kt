@@ -10,6 +10,8 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 
+enum class YouTubeKind { VIDEO, SHORT, ALBUM, ARTIST, PLAYLIST, MIX }
+
 data class YouTubeItem(
     val videoId: String,
     val title: String,
@@ -18,7 +20,12 @@ data class YouTubeItem(
     val duration: String?,
     val isShort: Boolean = false,
     val channelId: String? = null,
-)
+    val kind: YouTubeKind = YouTubeKind.VIDEO,
+    val browseId: String? = null,
+) {
+    val isPlayable: Boolean get() = kind == YouTubeKind.VIDEO || kind == YouTubeKind.SHORT
+    val stableKey: String get() = browseId ?: videoId.ifBlank { "$kind:$title" }
+}
 
 data class YouTubeShelf(
     val title: String,
@@ -32,7 +39,11 @@ data class YouTubeComment(
 )
 
 sealed interface StreamResult {
-    data class Success(val url: String, val isHls: Boolean) : StreamResult
+    data class Success(
+        val url: String,
+        val isHls: Boolean,
+        val audioOnlyFallback: Boolean = false,
+    ) : StreamResult
     data class Failure(val message: String) : StreamResult
 }
 
@@ -77,6 +88,11 @@ object InnerTubeClient {
                     parseVideoRenderer(video)?.let(results::add)
                 }
             }
+        if (results.isEmpty()) {
+            val fallback = LinkedHashMap<String, YouTubeItem>()
+            collectVideoRenderers(root, fallback, 0)
+            results.addAll(fallback.values)
+        }
         return results
     }
 
@@ -96,6 +112,11 @@ object InnerTubeClient {
                     parseMusicRenderer(item.objOrNull())?.let(results::add)
                 }
             }
+        if (results.isEmpty()) {
+            val fallback = LinkedHashMap<String, YouTubeItem>()
+            collectVideoRenderers(root, fallback, 0)
+            results.addAll(fallback.values)
+        }
         return results
     }
 
@@ -113,6 +134,7 @@ object InnerTubeClient {
         val root = post("$MUSIC_BROWSE_URL?key=$API_KEY", body)
         val shelves = mutableListOf<YouTubeShelf>()
         collectShelves(root, shelves)
+        if (shelves.isEmpty()) fallbackShelf(root)?.let { shelves.add(it) }
         return shelves
     }
 
@@ -125,7 +147,35 @@ object InnerTubeClient {
         val root = post("$BROWSE_URL?key=$API_KEY", body)
         val shelves = mutableListOf<YouTubeShelf>()
         collectShelves(root, shelves)
+        if (shelves.isEmpty()) fallbackShelf(root)?.let { shelves.add(it) }
         return shelves
+    }
+
+    /**
+     * Último recurso: si la respuesta no trae contenedores conocidos, recoge
+     * todos los vídeos/lockups del árbol en un único estante.
+     */
+    private fun fallbackShelf(root: JsonObject): YouTubeShelf? {
+        val items = LinkedHashMap<String, YouTubeItem>()
+        collectVideoRenderers(root, items, 0)
+        return if (items.isEmpty()) null else YouTubeShelf(defaultShelfTitle(items.values), items.values.toList())
+    }
+
+    /** Solo para pruebas: parsea una respuesta JSON ya descargada. */
+    internal fun parseShelvesForTest(json: String): List<YouTubeShelf> {
+        val root = JsonParser.parseString(json).asJsonObject
+        val shelves = mutableListOf<YouTubeShelf>()
+        collectShelves(root, shelves)
+        if (shelves.isEmpty()) fallbackShelf(root)?.let { shelves.add(it) }
+        return shelves
+    }
+
+    /** Solo para pruebas: recoge todos los elementos de una respuesta. */
+    internal fun parseItemsForTest(json: String): List<YouTubeItem> {
+        val root = JsonParser.parseString(json).asJsonObject
+        val items = LinkedHashMap<String, YouTubeItem>()
+        collectVideoRenderers(root, items, 0)
+        return items.values.toList()
     }
 
     /** Vídeos de un canal (página del canal). */
@@ -167,7 +217,7 @@ object InnerTubeClient {
     }
 
     private fun collectShelves(element: JsonElement?, out: MutableList<YouTubeShelf>, depth: Int = 0) {
-        if (element == null || depth > 40) return
+        if (element == null || depth > 50) return
         if (element.isJsonObject) {
             val obj = element.asJsonObject
             val shelfKeys = listOf(
@@ -177,6 +227,8 @@ object InnerTubeClient {
                 "gridShelfRenderer",
                 "musicCarouselShelfRenderer",
                 "musicShelfRenderer",
+                "richSectionRenderer",
+                "itemSectionRenderer",
             )
             for (key in shelfKeys) {
                 val shelf = obj.obj(key) ?: continue
@@ -184,7 +236,7 @@ object InnerTubeClient {
                 val items = LinkedHashMap<String, YouTubeItem>()
                 collectVideoRenderers(shelf, items, 0)
                 if (items.isNotEmpty()) {
-                    out.add(YouTubeShelf(title.ifBlank { "Recomendados" }, items.values.toList()))
+                    out.add(YouTubeShelf(title.ifBlank { defaultShelfTitle(items.values) }, items.values.toList()))
                 }
                 return
             }
@@ -194,6 +246,14 @@ object InnerTubeClient {
         } else if (element.isJsonArray) {
             element.asJsonArray.forEach { collectShelves(it, out, depth + 1) }
         }
+    }
+
+    private fun defaultShelfTitle(items: Collection<YouTubeItem>): String = when {
+        items.all { it.kind == YouTubeKind.ALBUM } -> "Álbumes"
+        items.all { it.kind == YouTubeKind.ARTIST } -> "Artistas"
+        items.all { it.kind == YouTubeKind.PLAYLIST || it.kind == YouTubeKind.MIX } -> "Listas y mezclas"
+        items.any { it.kind == YouTubeKind.SHORT } -> "Shorts"
+        else -> "Para ti"
     }
 
     private fun shelfTitle(shelf: JsonObject): String {
@@ -210,18 +270,111 @@ object InnerTubeClient {
         out: MutableMap<String, YouTubeItem>,
         depth: Int,
     ) {
-        if (element == null || depth > 40) return
+        if (element == null || depth > 55) return
         if (element.isJsonObject) {
             val obj = element.asJsonObject
-            obj.obj("videoRenderer")?.let { parseVideoRenderer(it)?.let { item -> out.putIfAbsent(item.videoId, item) } }
-            obj.obj("gridVideoRenderer")?.let { parseVideoRenderer(it)?.let { item -> out.putIfAbsent(item.videoId, item) } }
-            obj.obj("reelItemRenderer")?.let { parseReelRenderer(it)?.let { item -> out.putIfAbsent(item.videoId, item) } }
-            obj.obj("musicResponsiveListItemRenderer")?.let { parseMusicRenderer(obj)?.let { item -> out.putIfAbsent(item.videoId, item) } }
-            obj.obj("musicTwoRowItemRenderer")?.let { parseMusicRenderer(obj)?.let { item -> out.putIfAbsent(item.videoId, item) } }
+            obj.obj("videoRenderer")?.let { parseVideoRenderer(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
+            obj.obj("gridVideoRenderer")?.let { parseVideoRenderer(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
+            obj.obj("reelItemRenderer")?.let { parseReelRenderer(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
+            obj.obj("lockupViewModel")?.let { parseLockup(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
+            obj.obj("playlistRenderer")?.let { parsePlaylistRenderer(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
+            obj.obj("musicResponsiveListItemRenderer")?.let { parseMusicRenderer(obj)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
+            obj.obj("musicTwoRowItemRenderer")?.let { parseMusicRenderer(obj)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
             obj.entrySet().forEach { (_, value) -> collectVideoRenderers(value, out, depth + 1) }
         } else if (element.isJsonArray) {
             element.asJsonArray.forEach { collectVideoRenderers(it, out, depth + 1) }
         }
+    }
+
+    /** Formato nuevo de YouTube: lockupViewModel con contentId y metadatos. */
+    private fun parseLockup(lockup: JsonObject): YouTubeItem? {
+        val id = lockup.str("contentId") ?: return null
+        val type = lockup.str("contentType").orEmpty()
+        val meta = lockup.obj("metadata")?.obj("lockupMetadataViewModel")
+        val title = meta?.obj("title")?.str("content")
+            ?: findString(lockup, "content")
+            ?: "Sin título"
+        val texts = mutableListOf<String>()
+        collectTextContents(meta?.obj("metadata"), texts, 0)
+        val channel = texts.firstOrNull { it.length in 2..80 && !it.contains("•") && !it.contains("vista") && !it.matches(Regex(".*\\d.*")) }
+            ?: texts.firstOrNull().orEmpty()
+        val duration = texts.firstOrNull { Regex("^\\d{1,2}:\\d{2}(:\\d{2})?$").matches(it) }
+        val kind = when {
+            type.contains("SHORT", ignoreCase = true) || title.contains("#shorts", ignoreCase = true) -> YouTubeKind.SHORT
+            type.contains("PLAYLIST", ignoreCase = true) -> YouTubeKind.PLAYLIST
+            type.contains("ALBUM", ignoreCase = true) -> YouTubeKind.ALBUM
+            type.contains("ARTIST", ignoreCase = true) -> YouTubeKind.ARTIST
+            else -> YouTubeKind.VIDEO
+        }
+        val isMusicId = id.startsWith("MPRE") || id.startsWith("OLAK5uy_") || id.startsWith("RD")
+        val finalKind = if (kind == YouTubeKind.VIDEO && isMusicId) {
+            when {
+                id.startsWith("OLAK5uy_") -> YouTubeKind.ALBUM
+                id.startsWith("MPRE") -> YouTubeKind.PLAYLIST
+                else -> YouTubeKind.MIX
+            }
+        } else kind
+        return YouTubeItem(
+            videoId = if (finalKind == YouTubeKind.VIDEO || finalKind == YouTubeKind.SHORT) id else "",
+            title = title,
+            channel = channel,
+            thumbnailUrl = findBestThumbnail(lockup),
+            duration = duration,
+            isShort = finalKind == YouTubeKind.SHORT,
+            kind = finalKind,
+            browseId = if (finalKind == YouTubeKind.VIDEO || finalKind == YouTubeKind.SHORT) null else id,
+        )
+    }
+
+    private fun parsePlaylistRenderer(playlist: JsonObject): YouTubeItem? {
+        val id = playlist.str("playlistId") ?: return null
+        val title = textOf(playlist.obj("title")) ?: "Lista"
+        return YouTubeItem(
+            videoId = "",
+            title = title,
+            channel = textOf(playlist.obj("shortBylineText")).orEmpty(),
+            thumbnailUrl = thumbOf(playlist.obj("thumbnail")),
+            duration = null,
+            kind = YouTubeKind.PLAYLIST,
+            browseId = id,
+        )
+    }
+
+    private fun collectTextContents(element: JsonElement?, out: MutableList<String>, depth: Int) {
+        if (element == null || depth > 12) return
+        if (element.isJsonObject) {
+            val obj = element.asJsonObject
+            (obj.get("content")?.takeIf { it.isJsonPrimitive }?.asString)?.let { out.add(it) }
+            obj.entrySet().forEach { (_, value) -> collectTextContents(value, out, depth + 1) }
+        } else if (element.isJsonArray) {
+            element.asJsonArray.forEach { collectTextContents(it, out, depth + 1) }
+        }
+    }
+
+    private fun findString(element: JsonElement?, key: String): String? {
+        if (element == null) return null
+        if (element.isJsonObject) {
+            val obj = element.asJsonObject
+            obj.get(key)?.takeIf { it.isJsonPrimitive }?.let { if (it.asJsonPrimitive.isString) return it.asString }
+            obj.entrySet().forEach { (_, value) -> findString(value, key)?.let { return it } }
+        } else if (element.isJsonArray) {
+            element.asJsonArray.forEach { value -> findString(value, key)?.let { return it } }
+        }
+        return null
+    }
+
+    private fun findBestThumbnail(element: JsonElement?): String? {
+        if (element == null) return null
+        if (element.isJsonObject) {
+            val obj = element.asJsonObject
+            obj.arr("sources")?.forEach { source ->
+                source.objOrNull()?.str("url")?.takeIf { it.isNotBlank() }?.let { return it }
+            }
+            obj.entrySet().forEach { (_, value) -> findBestThumbnail(value)?.let { return it } }
+        } else if (element.isJsonArray) {
+            element.asJsonArray.forEach { value -> findBestThumbnail(value)?.let { return it } }
+        }
+        return null
     }
 
     private fun parseReelRenderer(reel: JsonObject): YouTubeItem? {
@@ -375,27 +528,67 @@ object InnerTubeClient {
 
     private fun parseMusicRenderer(item: JsonObject?): YouTubeItem? {
         if (item == null) return null
-        val renderer = item.obj("musicResponsiveListItemRenderer")
-            ?: item.obj("musicTwoRowItemRenderer")
-            ?: return null
-        val id = findVideoId(renderer) ?: return null
-        val columns = renderer.arr("flexColumns")
-        val title = columns?.firstOrNull()?.objOrNull()
-            ?.obj("musicResponsiveListItemFlexColumnRenderer")
-            ?.let { textOf(it.obj("text")) }
-            ?: textOf(renderer.obj("title"))
-            ?: "Sin título"
-        val channel = columns?.at(1)?.objOrNull()
-            ?.obj("musicResponsiveListItemFlexColumnRenderer")
-            ?.let { textOf(it.obj("text")) }
-            ?: ""
-        val duration = renderer.arr("fixedColumns")?.at(0)?.objOrNull()
-            ?.obj("musicResponsiveListItemFixedColumnRenderer")
-            ?.let { textOf(it.obj("text")) }
+        val responsive = item.obj("musicResponsiveListItemRenderer")
+        if (responsive != null) {
+            val id = findVideoId(responsive) ?: return null
+            val columns = responsive.arr("flexColumns")
+            val title = columns?.firstOrNull()?.objOrNull()
+                ?.obj("musicResponsiveListItemFlexColumnRenderer")
+                ?.let { textOf(it.obj("text")) }
+                ?: textOf(responsive.obj("title"))
+                ?: "Sin título"
+            val channel = columns?.at(1)?.objOrNull()
+                ?.obj("musicResponsiveListItemFlexColumnRenderer")
+                ?.let { textOf(it.obj("text")) }
+                ?: ""
+            val duration = responsive.arr("fixedColumns")?.at(0)?.objOrNull()
+                ?.obj("musicResponsiveListItemFixedColumnRenderer")
+                ?.let { textOf(it.obj("text")) }
+            val thumb = thumbOf(
+                responsive.obj("thumbnail")?.obj("musicThumbnailRenderer")?.obj("thumbnail"),
+            ) ?: thumbOf(responsive.obj("thumbnail"))
+            return YouTubeItem(id, title, channel, thumb, duration, kind = YouTubeKind.VIDEO)
+        }
+
+        val twoRow = item.obj("musicTwoRowItemRenderer") ?: return null
+        val browseId = findBrowseId(twoRow)
+        val videoId = findVideoId(twoRow)
+        val key = browseId ?: videoId ?: return null
+        val title = textOf(twoRow.obj("title")) ?: "Sin título"
+        val subtitle = textOf(twoRow.obj("subtitle")).orEmpty()
+        val kind = when {
+            browseId?.startsWith("UC") == true -> YouTubeKind.ARTIST
+            browseId?.startsWith("MPRE") == true -> YouTubeKind.PLAYLIST
+            browseId?.startsWith("OLAK5uy_") == true -> YouTubeKind.ALBUM
+            browseId?.startsWith("RD") == true -> YouTubeKind.MIX
+            videoId != null -> YouTubeKind.VIDEO
+            else -> YouTubeKind.ALBUM
+        }
+        val playable = kind == YouTubeKind.VIDEO || kind == YouTubeKind.SHORT
         val thumb = thumbOf(
-            renderer.obj("thumbnail")?.obj("musicThumbnailRenderer")?.obj("thumbnail"),
-        ) ?: thumbOf(renderer.obj("thumbnail"))
-        return YouTubeItem(id, title, channel, thumb, duration)
+            twoRow.obj("thumbnail")?.obj("musicThumbnailRenderer")?.obj("thumbnail"),
+        ) ?: thumbOf(twoRow.obj("thumbnail"))
+        return YouTubeItem(
+            videoId = if (playable) key else "",
+            title = title,
+            channel = subtitle,
+            thumbnailUrl = thumb,
+            duration = null,
+            kind = kind,
+            browseId = if (playable) null else browseId ?: key,
+        )
+    }
+
+    private fun findBrowseId(element: JsonElement?): String? {
+        if (element == null) return null
+        if (element.isJsonObject) {
+            val obj = element.asJsonObject
+            obj.obj("navigationEndpoint")?.obj("browseEndpoint")?.str("browseId")?.let { return it }
+            obj.entrySet().forEach { (_, value) -> findBrowseId(value)?.let { return it } }
+        } else if (element.isJsonArray) {
+            element.asJsonArray.forEach { value -> findBrowseId(value)?.let { return it } }
+        }
+        return null
     }
 
     private fun findVideoId(element: JsonElement?): String? {

@@ -583,21 +583,15 @@ fun MainScreen(
                     enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                     exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .navigationBarsPadding()
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = if (isDarkTheme) 0.9f else 0.95f))
-                    ) {
-                        NowPlayingBar(
-                            playbackConnection = playbackConnection,
-                            onAudioClick = { uri ->
-                                navController.navigate(Screen.AudioPlayer.createRoute(uri))
-                            },
-                            onVideoClick = { uri ->
-                                navController.navigate(Screen.Player.createRoute(uri))
-                            }
-                        )
-                    }
+                    NowPlayingBar(
+                        playbackConnection = playbackConnection,
+                        onAudioClick = { uri ->
+                            navController.navigate(Screen.AudioPlayer.createRoute(uri))
+                        },
+                        onVideoClick = { uri ->
+                            navController.navigate(Screen.Player.createRoute(uri))
+                        }
+                    )
                 }
                 androidx.compose.foundation.layout.Box(
                     modifier = Modifier

@@ -92,13 +92,12 @@ fun VideoMiniPlayer(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(68.dp)
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .height(64.dp)
             .shadow(
-                elevation = 8.dp,
-                shape = RoundedCornerShape(20.dp)
+                elevation = 0.dp,
+                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
             )
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
             .clickable { onExpandClick() }
             .pointerInput(Unit) {
                 var totalDragX = 0f
@@ -129,6 +128,7 @@ fun VideoMiniPlayer(
                 )
             },
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
         border = BorderStroke(
             width = 0.5.dp,
             color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)

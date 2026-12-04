@@ -30,6 +30,9 @@ secciones extra. Sucesor nativo de **YT-Vault** (React Native), construido sobre
 - **La UI no se bloquea**: red y extracción en `Dispatchers.IO`.
 - **Offline primero** para la biblioteca local; la red solo se usa en YouTube.
 - Antes de decir «listo»: `compileFastDebugKotlin` y `assembleFastDebug` en verde.
+- **No publicar un release si YouTube o YouTube Music no funcionan como se pidió.**
+  Verificar inicio (nunca negro), búsqueda, reproducción con sonido y las secciones
+  de música antes de compilar o subir la release.
 - Cada cambio se documenta en `CHANGELOG.md` y `docs/00-MEMORIA-EFICIENTE.md`.
 - No hacer push al upstream de O Media Player ni de NewPipe.
 

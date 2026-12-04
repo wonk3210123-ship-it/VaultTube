@@ -38,25 +38,22 @@ object NewPipeResolver {
             val extractor = ServiceList.YouTube.getStreamExtractor(url)
             extractor.fetchPage()
 
-            val content = if (audioOnly) {
-                extractor.audioStreams
-                    .filter { it.content.isNotBlank() }
-                    .maxByOrNull { it.averageBitrate }
-                    ?.content
-            } else {
-                // Solo streams progresivos: incluyen vídeo y audio. Los
-                // `videoOnlyStreams` no traen pista de sonido y provocaban
-                // vídeos mudos; es mejor avisar que reproducir en silencio.
-                extractor.videoStreams
-                    .filter { it.content.isNotBlank() }
-                    .maxByOrNull { heightOf(it.resolution) }
-                    ?.content
-            }
+            val audio = extractor.audioStreams
+                .filter { it.content.isNotBlank() }
+                .maxByOrNull { it.averageBitrate }
+                ?.content
+            val progressive = extractor.videoStreams
+                .filter { it.content.isNotBlank() }
+                .maxByOrNull { heightOf(it.resolution) }
+                ?.content
+
+            val content = if (audioOnly) audio else (progressive ?: audio)
+            val audioFallback = !audioOnly && progressive.isNullOrBlank() && !audio.isNullOrBlank()
 
             if (content.isNullOrBlank()) {
-                StreamResult.Failure("Este vídeo no ofrece un formato con audio")
+                StreamResult.Failure("Este vídeo no ofrece un formato reproducible")
             } else {
-                StreamResult.Success(content, false)
+                StreamResult.Success(content, false, audioOnlyFallback = audioFallback)
             }
         } catch (t: Throwable) {
             StreamResult.Failure(t.message ?: "No se pudo resolver el vídeo")

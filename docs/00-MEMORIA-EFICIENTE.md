@@ -9,12 +9,12 @@
 | Proyecto | VaultTube — reproductor local + YouTube/YouTube Music |
 | Origen | Fork de O Media Player (GPL-3.0), basado en OmegaPlayer |
 | Stack | Kotlin 2.4 · Jetpack Compose (M3) · Media3 1.11 · Hilt · Room · OkHttp |
-| Versión | `1.2.0` (`app/build.gradle.kts`), `applicationId = com.vaulttube.app` |
+| Versión | `1.2.1` (`app/build.gradle.kts`), `applicationId = com.vaulttube.app` |
 | Repo | `wonk3210123-ship-it/VaultTube` (privado, `master`) |
 | Build local | `C:\vt` (ruta corta obligatoria en Windows) |
 | Plataforma | **Teléfono Android** (vertical y horizontal). La TV solo se usó como dispositivo de humo. |
-| Estado | **1.2.0**: 4 pestañas (Ajustes al engranaje), reproductor con fondo de carátula y filas compactas, YouTube con inicio por estantes, campanita, suscripciones/guardados locales, ficha de vídeo con likes/dislike/comentarios, historial estable, YT Music personalizado y sección **Mi música** con perfil e historias. **Falta validar en teléfono** |
-| Calidad | `:app:compileFastDebugKotlin` en verde; `assembleRelease` para publicar 1.2.0 |
+| Estado | **1.2.1**: 4 pestañas, reproductor con fondo de carátula, YouTube con inicio garantizado (búsquedas + caché), mini-player pegado, búsqueda por iconos, YT Music con álbumes/artistas y **Mi música** con perfil e historias. Tests y build en verde |
+| Calidad | `:app:compileFastDebugKotlin`, tests y `assembleRelease` en verde para 1.2.1 |
 
 ## 2. Decisiones vigentes
 
@@ -68,6 +68,12 @@
 - **D-22**: en 1.2.0 los Shorts aparecen en cuadrícula y se abren en el reproductor;
   el pager vertical y las páginas de artista de YT Music quedan para 1.2.1.
 - **D-23**: la barra inferior tiene 4 pestañas; Ajustes vive en el engranaje superior.
+- **D-24 (1.2.1)**: el inicio de YouTube para sesiones sin cuenta llega con
+  `richGridRenderer` vacío; se rellena con búsquedas temáticas y caché local.
+- **D-25**: si un vídeo no tiene stream progresivo, se reproduce solo el audio
+  (nunca silencio) y se avisa al usuario.
+- **Regla**: no se publica un release si YouTube o YouTube Music no funcionan como
+  se pidió; primero se verifica inicio, búsqueda, sonido y secciones de música.
 
 ## 3. Pendientes ahora
 

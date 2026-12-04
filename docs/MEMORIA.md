@@ -2,6 +2,25 @@
 
 Bitácora de sesiones. La ficha compacta es `docs/00-MEMORIA-EFICIENTE.md`.
 
+## 2026-12-04 — 1.2.1: YouTube funcional, mini-player y búsqueda
+
+- **Contexto:** la 1.2.0 seguía mostrando "No se pudo cargar el inicio". Hernán pidió
+  arreglarlo, pegar el mini-player a la barra, dejar lupa/filtros como iconos, quitar
+  Shorts de YouTube Music y mostrar álbumes/artistas.
+- **Diagnóstico verificado:** `FEwhat_to_watch` devuelve `richGridRenderer` vacío para
+  sesiones sin cuenta; la búsqueda sí devuelve 18–21 vídeos. YouTube Music sí trae
+  carruseles y elementos de álbum/artista.
+- **Hecho:** parser para `lockupViewModel`, `richGridRenderer`, `richSectionRenderer`
+  y `musicTwoRowItemRenderer`; inicio por búsquedas temáticas (Tendencias, Shorts,
+  Para ti) con caché local; audio de respaldo cuando no hay stream progresivo;
+  mini-player pegado con gesto de ocultar y pestaña; barra solo con iconos; pantalla
+  de búsqueda con historial y resultados en vivo; filtro en hoja; YouTube Music sin
+  Shorts y con Explorar (álbumes, artistas, listas/mezclas).
+- **Verificación:** `compileFastDebugKotlin`, `assembleRelease` y toda la suite de
+  tests en verde, incluidos `InnerTubeParserTest`, `InnerTubeLiveTest` (red real) y
+  `NewPipeSmokeTest`.
+- **Regla nueva:** no se publica release si YouTube o YouTube Music no funcionan.
+
 ## 2026-12-04 — 1.2.0: reproductor, YouTube completo y Mi música
 
 - **Contexto:** Hernán pidió quitar Ajustes de la barra, modernizar el reproductor,
