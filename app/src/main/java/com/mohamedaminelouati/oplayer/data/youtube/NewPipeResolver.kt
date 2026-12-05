@@ -46,14 +46,25 @@ object NewPipeResolver {
                 .filter { it.content.isNotBlank() }
                 .maxByOrNull { heightOf(it.resolution) }
                 ?.content
+            val videoOnly = extractor.videoOnlyStreams
+                .filter { it.content.isNotBlank() }
+                .maxByOrNull { heightOf(it.resolution) }
+                ?.content
 
-            val content = if (audioOnly) audio else (progressive ?: audio)
-            val audioFallback = !audioOnly && progressive.isNullOrBlank() && !audio.isNullOrBlank()
+            when {
+                audioOnly && !audio.isNullOrBlank() ->
+                    StreamResult.Success(audio, false)
 
-            if (content.isNullOrBlank()) {
-                StreamResult.Failure("Este vídeo no ofrece un formato reproducible")
-            } else {
-                StreamResult.Success(content, false, audioOnlyFallback = audioFallback)
+                !progressive.isNullOrBlank() ->
+                    StreamResult.Success(progressive, false)
+
+                !videoOnly.isNullOrBlank() && !audio.isNullOrBlank() ->
+                    StreamResult.Merged(videoOnly, audio)
+
+                !audio.isNullOrBlank() ->
+                    StreamResult.Success(audio, false, audioOnlyFallback = true)
+
+                else -> StreamResult.Failure("Este vídeo no ofrece un formato reproducible")
             }
         } catch (t: Throwable) {
             StreamResult.Failure(t.message ?: "No se pudo resolver el vídeo")
@@ -115,28 +126,66 @@ object NewPipeResolver {
         val extractor = ServiceList.YouTube.getStreamExtractor(url)
         extractor.fetchPage()
 
-        val videos = extractor.videoStreams
-            .filter { it.content.isNotBlank() }
-            .distinctBy { it.resolution }
-            .sortedByDescending { heightOf(it.resolution) }
-            .map { stream ->
-                DownloadOption(
+        val audioStreams = extractor.audioStreams.filter { it.content.isNotBlank() }
+        val muxAudioMp4 = audioStreams
+            .filter { isMp4(it.format?.suffix, it.format?.mimeType) }
+            .maxByOrNull { it.averageBitrate }
+        val muxAudioWebm = audioStreams
+            .filter { isWebm(it.format?.suffix, it.format?.mimeType) }
+            .maxByOrNull { it.averageBitrate }
+
+        val progressive = extractor.videoStreams.filter { it.content.isNotBlank() }
+        val videoOnly = extractor.videoOnlyStreams.filter { it.content.isNotBlank() }
+
+        val byHeight = LinkedHashMap<Int, DownloadOption>()
+        progressive.forEach { stream ->
+            val height = heightOf(stream.resolution)
+            if (height in 144..4320) {
+                byHeight[height] = DownloadOption(
                     kind = DownloadKind.VIDEO,
-                    label = "Vídeo ${stream.resolution}",
+                    label = videoLabel(height),
                     url = stream.content,
                     suffix = stream.format?.suffix ?: "mp4",
                     mime = stream.format?.mimeType ?: "video/mp4",
+                    height = height,
+                    codec = stream.format?.suffix,
+                )
+            }
+        }
+        videoOnly
+            .filter { heightOf(it.resolution) in 144..4320 }
+            .sortedByDescending { it.format?.mimeType == "video/mp4" }
+            .forEach { stream ->
+                val height = heightOf(stream.resolution)
+                if (byHeight[height] != null) return@forEach
+                val suffix = stream.format?.suffix
+                val mime = stream.format?.mimeType
+                val audio = when {
+                    isMp4(suffix, mime) -> muxAudioMp4
+                    isWebm(suffix, mime) -> muxAudioWebm
+                    else -> null
+                } ?: return@forEach
+                byHeight[height] = DownloadOption(
+                    kind = DownloadKind.VIDEO,
+                    label = videoLabel(height),
+                    url = stream.content,
+                    suffix = suffix ?: "mp4",
+                    mime = mime ?: "video/mp4",
+                    audioUrl = audio.content,
+                    audioSuffix = audio.format?.suffix ?: if (isMp4(suffix, mime)) "m4a" else "webm",
+                    height = height,
+                    codec = suffix,
                 )
             }
 
-        val audios = extractor.audioStreams
-            .filter { it.content.isNotBlank() }
+        val videos = byHeight.values.sortedByDescending { it.height }
+        val audios = audioStreams
             .distinctBy { it.averageBitrate }
             .sortedByDescending { it.averageBitrate }
             .map { stream ->
                 DownloadOption(
                     kind = DownloadKind.AUDIO,
-                    label = "Audio ${stream.averageBitrate} kbps",
+                    label = "Audio ${stream.averageBitrate} kbps · ${stream.format?.suffix ?: "m4a"}",
                     url = stream.content,
                     suffix = stream.format?.suffix ?: "m4a",
                     mime = stream.format?.mimeType ?: "audio/mp4",
@@ -144,6 +193,18 @@ object NewPipeResolver {
             }
 
         return videos + audios
+    }
+
+    private fun isMp4(suffix: String?, mime: String?): Boolean =
+        suffix == "mp4" || suffix == "m4a" || mime == "video/mp4" || mime == "audio/mp4"
+
+    private fun isWebm(suffix: String?, mime: String?): Boolean =
+        suffix == "webm" || mime?.contains("webm") == true
+
+    private fun videoLabel(height: Int): String = when {
+        height >= 2160 -> "Vídeo 4K ($height p)"
+        height >= 1440 -> "Vídeo 2K ($height p)"
+        else -> "Vídeo ${height}p"
     }
 
     private fun ensureInitialized() {

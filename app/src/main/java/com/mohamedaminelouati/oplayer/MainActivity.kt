@@ -393,6 +393,7 @@ class MainActivity : FragmentActivity() {
                                             artist = remote?.artist,
                                             artworkUrl = remote?.artworkUrl,
                                             mediaId = remote?.videoId?.let { "vaulttube://youtube/$it" },
+                                            isVideo = !(remote?.isMusic ?: false),
                                         )
                                     }
                                 }
@@ -429,6 +430,38 @@ class MainActivity : FragmentActivity() {
                                             popUpTo(Screen.Remote.route) { inclusive = true }
                                         }
                                     }
+                                )
+                            }
+                            composable(
+                                route = Screen.MusicRemote.route,
+                                arguments = listOf(
+                                    navArgument("payload") { type = NavType.StringType }
+                                )
+                            ) { backStackEntry ->
+                                val payload = backStackEntry.arguments?.getString("payload") ?: ""
+                                val remote = Screen.MusicRemote.decode(payload)
+                                val remoteUrl = remote?.url.orEmpty()
+                                LaunchedEffect(remoteUrl) {
+                                    if (remoteUrl.isNotBlank()) {
+                                        playbackConnection.playRemote(
+                                            url = remoteUrl,
+                                            title = remote?.title,
+                                            artist = remote?.artist,
+                                            artworkUrl = remote?.artworkUrl,
+                                            mediaId = remote?.videoId?.let { "vaulttube://youtube/$it" },
+                                            isVideo = false,
+                                        )
+                                    }
+                                }
+                                com.mohamedaminelouati.oplayer.ui.feature.player.MusicNowPlayingScreen(
+                                    playbackConnection = playbackConnection,
+                                    onBack = {
+                                        if (!navController.popBackStack()) {
+                                            navController.navigate(Screen.Main.route) {
+                                                popUpTo(Screen.Main.route) { inclusive = false }
+                                            }
+                                        }
+                                    },
                                 )
                             }
                             composable(
@@ -554,6 +587,22 @@ fun MainScreen(
     initialTab: com.mohamedaminelouati.oplayer.ui.feature.library.MediaTab? = null
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        com.mohamedaminelouati.oplayer.data.UserProfilePreferences.init(context)
+    }
+    val userProfile by com.mohamedaminelouati.oplayer.data.UserProfilePreferences.state.collectAsStateWithLifecycle()
+    if (!userProfile.onboardingDone) {
+        com.mohamedaminelouati.oplayer.ui.feature.onboarding.OnboardingScreen(
+            initial = userProfile,
+            onDone = { com.mohamedaminelouati.oplayer.data.UserProfilePreferences.save(it) },
+            onSkip = {
+                com.mohamedaminelouati.oplayer.data.UserProfilePreferences.save(
+                    userProfile.copy(onboardingDone = true),
+                )
+            },
+        )
+        return
+    }
     val activity = remember(context) { context.findActivity() }
     val keepScreenOnWhenPaused by videoViewModel.keepScreenOnWhenPaused.collectAsStateWithLifecycle()
     val currentMediaItem by playbackConnection.currentMediaItem.collectAsStateWithLifecycle()
@@ -695,9 +744,24 @@ fun MainScreen(
                             artworkUrl = item.thumbnailUrl,
                             videoId = item.videoId,
                             channelId = item.channelId,
+                            duration = item.duration,
                         )
                     )
                 },
+                onPlayMusic = { item, url ->
+                    navController.navigate(
+                        Screen.MusicRemote.createRoute(
+                            url = url,
+                            title = item.title,
+                            artist = item.channel,
+                            artworkUrl = item.thumbnailUrl,
+                            videoId = item.videoId,
+                            channelId = item.channelId,
+                            duration = item.duration,
+                        )
+                    )
+                },
+                playbackConnection = playbackConnection,
                 onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
                 onSettingsClick = { section = AppSection.SETTINGS },
                 modifier = Modifier.padding(padding),
@@ -708,16 +772,31 @@ fun MainScreen(
                 state = youtubeMusicState,
                 onPlay = { item, url ->
                     navController.navigate(
-                        Screen.Remote.createRoute(
+                        Screen.MusicRemote.createRoute(
                             url = url,
                             title = item.title,
                             artist = item.channel,
                             artworkUrl = item.thumbnailUrl,
                             videoId = item.videoId,
                             channelId = item.channelId,
+                            duration = item.duration,
                         )
                     )
                 },
+                onPlayMusic = { item, url ->
+                    navController.navigate(
+                        Screen.MusicRemote.createRoute(
+                            url = url,
+                            title = item.title,
+                            artist = item.channel,
+                            artworkUrl = item.thumbnailUrl,
+                            videoId = item.videoId,
+                            channelId = item.channelId,
+                            duration = item.duration,
+                        )
+                    )
+                },
+                playbackConnection = playbackConnection,
                 onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
                 onSettingsClick = { section = AppSection.SETTINGS },
                 modifier = Modifier.padding(padding),

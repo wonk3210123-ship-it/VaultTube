@@ -130,6 +130,7 @@ fun VideoPlayerScreen(
     remoteChannel: String? = null,
     remoteChannelId: String? = null,
     remoteThumbnail: String? = null,
+    remoteDuration: String? = null,
     onBack: () -> Unit,
     onAudioTransition: (String) -> Unit = {}
 ) {
@@ -509,7 +510,7 @@ fun VideoPlayerScreen(
         }
     }
 
-    LaunchedEffect(videoUri, mediaController, initialPosition, effectiveSpeed) {
+    LaunchedEffect(videoUri, mediaController, initialPosition) {
         val player = mediaController ?: return@LaunchedEffect
         val newUri = Uri.parse(videoUri)
         val currentUri = player.currentMediaItem?.localConfiguration?.uri
@@ -548,9 +549,14 @@ fun VideoPlayerScreen(
                 }
             }
         }
-        player.setPlaybackSpeed(effectiveSpeed)
+        if (from != "youtube") {
+            player.playWhenReady = true
+        }
+    }
+
+    LaunchedEffect(effectiveSpeed, mediaController) {
+        mediaController?.setPlaybackSpeed(effectiveSpeed)
         playbackSpeed = effectiveSpeed
-        player.playWhenReady = true
     }
 
     if (showYouTubeInfo && remoteVideoId != null) {
@@ -560,9 +566,12 @@ fun VideoPlayerScreen(
             channel = remoteChannel.orEmpty(),
             channelId = remoteChannelId,
             thumbnailUrl = remoteThumbnail,
+            duration = remoteDuration,
             onDismiss = { showYouTubeInfo = false },
         )
     }
+
+    var retryCount by remember(videoUri) { mutableIntStateOf(0) }
 
     DisposableEffect(mediaController) {
         val player = mediaController ?: return@DisposableEffect onDispose {}
@@ -576,9 +585,11 @@ fun VideoPlayerScreen(
                 }
                 playbackError = "$errorType: ${error.message}"
 
-                
-                if (error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
-                    error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT) {
+                val retriable = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
+                    error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT ||
+                    error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
+                if (retriable && retryCount < 2) {
+                    retryCount++
                     player.prepare()
                     player.play()
                 }
@@ -792,24 +803,43 @@ fun VideoPlayerScreen(
         }
     }
 
-    val videoName = remember(playingUri, videosList, currentVideo) {
-        val foundName = currentVideo?.name ?: videosList.find { it.uri.toString() == playingUri }?.name
+    val fallbackVideoName = remember(playingUri, videosList, currentVideo) {
+        currentVideo?.name
+            ?: videosList.find { it.uri.toString() == playingUri }?.name
+            ?: playingUri.substringAfterLast("/").substringBeforeLast(".")
+    }
+    val videoName by androidx.compose.runtime.produceState(
+        initialValue = fallbackVideoName,
+        playingUri,
+        videosList,
+        currentVideo,
+    ) {
+        val foundName = currentVideo?.name
+            ?: videosList.find { it.uri.toString() == playingUri }?.name
         if (!foundName.isNullOrBlank()) {
-            foundName
-        } else {
+            value = foundName
+            return@produceState
+        }
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             var queriedName: String? = null
             val parsedUri = Uri.parse(playingUri)
             if (parsedUri.scheme == "content") {
-                context.contentResolver.query(parsedUri, arrayOf(MediaStore.Video.Media.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                    if (cursor.moveToFirst()) {
-                        val col = cursor.getColumnIndex(MediaStore.Video.Media.DISPLAY_NAME)
-                        if (col != -1) {
-                            queriedName = cursor.getString(col)
+                runCatching {
+                    context.contentResolver.query(
+                        parsedUri,
+                        arrayOf(MediaStore.Video.Media.DISPLAY_NAME),
+                        null,
+                        null,
+                        null,
+                    )?.use { cursor ->
+                        if (cursor.moveToFirst()) {
+                            val col = cursor.getColumnIndex(MediaStore.Video.Media.DISPLAY_NAME)
+                            if (col != -1) queriedName = cursor.getString(col)
                         }
                     }
                 }
             }
-            queriedName ?: playingUri.substringAfterLast("/").substringBeforeLast(".")
+            queriedName ?: fallbackVideoName
         }
     }
 

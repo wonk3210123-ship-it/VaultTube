@@ -2,6 +2,49 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
+## [1.3.0] - 2026-12-05
+
+### Añadido
+- **Vídeo de YouTube con imagen y sonido**: cuando no hay stream progresivo se
+  descargan por separado la pista de vídeo y la de audio y se unen en el
+  reproductor (`MergingMediaSource`) mediante el URI `vaulttube-merge://`.
+- **Reproductor de música (`MusicNowPlaying`)**: carátula, título, artista, álbum y
+  controles para YouTube Music, sin superficie de vídeo.
+- **Shorts vertical infinito**: pager a pantalla completa con me gusta, guardar,
+  compartir, descargar, suscribirse y silenciar; carga continua con `continuation`.
+- **YouTube Music completo**: `browseArtist`, `browseAlbum`, `browsePlaylist` y
+  `browseMix`; la página de artista muestra top canciones, álbumes, singles y
+  relacionados, y hay botón **Mezcla** en las colecciones.
+- **Perfil y onboarding**: 5 pasos (nombre, mascota/foto, géneros, artistas,
+  intereses) con 10 mascotas vectoriales y edición desde Mi música.
+- **Mi música — ADN musical**: rasgos (Explorador/Curioso/Fiel, Fan declarado,
+  De biblioteca/streaming, Noctámbulo) y **línea de tiempo** mensual.
+- **Ficha de vídeo**: muestra la duración además de likes, dislikes y vistas.
+
+### Corregido
+- **Descargas 1080p/4K**: el muxeado ya no exige H.264/AAC; acepta VP9/AV1 con
+  Opus/Vorbis y produce **WebM** cuando corresponde, y publica el MIME real.
+  Antes el archivo temporal de salida se copiaba sobre sí mismo y todo muxeado con
+  audio fallaba.
+- **Calidades no unibles**: solo se ofrecen las que tienen audio del mismo
+  contenedor, así no se descargan dos pistas para fallar al final.
+- **Estadísticas contaminadas**: los URIs `vaulttube-merge://` y las URLs firmadas
+  ya no se guardan como historial ni estadísticas.
+- **Crash al abrir un artista** con varios álbumes: claves únicas en la lista.
+- **Silenciar en Shorts** dejaba muda el resto de la app; ahora se restaura.
+- **Slider de música**: ya no «rebota» al arrastrar ni se pelea con el refresco.
+- **Mi música**: minutos y reparto local/YouTube cuadran con el total, y un día
+  corrupto en la base no tumba la pantalla.
+- **Filtro de secciones** de vuelta en la barra de YouTube/YouTube Music.
+
+### Cambiado
+- Versión `1.3.0` (`versionCode = 5`).
+- Código muerto eliminado (`ShortsGrid`, `Screen.Home`, `browseMusicHome`).
+
+### Pruebas
+- Nuevas suites `MergeUriTest`, `MuxContainerTest`, `MusicInsightsTest` y
+  `MusicInsightsEdgeTest`; `NewPipeSmokeTest` acepta `Merged`.
+
 ## [1.2.1] - 2026-12-04
 
 ### Corregido

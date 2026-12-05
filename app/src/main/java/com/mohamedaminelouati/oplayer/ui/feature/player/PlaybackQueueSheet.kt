@@ -122,9 +122,10 @@ fun PlaybackQueueSheet(
     LaunchedEffect(queueItems) {
         if (!isDragging) {
             val existingMap = mutableQueue.associateBy { it.item.uri }
-            var nextId = (mutableQueue.maxOfOrNull { it.instanceId } ?: 0L) + 1L
-            mutableQueue = queueItems.map { item ->
-                existingMap[item.uri] ?: DraggableQueueItem(nextId++, item)
+            val seen = mutableSetOf<String>()
+            mutableQueue = queueItems.mapIndexed { index, item ->
+                val reusable = if (seen.add(item.uri)) existingMap[item.uri] else null
+                reusable ?: DraggableQueueItem(-(index + 1L), item)
             }
             val validIds = mutableQueue.map { it.instanceId }.toSet()
             selectedInstanceIds = selectedInstanceIds.filter { validIds.contains(it) }.toSet()

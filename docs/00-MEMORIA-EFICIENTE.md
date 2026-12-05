@@ -1,4 +1,4 @@
-# Memoria eficiente — VaultTube (2026-12-02)
+# Memoria eficiente — VaultTube (2026-12-05)
 
 > Ficha canónica. Léela primero en cada sesión y actualízala al terminar.
 
@@ -9,12 +9,13 @@
 | Proyecto | VaultTube — reproductor local + YouTube/YouTube Music |
 | Origen | Fork de O Media Player (GPL-3.0), basado en OmegaPlayer |
 | Stack | Kotlin 2.4 · Jetpack Compose (M3) · Media3 1.11 · Hilt · Room · OkHttp |
-| Versión | `1.2.1` (`app/build.gradle.kts`), `applicationId = com.vaulttube.app` |
+| Versión | `1.3.0` (`versionCode = 5`), `applicationId = com.vaulttube.app` |
 | Repo | `wonk3210123-ship-it/VaultTube` (privado, `master`) |
 | Build local | `C:\vt` (ruta corta obligatoria en Windows) |
-| Plataforma | **Teléfono Android** (vertical y horizontal). La TV solo se usó como dispositivo de humo. |
-| Estado | **1.2.1**: 4 pestañas, reproductor con fondo de carátula, YouTube con inicio garantizado (búsquedas + caché), mini-player pegado, búsqueda por iconos, YT Music con álbumes/artistas y **Mi música** con perfil e historias. Tests y build en verde |
-| Calidad | `:app:compileFastDebugKotlin`, tests y `assembleRelease` en verde para 1.2.1 |
+| Firma | Keystore en `~/.vaulttube/vaulttube-release.jks` vía `~/.gradle/gradle.properties` (`VAULT_*`) |
+| Teléfono | Xiaomi 12 (`cupid`, Android 13, 1080x2400) por depuración inalámbrica |
+| Estado | **1.3.0 en curso**: vídeo+audio unidos, reproductor de música, Shorts con acciones, YT Music con artista/álbum/mezcla, perfil/onboarding, ADN musical y línea de tiempo. Compila y 61 tests en verde |
+| Calidad | `:app:compileFastDebugKotlin` y `:app:test` en verde; **falta validación en teléfono de 1.3.0** |
 
 ## 2. Decisiones vigentes
 
@@ -27,70 +28,51 @@
 - **D-05**: `minSdk 26` y core library desugaring por las APIs Java del extractor.
 - **D-06**: firma sin secretos en Git (propiedades/entorno `VAULT_*`).
 - **D-07**: Gradle desde `services.gradle.org` (se quitó el mirror de Tencent).
-- **D-08**: licencia GPL-3.0; las partes AGPL de YT-Vault se avisarán al portarse.
-- **D-09**: la plataforma objetivo es **teléfono Android**. Las pruebas en TV son
-  solo de humo; la validación real exige un teléfono (vertical, permisos de
-  medios, PiP y reproducción).
-- **D-10**: los temas se aplican con las cuatro setters existentes de
-  `ThemePreferences` (sin motor nuevo); 45 paletas en 15 estilos y extracción de
-  colores con `androidx.palette` desde una imagen elegida.
-- **D-11**: las descargas usan los flujos de NewPipe ya resueltos y se guardan en
-  Descargas vía MediaStore (Android 10+) o almacenamiento privado (8–9), sin
-  `yt-dlp` ni FFmpeg. El botón de descarga vive en cada resultado de YouTube y
-  YouTube Music con selector de calidad.
-- **D-12 (VT-12)**: el audio se guarda en **`Música/VaultTube`** (colección Audio)
-  y el vídeo en **`Películas/VaultTube`** (colección Vídeo), con título, artista y
-  álbum. Se muestra en la biblioteca y en una pantalla **Descargas** propia. Las
-  carátulas se guardan en la tabla `downloaded_media` (Room v12), no incrustadas
-  en el archivo (incrustar requiere un muxer).
-- **D-13**: los inicios de YouTube/YouTube Music serán con tendencias y estantes
-  (VT-13); Hernán pidió además **login de Google**, que se investigará aparte por
-  el riesgo de `disallowed_useragent` y de los Términos de Servicio.
-- **D-14**: los reportes tipo Spotify (VT-14) cuentan **todo lo reproducido en la
-  app**: biblioteca local, YouTube y YouTube Music.
-- **D-15**: la estética neón (VT-15) se **añade** a los 45 temas actuales, sin
-  reemplazar la galería.
-- **D-16 (2026-12-03)**: la biblioteca **no muestra carpetas**; las pestañas
-  Vídeos y Audios listan directamente los archivos (`sortedVideos`/`sortedAudios`
-  parten de todos los medios). Solo Listas e Historial conservan su nivel propio.
-- **D-17**: el inicio de YouTube usa el **kiosco de tendencias de NewPipe**
-  (InnerTube devuelve 400 para `FEtrending`); el inicio de YouTube Music usa
-  `browse` de InnerTube (`FEmusic_home`), verificado con respuesta real.
-- **D-18**: los reportes se guardan en `play_stats` (día, URI, título, artista,
-  tipo y contador) desde `PlaybackConnection.recordItemStarted`, con deduplicado
-  de 3 s; cuentan todo lo reproducido en la app.
-- **D-19**: el login de Google para YouTube queda **pendiente** (riesgo de
-  `disallowed_useragent` y Términos de Servicio); no entra en 1.1.0.
-- **D-20 (1.2.0)**: YouTube es una réplica **nativa y sin anuncios**; suscripciones,
-  "me gusta", guardados y campanita son **locales** (feed RSS público), sin cuenta.
-- **D-21**: el historial de YouTube usa un URI estable
-  `vaulttube://youtube/<videoId>`; la URL firmada solo sirve para reproducir.
-- **D-22**: en 1.2.0 los Shorts aparecen en cuadrícula y se abren en el reproductor;
-  el pager vertical y las páginas de artista de YT Music quedan para 1.2.1.
-- **D-23**: la barra inferior tiene 4 pestañas; Ajustes vive en el engranaje superior.
-- **D-24 (1.2.1)**: el inicio de YouTube para sesiones sin cuenta llega con
-  `richGridRenderer` vacío; se rellena con búsquedas temáticas y caché local.
-- **D-25**: si un vídeo no tiene stream progresivo, se reproduce solo el audio
-  (nunca silencio) y se avisa al usuario.
-- **Regla**: no se publica un release si YouTube o YouTube Music no funcionan como
-  se pidió; primero se verifica inicio, búsqueda, sonido y secciones de música.
+- **D-08**: licencia GPL-3.0; las partes AGPL de YT-Vault se avisan al portarse.
+- **D-09**: la plataforma objetivo es **teléfono Android**; la TV solo fue humo.
+- **D-10**: los temas se aplican con las cuatro setters de `ThemePreferences`.
+- **D-11**: descargas con flujos de NewPipe + MediaStore, sin FFmpeg ni `yt-dlp`.
+- **D-12 (VT-12)**: audio en `Música/VaultTube`, vídeo en `Películas/VaultTube`;
+  carátulas en `downloaded_media`.
+- **D-13**: inicios con tendencias y estantes; login de Google pendiente (D-19).
+- **D-14**: los reportes cuentan todo lo reproducido en la app.
+- **D-15**: la estética neón se añade a los 45 temas.
+- **D-16**: la biblioteca no muestra carpetas.
+- **D-17**: inicio de YouTube por kiosco de NewPipe; YT Music por `browse`.
+- **D-18**: `play_stats` con deduplicado de 3 s desde `PlaybackConnection`.
+- **D-19**: login de Google **pendiente** por `disallowed_useragent` y ToS.
+- **D-20**: YouTube nativo sin anuncios; suscripciones, likes y guardados locales.
+- **D-21**: URI estable `vaulttube://youtube/<videoId>` para historial.
+- **D-22**: Shorts en cuadrícula pasan a **pager vertical** en 1.3.0.
+- **D-23**: barra inferior con 4 pestañas; Ajustes en el engranaje superior.
+- **D-24**: inicio de YouTube por búsquedas temáticas + caché si el grid llega vacío.
+- **D-25**: sin stream progresivo se reproduce el audio, nunca silencio.
+- **D-26 (1.3.0)**: cuando no hay progresivo, **se unen vídeo y audio** con
+  `MergingMediaSource` y el URI `vaulttube-merge://<base64url>` (`MergeUri`).
+- **D-27**: el contenedor del muxeado lo decide `MuxContainer` (H.264+AAC→MP4,
+  VP8/VP9/AV1+Opus/Vorbis→WebM). Si la pareja no es válida, esa calidad **no se
+  ofrece**; nunca se descargan dos pistas para fallar al final.
+- **D-28**: YouTube Music usa `MusicNowPlaying` (sin vídeo) y `browseArtist`,
+  `browseAlbum`, `browsePlaylist`, `browseMix` por `WEB_REMIX`.
+- **D-29**: el perfil vive en `UserProfilePreferences` (SharedPreferences); sus
+  rasgos y la línea de tiempo se calculan en `MusicInsights` (puro y testeable).
+- **D-30**: un `day` inválido en `play_stats` se descarta, no rompe la pantalla.
+- **Regla**: no se publica un release si YouTube o YouTube Music no funcionan.
 
 ## 3. Pendientes ahora
 
-- [ ] Validar en **teléfono real**: layout vertical/horizontal, permisos
-      `READ_MEDIA_*`, PiP y reproducción de YouTube.
-- [ ] Pulir YouTube: paginación, filtros y estados de error finos.
-- [ ] YouTube Music: playlists, historial y mini-player específico.
-- [x] Descargas nativas de vídeo/audio con selector de calidad (NewPipe, sin FFmpeg).
-- [x] **VT-12:** descargas a Música/Películas del teléfono, metadata, pantalla Descargas y carátulas en la biblioteca. Compila e instala; **falta probar una descarga completa en el teléfono**.
-- [x] **VT-13 (sin login):** inicio de YouTube con tendencias (NewPipe) e inicio de YouTube Music con estantes (InnerTube). Login de Google pendiente (D-19).
-- [x] **VT-14:** pestaña Reportes con semana/mes/año.
-- [x] **VT-15:** categoría Neón (6 paletas) y línea degradada en la barra; animaciones existentes conservadas.
-- [ ] VT-16: validación en teléfono de layout, permisos, PiP y borrado/renombrado.
-- [ ] VT-17: descarga en primer plano (servicio/WorkManager); hoy muere si el sistema mata el proceso.
+- [ ] **Validar 1.3.0 en el teléfono**: vídeo con imagen y sonido, música sin negro,
+      Shorts con acciones y scroll, páginas de artista/álbum, descarga 1080p,
+      onboarding y ADN musical. *(La conexión inalámbrica se cayó y pide emparejar.)*
+- [ ] Elegir el `Activity` de lanzamiento definitivo (hoy resuelve `MainActivityRed`).
+- [ ] VT-17: descarga en primer plano (servicio/WorkManager); hoy muere si el
+      sistema mata el proceso.
+- [ ] Editar colección de iconos/alias y textos heredados de O Media Player.
 - [ ] Sincronización con el esquema Supabase de YT-Vault.
-- [ ] Validación en teléfono real (red, reproducción, PiP, descargas).
-- [ ] Editar la colección de iconos/alias y textos heredados de O Media Player.
+- [ ] `YouTubeVideoSheet` no tiene long-press; el peso sigue fuera de las filas.
+- [ ] Shorts: si la resolución falla, la pantalla queda negra sin aviso.
+- [ ] El mapa de URLs resueltas de Shorts no tiene límite (crece sin acotar).
+- [ ] `RemotePlayback.isMerge` se escribe y nadie lo lee (limpiar).
 
 ## 4. Backlog abierto
 
@@ -98,40 +80,56 @@
 |---|---|---|
 | VT-01 | Fork, rebranding y build reproducible | Hecho |
 | VT-02 | Shell de 4 secciones | Hecho |
-| VT-03 | YouTube nativo (búsqueda + stream + reproducción) | Búsqueda y resolución validadas en TV; falta confirmar reproducción |
-| VT-04 | YouTube Music con audio | Hecho básico |
-| VT-09 | Ruta remota Base64 + `playRemote` (URL firmada sin romper) | Cerrado |
-| VT-05 | Descargas nativas vídeo/audio con calidades | Hecho (MediaStore) |
+| VT-03 | YouTube nativo (búsqueda + stream + reproducción) | Hecho |
+| VT-04 | YouTube Music con audio | Hecho |
+| VT-05 | Descargas nativas vídeo/audio con calidades | Hecho |
 | VT-10 | Galería de 45 temas + tema/fondo desde imagen | Hecho |
-| VT-11 | Indexar descargas en la biblioteca | Hecho en VT-12 (validación en teléfono pendiente) |
-| VT-12 | Descargas a Música/Películas + pantalla Descargas + carátulas | Hecho (compila e instala; falta prueba completa) |
-| VT-13 | Inicio YouTube/YT Music con tendencias/estantes (+ login de Google aparte) | Hecho (sin login) |
-| VT-14 | Reportes semanales/mensuales/anuales tipo Spotify | Hecho |
-| VT-15 | Estilos neón + animaciones | Hecho (paletas + línea) |
-| VT-18 | Biblioteca sin carpetas (mostrar archivos) | Hecho |
-| VT-16 | Validación en teléfono (layout, permisos, PiP, reproducción) | Nueva |
+| VT-11 | Indexar descargas en la biblioteca | Hecho |
+| VT-12 | Descargas a Música/Películas + pantalla Descargas | Hecho |
+| VT-13 | Inicio YouTube/YT Music con tendencias/estantes | Hecho (sin login) |
+| VT-14 | Reportes semanales/mensuales/anuales | Hecho |
+| VT-15 | Estilos neón + animaciones | Hecho |
+| VT-16 | Validación en teléfono (layout, permisos, PiP) | **Pendiente 1.3.0** |
 | VT-17 | Descargas en primer plano (servicio/WorkManager) | Nueva |
+| VT-18 | Biblioteca sin carpetas | Hecho |
+| VT-33 | Fusión vídeo+audio en reproducción | Hecho |
+| VT-34 | Reproductor de música para YT Music | Hecho |
+| VT-35 | Shorts vertical infinito + scroll de YouTube | Hecho |
+| VT-36 | Detalles/peso en filas y ficha de vídeo | Hecho |
+| VT-37 | Descargas por calidad con muxeado MP4/WebM | Hecho |
+| VT-38 | YT Music completo (artista, álbum, mezcla) | Hecho |
+| VT-39 | Perfil y onboarding de 5 pasos | Hecho |
+| VT-40 | 10 mascotas vectoriales | Hecho |
+| VT-41 | ADN musical | Hecho |
+| VT-42 | Línea de tiempo y Wrapped | Hecho (historias + línea; falta racha/álbum del mes) |
 | VT-06 | Sync Supabase | Nueva |
 | VT-07 | Playlists e historial de YouTube | Nueva |
-| VT-08 | Crash en Android TV por `TaskDescription.setIcon` | Cerrado (captura `Throwable`) |
+| VT-08 | Crash en Android TV por `TaskDescription.setIcon` | Cerrado |
 
 ## 5. Riesgos vivos
 
-- NewPipe Extractor depende de cambios de YouTube; actualizar a la última versión
-  cuando falle.
+- NewPipe Extractor depende de cambios de YouTube; actualizar si falla.
 - JitPack puede tardar o fallar al resolver; el artifact queda en caché local.
 - GPL-3.0: obligaciones al distribuir el APK.
-- El repositorio base traía una contraseña de keystore en texto plano; ya se eliminó.
+- El muxeado depende de los códecs que reporte `MediaExtractor` en cada teléfono;
+  `MuxContainer` rechaza parejas no válidas en vez de arriesgar un archivo roto.
+- La depuración inalámbrica se desactiva al reiniciar el teléfono o tras
+  desconexión; hay que reemparejar.
 
 ## 6. Comandos
 
 ```powershell
 Set-Location C:\vt
+$env:PATH = "C:\Program Files\Android\Android Studio\jbr\bin;$env:PATH"
 .\gradlew.bat :app:compileFastDebugKotlin
-.\gradlew.bat :app:assembleFastDebug
+.\gradlew.bat :app:test
 .\gradlew.bat :app:assembleRelease
-gh release create v1.0.0 app/build/outputs/apk/release/app-release.apk
+adb install -r app\build\outputs\apk\release\app-release.apk
+gh release create v1.3.0 app/build/outputs/apk/release/app-release.apk
 ```
+
+> El `fastDebug` se firma con la clave **debug**; el teléfono tiene la **release**.
+> Para actualizar sin borrar datos hay que instalar `assembleRelease`.
 
 ## 7. Bitácora
 

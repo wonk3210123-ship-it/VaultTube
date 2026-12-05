@@ -193,21 +193,6 @@ fun VideoListItem(
                         )
                     }
 
-                    Surface(
-                        color = Color.Black.copy(alpha = 0.7f),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(6.dp)
-                    ) {
-                        Text(
-                            text = "${video.size / (1024 * 1024)} MB",
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
                 }
                 
                 val truncation = LocalTextTruncationMode.current
@@ -490,21 +475,6 @@ fun AudioListItem(
                     )
                 }
 
-                Surface(
-                    color = Color.Black.copy(alpha = 0.7f),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(6.dp)
-                ) {
-                    Text(
-                        text = "${audio.size / (1024 * 1024)} MB",
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
             }
             
             val truncation = LocalTextTruncationMode.current

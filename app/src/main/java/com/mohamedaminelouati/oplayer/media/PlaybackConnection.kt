@@ -96,9 +96,28 @@ class PlaybackConnection @Inject constructor(
         isInitializing = true
 
         val sessionToken = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        controllerFuture = MediaController.Builder(context, sessionToken).buildAsync()
+        controllerFuture = MediaController.Builder(context, sessionToken)
+            .setListener(object : MediaController.Listener {
+                override fun onDisconnected(controller: MediaController) {
+                    runCatching { controller.release() }
+                    _mediaController.value = null
+                    controllerFuture = null
+                    isInitializing = false
+                }
+            })
+            .buildAsync()
         controllerFuture?.addListener({
-            val controller = controllerFuture?.get() ?: return@addListener
+            val controller = try {
+                controllerFuture?.get()
+            } catch (t: Throwable) {
+                null
+            }
+            if (controller == null) {
+                controllerFuture = null
+                isInitializing = false
+                pendingActions.clear()
+                return@addListener
+            }
             _mediaController.value = controller
             _isPlaying.value = controller.isPlaying
             _currentMediaItem.value = controller.currentMediaItem
@@ -177,6 +196,10 @@ class PlaybackConnection @Inject constructor(
                         val isVideo = queueItem?.isVideo ?: (mediaItem?.let { MediaUtils.isVideoMediaItem(it) } ?: false)
                         val stableUri = mediaItem?.mediaId
                             ?.takeIf { it.startsWith("vaulttube://") }
+                            ?: currentUri.takeUnless {
+                                it.startsWith("vaulttube-merge://") || it.startsWith("http://") || it.startsWith("https://")
+                            }
+                            ?: mediaItem?.mediaId
                             ?: currentUri
                         recordItemStarted(
                             uri = stableUri,
@@ -278,6 +301,7 @@ class PlaybackConnection @Inject constructor(
         artist: String? = null,
         artworkUrl: String? = null,
         mediaId: String? = null,
+        isVideo: Boolean = false,
     ) {
         initializeController {
             val controller = _mediaController.value ?: return@initializeController
@@ -285,9 +309,12 @@ class PlaybackConnection @Inject constructor(
                 title?.let { setTitle(it) }
                 artist?.let { setArtist(it) }
                 artworkUrl?.let { setArtworkUri(Uri.parse(it)) }
+                setIsPlayable(true)
+                setMediaType(if (isVideo) MediaMetadata.MEDIA_TYPE_VIDEO else MediaMetadata.MEDIA_TYPE_MUSIC)
             }.build()
             val item = MediaItem.Builder()
                 .setUri(url)
+                .setMimeType(if (isVideo) "video/*" else "audio/*")
                 .setMediaId(mediaId ?: url)
                 .setMediaMetadata(metadata)
                 .build()
@@ -497,16 +524,29 @@ class PlaybackConnection @Inject constructor(
             current.add(to, item)
             _currentQueue.value = current
         }
-        _mediaController.value?.moveMediaItem(from, to)
+        val controller = _mediaController.value ?: return
+        if (from in 0 until controller.mediaItemCount && to in 0 until controller.mediaItemCount) {
+            runCatching { controller.moveMediaItem(from, to) }
+        }
     }
 
     fun removeQueueItem(index: Int, fallbackItems: List<PlaybackQueueItem>? = null) {
         val current = (_currentQueue.value.ifEmpty { fallbackItems ?: emptyList() }).toMutableList()
         if (index in current.indices) {
-            current.removeAt(index)
+            val removed = current.removeAt(index)
             _currentQueue.value = current
+            val controller = _mediaController.value
+            if (controller != null && index in 0 until controller.mediaItemCount) {
+                val matches = controller.currentMediaItem?.mediaId == removed.uri ||
+                    controller.getMediaItemAt(index).mediaId == removed.uri
+                if (matches) runCatching { controller.removeMediaItem(index) }
+            }
+            return
         }
-        _mediaController.value?.removeMediaItem(index)
+        val controller = _mediaController.value ?: return
+        if (index in 0 until controller.mediaItemCount) {
+            runCatching { controller.removeMediaItem(index) }
+        }
     }
 
     fun removeQueueItems(uris: Collection<String>, fallbackItems: List<PlaybackQueueItem>? = null) {

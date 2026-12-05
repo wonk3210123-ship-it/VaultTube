@@ -6,10 +6,17 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
+import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.common.Player
 import androidx.media3.session.CommandButton
 import androidx.core.app.NotificationCompat
@@ -102,6 +109,7 @@ class PlaybackService : MediaSessionService() {
 
         val player = ExoPlayer.Builder(this)
             .setLoadControl(loadControl)
+            .setMediaSourceFactory(MergeMediaSourceFactory(this))
             .setSeekParameters(SeekParameters.CLOSEST_SYNC)
             .setSeekBackIncrementMs(10000)
             .setSeekForwardIncrementMs(10000)
@@ -387,7 +395,12 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
-        return mediaSession
+        val pkg = controllerInfo.packageName
+        val trusted = pkg == packageName ||
+            pkg == "com.android.systemui" ||
+            pkg == "android" ||
+            pkg.startsWith("com.google.android.bluetooth")
+        return if (trusted) mediaSession else null
     }
 
     private fun saveCurrentPlayback(player: Player) {
@@ -427,6 +440,7 @@ class PlaybackService : MediaSessionService() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
         mediaSession?.player?.let { player ->
+            if (player.isPlaying) return
             saveCurrentPlayback(player)
             player.pause()
         }
@@ -445,5 +459,45 @@ class PlaybackService : MediaSessionService() {
         }
         eqManager.release()
         super.onDestroy()
+    }
+}
+
+/**
+ * Monta un MediaSource único a partir de un URI `vaulttube-merge://` que
+ * contiene la pista de vídeo (sin audio) y la pista de audio por separado.
+ */
+@UnstableApi
+private class MergeMediaSourceFactory(private val context: android.content.Context) : MediaSource.Factory {
+
+    private val base = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(context)
+
+    override fun setDrmSessionManagerProvider(provider: DrmSessionManagerProvider): MediaSource.Factory =
+        apply { base.setDrmSessionManagerProvider(provider) }
+
+    override fun setLoadErrorHandlingPolicy(policy: LoadErrorHandlingPolicy): MediaSource.Factory =
+        apply { base.setLoadErrorHandlingPolicy(policy) }
+
+    override fun getSupportedTypes(): IntArray = base.supportedTypes
+
+    override fun createMediaSource(mediaItem: MediaItem): MediaSource {
+        val uri = mediaItem.localConfiguration?.uri?.toString()
+        val pair = com.mohamedaminelouati.oplayer.data.youtube.MergeUri.decode(uri)
+        if (pair == null) return base.createMediaSource(mediaItem)
+
+        val dataSourceFactory = DefaultDataSource.Factory(context)
+        val factory = ProgressiveMediaSource.Factory(dataSourceFactory)
+        val video = factory.createMediaSource(
+            MediaItem.Builder()
+                .setUri(pair.first)
+                .setMimeType("video/*")
+                .build(),
+        )
+        val audio = factory.createMediaSource(
+            MediaItem.Builder()
+                .setUri(pair.second)
+                .setMimeType("audio/*")
+                .build(),
+        )
+        return MergingMediaSource(video, audio)
     }
 }

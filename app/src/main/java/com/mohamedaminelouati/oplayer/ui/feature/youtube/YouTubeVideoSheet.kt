@@ -66,6 +66,7 @@ fun YouTubeVideoSheet(
     channel: String,
     channelId: String?,
     thumbnailUrl: String?,
+    duration: String? = null,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -172,6 +173,14 @@ fun YouTubeVideoSheet(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (!duration.isNullOrBlank()) {
+                        Text(
+                            text = duration,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 

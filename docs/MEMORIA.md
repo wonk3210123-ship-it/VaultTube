@@ -2,6 +2,41 @@
 
 Bitácora de sesiones. La ficha compacta es `docs/00-MEMORIA-EFICIENTE.md`.
 
+## 2026-12-05 — 1.3.0: vídeo con audio, Shorts, YT Music, perfil y ADN musical
+
+- **Contexto:** el trabajo de la sesión anterior quedó sin commitear y **no
+  compilaba** (`MusicProfileScreen.kt:177` invocaba `Dialog` dentro del `LazyColumn`).
+  Se retomó, se arregló y se cerró el plan `vaulttube-1.3.0.md` (VT-33…VT-42).
+- **Teléfono:** instalada la release 1.2.1 sobre la existente (misma firma,
+  `firstInstallTime` intacto) y arrancó sin crashes; el onboarding mostró los 5
+  pasos y las 10 mascotas. Después la pantalla se bloqueó con PIN y la depuración
+  inalámbrica se cayó; **la validación de 1.3.0 queda pendiente**.
+- **VT-33:** `MergeUri` (base64url) + `MergeMediaSourceFactory` con
+  `MergingMediaSource`; el smoke test ya acepta `Merged`.
+- **VT-37:** `MuxContainer` decide MP4 (H.264+AAC) o WebM (VP8/VP9/AV1+Opus/Vorbis).
+  El resolver solo ofrece calidades con audio del **mismo** contenedor.
+- **Bugs cazados por revisión senior (ambos corregidos):**
+  1. `outputFile` y el archivo muxeado eran la **misma ruta**: `copyTo` sobre sí
+     mismo lanzaba `FileNotFoundException` y **todo** muxeado con audio fallaba.
+     Ahora se muxea a `muxed.<ext>` y se renombra; se publica el MIME real.
+  2. `items(videos, key = { it.videoId })` con varios álbumes (`videoId = ""`)
+     producía «Key was already used»; ahora usa `stableKey`.
+  También: silenciar Shorts dejaba muda toda la app, y las estadísticas guardaban
+  URIs `vaulttube-merge://`/`https` que rompían el reparto local/YouTube.
+- **VT-35:** `state.shorts` + `shortsContinuation` con `continuation` real y
+  acciones (guardar, compartir, descargar, suscribirse, silenciar, play/pausa al tocar).
+- **VT-38:** `browseArtist`, `browseAlbum`, `browsePlaylist` y `browseMix` sobre
+  `WEB_REMIX`; artista y álbum abren su página real y hay botón **Mezcla**.
+- **VT-41/42:** `MusicInsights` (puro) calcula rasgos del ADN y la línea de tiempo
+  mensual; `MusicProfileScreen` dibuja ambas tarjetas.
+- **Verificación:** `compileFastDebugKotlin` en verde; `:app:test` con **61 tests**
+  en verde (nuevas suites `MergeUriTest`, `MuxContainerTest`, `MusicInsightsTest`,
+  `MusicInsightsEdgeTest`). `MusicInsightsEdgeTest` reproduce el bug de «Noctámbulo»
+  contando días y el de un `day` corrupto.
+- **Pendiente:** validar en teléfono (vídeo con imagen y sonido, música sin negro,
+  Shorts, artista/álbum, descarga 1080p, onboarding, ADN), elegir el `Activity` de
+  lanzamiento (`MainActivityRed` hoy) y publicar la release 1.3.0.
+
 ## 2026-12-04 — 1.2.1: YouTube funcional, mini-player y búsqueda
 
 - **Contexto:** la 1.2.0 seguía mostrando "No se pudo cargar el inicio". Hernán pidió

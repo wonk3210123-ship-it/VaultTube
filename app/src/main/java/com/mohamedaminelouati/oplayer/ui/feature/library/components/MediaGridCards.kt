@@ -313,22 +313,6 @@ fun VideoGridItem(
                     )
                 }
 
-                Surface(
-                    color = Color.Black.copy(alpha = 0.7f),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(6.dp)
-                ) {
-                    Text(
-                        text = "${video.size / (1024 * 1024)} MB",
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp
-                    )
-                }
 
                 val savePositionOnQuit = LocalSavePositionOnQuit.current
                 val playbackProgress = if (savePositionOnQuit) LocalPlaybackProgress.current[video.uri.toString()] ?: 0f else 0f
@@ -632,22 +616,6 @@ fun AudioGridItem(
                 )
             }
 
-            Surface(
-                color = Color.Black.copy(alpha = 0.7f),
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(6.dp)
-            ) {
-                Text(
-                    text = "${audio.size / (1024 * 1024)} MB",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp
-                )
-            }
 
             val savePositionOnQuit = LocalSavePositionOnQuit.current
             val playbackProgress = if (savePositionOnQuit) LocalPlaybackProgress.current[audio.uri.toString()] ?: 0f else 0f

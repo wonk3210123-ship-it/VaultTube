@@ -135,6 +135,14 @@ class MediaRepositoryImpl @Inject constructor(
 
     private fun hasPermission(): Boolean = hasVideoPermission() || hasAudioPermission()
 
+    private fun hasFullVideoPermission(): Boolean {
+        return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_MEDIA_VIDEO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        } else {
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        }
+    }
+
     private val syncMutex = Mutex()
 
     override suspend fun syncMediaWithSystem() {
@@ -148,10 +156,10 @@ class MediaRepositoryImpl @Inject constructor(
 
                 database.withTransaction {
                     val audioChanged = if (audioResource is Resource.Success) {
-                        applyAudiosDelta(audioResource.data)
+                        applyAudiosDelta(audioResource.data, allowRemovals = hasAudioPermission())
                     } else false
                     val videoChanged = if (videoResource is Resource.Success) {
-                        applyVideosDelta(videoResource.data)
+                        applyVideosDelta(videoResource.data, allowRemovals = hasFullVideoPermission())
                     } else false
                     if (audioChanged) appDao.deleteCachedTree("audio")
                     if (videoChanged) appDao.deleteCachedTree("video")
@@ -174,12 +182,14 @@ class MediaRepositoryImpl @Inject constructor(
         }
     }
 
-    private suspend fun applyAudiosDelta(newList: List<AudioModel>): Boolean {
+    private suspend fun applyAudiosDelta(newList: List<AudioModel>, allowRemovals: Boolean): Boolean {
         val currentById = appDao.getAudiosOnce().associateBy { it.id }
         val newById = newList.associateBy { it.id }
         if (currentById == newById) return false
-        val removed = currentById.values.filter { newById[it.id] == null }
-        if (removed.isNotEmpty()) appDao.deleteAudios(removed)
+        if (allowRemovals) {
+            val removed = currentById.values.filter { newById[it.id] == null }
+            if (removed.isNotEmpty()) appDao.deleteAudios(removed)
+        }
         val added = newById.values.filter { currentById[it.id] == null }
         if (added.isNotEmpty()) appDao.insertAudios(added)
         val updated = newById.values.filter { model ->
@@ -190,12 +200,14 @@ class MediaRepositoryImpl @Inject constructor(
         return true
     }
 
-    private suspend fun applyVideosDelta(newList: List<VideoModel>): Boolean {
+    private suspend fun applyVideosDelta(newList: List<VideoModel>, allowRemovals: Boolean): Boolean {
         val currentById = appDao.getVideosOnce().associateBy { it.id }
         val newById = newList.associateBy { it.id }
         if (currentById == newById) return false
-        val removed = currentById.values.filter { newById[it.id] == null }
-        if (removed.isNotEmpty()) appDao.deleteVideos(removed)
+        if (allowRemovals) {
+            val removed = currentById.values.filter { newById[it.id] == null }
+            if (removed.isNotEmpty()) appDao.deleteVideos(removed)
+        }
         val added = newById.values.filter { currentById[it.id] == null }
         if (added.isNotEmpty()) appDao.insertVideos(added)
         val updated = newById.values.filter { model ->

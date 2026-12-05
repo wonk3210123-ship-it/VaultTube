@@ -166,21 +166,6 @@ fun RecentPlaybackItem(
                         )
                     }
 
-                    if (item.size > 0L) {
-                        Surface(
-                            color = Color.Black.copy(alpha = 0.7f),
-                            shape = RoundedCornerShape(6.dp)
-                        ) {
-                            Text(
-                                text = "${item.size / (1024 * 1024)} MB",
-                                color = Color.White,
-                                style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp
-                            )
-                        }
-                    }
                 }
                 val savePositionOnQuit = LocalSavePositionOnQuit.current
                 if (savePositionOnQuit) {
@@ -430,21 +415,6 @@ fun HistoryGridCard(
                         )
                     }
 
-                    if (item.size > 0L) {
-                        Surface(
-                            color = Color.Black.copy(alpha = 0.7f),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text(
-                                text = "${item.size / (1024 * 1024)} MB",
-                                color = Color.White,
-                                style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp
-                            )
-                        }
-                    }
                 }
                 val savePositionOnQuit = LocalSavePositionOnQuit.current
                 if (savePositionOnQuit) {
@@ -545,23 +515,6 @@ fun HistoryItem(
                     )
                 }
 
-                if (item.size > 0L) {
-                    Surface(
-                        color = Color.Black.copy(alpha = 0.7f),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(6.dp)
-                    ) {
-                        Text(
-                            text = "${item.size / (1024 * 1024)} MB",
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
             }
             
             val context = LocalContext.current

@@ -32,6 +32,11 @@ data class YouTubeShelf(
     val items: List<YouTubeItem>,
 )
 
+data class YouTubePage(
+    val items: List<YouTubeItem>,
+    val continuation: String?,
+)
+
 data class YouTubeComment(
     val author: String,
     val text: String,
@@ -43,6 +48,10 @@ sealed interface StreamResult {
         val url: String,
         val isHls: Boolean,
         val audioOnlyFallback: Boolean = false,
+    ) : StreamResult
+    data class Merged(
+        val videoUrl: String,
+        val audioUrl: String,
     ) : StreamResult
     data class Failure(val message: String) : StreamResult
 }
@@ -70,13 +79,16 @@ object InnerTubeClient {
 
     // ------------------------------- Búsqueda -------------------------------
 
-    fun searchVideos(query: String): List<YouTubeItem> {
+    fun searchVideos(query: String): List<YouTubeItem> = searchVideosPage(query, null).items
+
+    /** Búsqueda con paginación: devuelve la siguiente página y su token. */
+    fun searchVideosPage(query: String?, continuation: String?): YouTubePage {
         val body = JsonObject().apply {
             add("context", webContext("WEB", "2.20241126.01.00"))
-            addProperty("query", query)
+            if (continuation != null) addProperty("continuation", continuation) else addProperty("query", query.orEmpty())
         }
         val root = post("$SEARCH_URL?key=$API_KEY", body)
-        val results = mutableListOf<YouTubeItem>()
+        val results = LinkedHashMap<String, YouTubeItem>()
         root.obj("contents")
             ?.obj("twoColumnSearchResultsRenderer")
             ?.obj("primaryContents")
@@ -85,15 +97,20 @@ object InnerTubeClient {
             ?.forEach { section ->
                 section.objOrNull()?.obj("itemSectionRenderer")?.arr("contents")?.forEach { item ->
                     val video = item.objOrNull()?.obj("videoRenderer") ?: return@forEach
-                    parseVideoRenderer(video)?.let(results::add)
+                    parseVideoRenderer(video)?.let { results[it.stableKey] = it }
                 }
             }
-        if (results.isEmpty()) {
-            val fallback = LinkedHashMap<String, YouTubeItem>()
-            collectVideoRenderers(root, fallback, 0)
-            results.addAll(fallback.values)
-        }
-        return results
+        root.obj("continuationContents")
+            ?.obj("sectionListContinuation")
+            ?.arr("contents")
+            ?.forEach { section ->
+                section.objOrNull()?.obj("itemSectionRenderer")?.arr("contents")?.forEach { item ->
+                    val video = item.objOrNull()?.obj("videoRenderer") ?: return@forEach
+                    parseVideoRenderer(video)?.let { results[it.stableKey] = it }
+                }
+            }
+        if (results.isEmpty()) collectVideoRenderers(root, results, 0)
+        return YouTubePage(results.values.toList(), findContinuationToken(root))
     }
 
     fun searchMusic(query: String): List<YouTubeItem> {
@@ -102,28 +119,52 @@ object InnerTubeClient {
             addProperty("query", query)
         }
         val root = post("$MUSIC_SEARCH_URL?key=$API_KEY", body)
-        val results = mutableListOf<YouTubeItem>()
+        val results = LinkedHashMap<String, YouTubeItem>()
         root.obj("contents")
             ?.obj("sectionListRenderer")
             ?.arr("contents")
             ?.forEach { section ->
                 val shelf = section.objOrNull()?.obj("musicShelfRenderer") ?: return@forEach
                 shelf.arr("contents")?.forEach { item ->
-                    parseMusicRenderer(item.objOrNull())?.let(results::add)
+                    parseMusicRenderer(item.objOrNull())?.let { results[it.stableKey] = it }
                 }
             }
         if (results.isEmpty()) {
             val fallback = LinkedHashMap<String, YouTubeItem>()
             collectVideoRenderers(root, fallback, 0)
-            results.addAll(fallback.values)
+            results.putAll(fallback)
         }
-        return results
+        return results.values.toList()
+    }
+
+    /** Inicio adicional de YouTube Music para el scroll infinito. */
+    fun browseMusicMore(page: Int): List<YouTubeShelf> {
+        val seeds = listOf(
+            "éxitos", "indie", "pop", "rock", "urbano", "electrónica",
+            "jazz", "clásica", "bandas sonoras", "acústico",
+        )
+        val seed = seeds[page % seeds.size]
+        val items = runCatching { searchMusic(seed) }.getOrDefault(emptyList())
+        return if (items.isEmpty()) emptyList() else listOf(YouTubeShelf("Descubre: $seed", items))
+    }
+
+    private fun findContinuationToken(element: JsonElement?, depth: Int = 0): String? {
+        if (element == null || depth > 14) return null
+        if (element.isJsonObject) {
+            val obj = element.asJsonObject
+            obj.obj("continuationCommand")?.str("token")?.let { return it }
+            obj.entrySet().forEach { (_, value) ->
+                findContinuationToken(value, depth + 1)?.let { return it }
+            }
+        } else if (element.isJsonArray) {
+            element.asJsonArray.forEach { value ->
+                findContinuationToken(value, depth + 1)?.let { return it }
+            }
+        }
+        return null
     }
 
     // ------------------------------ Inicio ----------------------------------
-
-    /** Inicio de YouTube Music: estantes de canciones y álbumes. */
-    fun browseMusicHome(): List<YouTubeItem> = browseMusicShelves().flatMap { it.items }.distinctBy { it.videoId }
 
     /** Inicio de YouTube Music conservando el título de cada estante. */
     fun browseMusicShelves(): List<YouTubeShelf> {
@@ -176,6 +217,58 @@ object InnerTubeClient {
         val items = LinkedHashMap<String, YouTubeItem>()
         collectVideoRenderers(root, items, 0)
         return items.values.toList()
+    }
+
+    /** Página de artista de YouTube Music: top canciones, álbumes, singles y relacionados. */
+    fun browseArtist(browseId: String): List<YouTubeShelf> {
+        val body = JsonObject().apply {
+            add("context", webContext("WEB_REMIX", "1.20241125.01.00"))
+            addProperty("browseId", browseId)
+        }
+        val root = post("$MUSIC_BROWSE_URL?key=$API_KEY", body)
+        val shelves = mutableListOf<YouTubeShelf>()
+        collectShelves(root, shelves)
+        return shelves.filter { it.items.isNotEmpty() }
+    }
+
+    /** Página de álbum de YouTube Music: sus canciones en orden. */
+    fun browseAlbum(browseId: String): YouTubeShelf? {
+        val body = JsonObject().apply {
+            add("context", webContext("WEB_REMIX", "1.20241125.01.00"))
+            addProperty("browseId", browseId)
+        }
+        val root = post("$MUSIC_BROWSE_URL?key=$API_KEY", body)
+        val items = LinkedHashMap<String, YouTubeItem>()
+        collectVideoRenderers(root, items, 0)
+        val title = textOf(root.obj("header")?.obj("musicDetailHeaderRenderer")?.obj("title"))
+            ?: textOf(root.obj("header")?.obj("musicResponsiveHeaderRenderer")?.obj("title"))
+            ?: "Álbum"
+        return if (items.isEmpty()) null else YouTubeShelf(title, items.values.toList())
+    }
+
+    /** Canciones de una lista de reproducción de YouTube Music. */
+    fun browsePlaylist(playlistId: String): List<YouTubeItem> {
+        val body = JsonObject().apply {
+            add("context", webContext("WEB_REMIX", "1.20241125.01.00"))
+            addProperty("browseId", if (playlistId.startsWith("VL")) playlistId else "VL$playlistId")
+        }
+        val root = post("$MUSIC_BROWSE_URL?key=$API_KEY", body)
+        val out = LinkedHashMap<String, YouTubeItem>()
+        collectVideoRenderers(root, out, 0)
+        return out.values.toList()
+    }
+
+    /** Mezcla o radio a partir de un vídeo (lista RD). */
+    fun browseMix(videoId: String): List<YouTubeItem> {
+        val playlistId = "RDAMVM$videoId"
+        val body = JsonObject().apply {
+            add("context", webContext("WEB_REMIX", "1.20241125.01.00"))
+            addProperty("browseId", "VL$playlistId")
+        }
+        val root = post("$MUSIC_BROWSE_URL?key=$API_KEY", body)
+        val out = LinkedHashMap<String, YouTubeItem>()
+        collectVideoRenderers(root, out, 0)
+        return out.values.toList()
     }
 
     /** Vídeos de un canal (página del canal). */

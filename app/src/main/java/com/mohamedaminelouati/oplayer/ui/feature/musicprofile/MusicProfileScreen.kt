@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
@@ -65,6 +66,10 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohamedaminelouati.oplayer.data.AppDatabase
 import com.mohamedaminelouati.oplayer.data.PlayStat
+import com.mohamedaminelouati.oplayer.data.UserProfilePreferences
+import com.mohamedaminelouati.oplayer.ui.feature.onboarding.MascotAvatar
+import com.mohamedaminelouati.oplayer.ui.feature.onboarding.OnboardingScreen
+import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 
@@ -106,6 +111,8 @@ fun MusicProfileScreen(
     val dao = remember(context) { AppDatabase.getDatabase(context).appDao() }
     var period by rememberSaveable { mutableStateOf(ProfilePeriod.MONTH) }
     var showStories by remember { mutableStateOf(false) }
+    var editProfile by remember { mutableStateOf(false) }
+    val profile by UserProfilePreferences.state.collectAsStateWithLifecycle()
 
     val fromDay = remember(period) { periodStart(period) }
     val stats by remember(dao, fromDay) { dao.getPlayStatsSinceFlow(fromDay) }
@@ -114,14 +121,13 @@ fun MusicProfileScreen(
     val artists = remember(stats) { aggregateArtists(stats) }
     val tracks = remember(stats) { aggregateTracks(stats) }
     val totalPlays = remember(stats) { stats.sumOf { it.playCount } }
-    val minutes = remember(stats) {
-        stats.sumOf { stat ->
-            val duration = if (stat.durationMs > 0L) stat.durationMs else 210_000L
-            duration * stat.playCount
-        } / 60_000L
+    val minutes = remember(stats) { MusicInsights.totalMinutes(stats) }
+    val youtubePlays = remember(stats) {
+        stats.filter { MusicInsights.isRemoteUri(it.mediaUri) }.sumOf { it.playCount }
     }
-    val localPlays = remember(stats) { stats.count { !it.mediaUri.startsWith("vaulttube://youtube/") } }
-    val youtubePlays = remember(stats) { stats.count { it.mediaUri.startsWith("vaulttube://youtube/") } }
+    val localPlays = remember(stats) { totalPlays - youtubePlays }
+    val dna = remember(stats) { MusicInsights.dna(stats) }
+    val timeline = remember(stats) { MusicInsights.timeline(stats) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(contentPadding),
@@ -130,26 +136,35 @@ fun MusicProfileScreen(
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary),
-                            ),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Default.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(34.dp))
+                if (profile.photoUri != null) {
+                    AsyncImage(
+                        model = profile.photoUri,
+                        contentDescription = "Foto de perfil",
+                        modifier = Modifier.size(64.dp).clip(CircleShape),
+                    )
+                } else {
+                    MascotAvatar(index = profile.mascot, size = 64)
                 }
                 Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
-                    Text("Tu música", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(
-                        "Lo que escuchas en VaultTube",
+                        profile.name.ifBlank { "Tu música" },
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        if (profile.genres.isNotEmpty()) {
+                            profile.genres.joinToString(" · ")
+                        } else {
+                            "Lo que escuchas en VaultTube"
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                }
+                IconButton(onClick = { editProfile = true }) {
+                    Icon(Icons.Default.Edit, contentDescription = "Editar perfil")
                 }
                 IconButton(onClick = onSettingsClick) {
                     Icon(Icons.Default.Settings, contentDescription = "Ajustes")
@@ -200,6 +215,16 @@ fun MusicProfileScreen(
                 Icon(Icons.Default.PlayArrow, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("Ver ${period.storyLabel.lowercase()} en historias")
+            }
+        }
+
+        item {
+            MusicDnaCard(dna = dna, profile = profile)
+        }
+
+        if (timeline.size > 1) {
+            item {
+                TimelineCard(timeline)
             }
         }
 
@@ -261,6 +286,22 @@ fun MusicProfileScreen(
         }
     }
 
+    if (editProfile) {
+        Dialog(
+            onDismissRequest = { editProfile = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            OnboardingScreen(
+                initial = profile,
+                onDone = {
+                    UserProfilePreferences.save(it)
+                    editProfile = false
+                },
+                onSkip = { editProfile = false },
+            )
+        }
+    }
+
     if (showStories) {
         StoryDialog(
             period = period,
@@ -270,6 +311,132 @@ fun MusicProfileScreen(
             tracks = tracks,
             onClose = { showStories = false },
         )
+    }
+}
+
+@Composable
+private fun MusicDnaCard(
+    dna: com.mohamedaminelouati.oplayer.ui.feature.musicprofile.MusicDna,
+    profile: com.mohamedaminelouati.oplayer.data.UserProfile,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f),
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                            Color.Transparent,
+                        ),
+                    ),
+                )
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MascotAvatar(index = profile.mascot, size = 44)
+                Column(modifier = Modifier.padding(start = 12.dp)) {
+                    Text("Tu ADN musical", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Calculado con lo que suena en VaultTube",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            dna.traits.forEach { trait ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                    )
+                    Column(modifier = Modifier.padding(start = 10.dp)) {
+                        Text(trait.label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            trait.detail,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            if (dna.topArtists.isNotEmpty()) {
+                Text(
+                    "Top: " + dna.topArtists.take(3).joinToString(" · ") { it.first },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimelineCard(buckets: List<com.mohamedaminelouati.oplayer.ui.feature.musicprofile.MonthBucket>) {
+    val max = buckets.maxOf { it.plays }.coerceAtLeast(1)
+    val months = listOf(
+        "ene", "feb", "mar", "abr", "may", "jun",
+        "jul", "ago", "sep", "oct", "nov", "dic",
+    )
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Línea de tiempo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.fillMaxWidth().height(120.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                buckets.forEach { bucket ->
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom,
+                    ) {
+                        Text("${bucket.plays}", style = MaterialTheme.typography.labelSmall)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height((96f * bucket.plays / max).coerceAtLeast(4f).dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            MaterialTheme.colorScheme.primary,
+                                            MaterialTheme.colorScheme.tertiary,
+                                        ),
+                                    ),
+                                ),
+                        )
+                        Text(
+                            months[bucket.month.monthValue - 1],
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            buckets.lastOrNull()?.topArtist?.let { top ->
+                Text(
+                    "Este mes manda $top",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

@@ -1,5 +1,7 @@
 package com.mohamedaminelouati.oplayer.ui.feature.youtube
 
+import android.content.Intent
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.aspectRatio
@@ -36,11 +38,16 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -63,11 +70,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +90,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -98,13 +108,13 @@ import com.mohamedaminelouati.oplayer.data.youtube.StreamResult
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeDownloader
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeItem
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeShelf
+import com.mohamedaminelouati.oplayer.data.youtube.YouTubeKind
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-
-private val youtubeTabs = listOf("Inicio", "Shorts", "Suscripciones", "Historial")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,6 +122,8 @@ fun YouTubeScreen(
     musicMode: Boolean,
     state: YouTubeSectionState,
     onPlay: (YouTubeItem, String) -> Unit,
+    onPlayMusic: (YouTubeItem, String) -> Unit = { item, url -> onPlay(item, url) },
+    playbackConnection: com.mohamedaminelouati.oplayer.media.PlaybackConnection? = null,
     onOpenDownloads: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -151,33 +163,56 @@ fun YouTubeScreen(
         state.resolvingId = item.videoId
         state.message = null
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                InnerTubeClient.resolveStream(item.videoId, audioOnly = musicMode)
-            }
-            state.resolvingId = null
-            when (result) {
-                is StreamResult.Success -> onPlay(item, result.url)
-                is StreamResult.Failure -> state.message = result.message
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    InnerTubeClient.resolveStream(item.videoId, audioOnly = musicMode)
+                }
+                when (result) {
+                    is StreamResult.Merged -> {
+                        val merged = com.mohamedaminelouati.oplayer.data.youtube.MergeUri
+                            .encode(result.videoUrl, result.audioUrl)
+                        if (musicMode) onPlayMusic(item, merged) else onPlay(item, merged)
+                    }
+                    is StreamResult.Success -> {
+                        if (musicMode || result.audioOnlyFallback) {
+                            onPlayMusic(item, result.url)
+                        } else {
+                            onPlay(item, result.url)
+                        }
+                    }
+                    is StreamResult.Failure -> state.message = result.message
+                }
+            } catch (t: Throwable) {
+                state.message = t.message ?: "No se pudo reproducir"
+            } finally {
+                state.resolvingId = null
             }
         }
     }
 
+    var searchJob by remember { mutableStateOf<Job?>(null) }
+
     fun search() {
         val term = state.query.trim()
-        if (term.isEmpty() || state.isLoading) return
-        state.isLoading = true
+        if (term.isEmpty()) return
+        searchJob?.cancel()
+        state.isSearching = true
+        state.searchQuery = term
         state.message = null
-        scope.launch {
+        state.searchError = null
+        searchJob = scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
                     if (musicMode) InnerTubeClient.searchMusic(term) else InnerTubeClient.searchVideos(term)
                 }
                 state.items = result
-                if (result.isEmpty()) state.message = "Sin resultados"
+                state.searchError = if (result.isEmpty()) "Sin resultados para \"$term\"" else null
+            } catch (t: kotlinx.coroutines.CancellationException) {
+                throw t
             } catch (t: Throwable) {
-                state.message = t.message ?: "No se pudo conectar con YouTube"
+                state.searchError = t.message ?: "No se pudo conectar con YouTube"
             } finally {
-                state.isLoading = false
+                state.isSearching = false
             }
         }
     }
@@ -204,7 +239,13 @@ fun YouTubeScreen(
                             val songs = runCatching { InnerTubeClient.searchMusic(artist) }.getOrDefault(emptyList())
                             if (songs.isEmpty()) null else YouTubeShelf("Porque escuchaste $artist", songs.take(12))
                         }
-                        (personal + base).ifEmpty {
+                        val profile = com.mohamedaminelouati.oplayer.data.UserProfilePreferences.state.value
+                        val profileSeeds = (profile.genres.take(2) + profile.artists.take(3)).distinct()
+                        val profileShelves = profileSeeds.mapNotNull { seed ->
+                            val songs = runCatching { InnerTubeClient.searchMusic(seed) }.getOrDefault(emptyList())
+                            if (songs.isEmpty()) null else YouTubeShelf("Para ti: $seed", songs.take(12))
+                        }
+                        (profileShelves + personal + base).distinctBy { it.title }.ifEmpty {
                             listOf(YouTubeShelf("Música", runCatching { InnerTubeClient.searchMusic("música") }.getOrDefault(emptyList())))
                                 .filter { it.items.isNotEmpty() }
                         }
@@ -232,6 +273,11 @@ fun YouTubeScreen(
                             }
                             val personal = runCatching { InnerTubeClient.searchVideos(seed) }.getOrDefault(emptyList())
                             if (personal.isNotEmpty()) shelves.add(YouTubeShelf("Para ti", personal))
+                            val profile = com.mohamedaminelouati.oplayer.data.UserProfilePreferences.state.value
+                            profile.interests.take(2).forEach { interest ->
+                                val items = runCatching { InnerTubeClient.searchVideos(interest) }.getOrDefault(emptyList())
+                                if (items.isNotEmpty()) shelves.add(YouTubeShelf(interest, items))
+                            }
                             if (shelves.isEmpty()) {
                                 val music = runCatching { InnerTubeClient.searchVideos("música") }.getOrDefault(emptyList())
                                 if (music.isNotEmpty()) shelves.add(YouTubeShelf("Música", music))
@@ -254,6 +300,101 @@ fun YouTubeScreen(
                 }
             } finally {
                 state.isLoading = false
+            }
+        }
+    }
+
+    var homePage by remember { mutableStateOf(0) }
+
+    fun loadMoreHome() {
+        if (state.isLoading || state.isLoadingMore) return
+        state.isLoadingMore = true
+        scope.launch {
+            try {
+                if (musicMode) {
+                    val more = withContext(Dispatchers.IO) { InnerTubeClient.browseMusicMore(homePage) }
+                    if (more.isNotEmpty()) state.shelves = (state.shelves + more).distinctBy { it.title + it.items.firstOrNull()?.stableKey }
+                } else {
+                    val page = withContext(Dispatchers.IO) {
+                        val token = state.continuation
+                        if (token != null) {
+                            InnerTubeClient.searchVideosPage(null, token)
+                        } else {
+                            val seeds = listOf(
+                                "tendencias", "música", "noticias", "videojuegos",
+                                "cocina", "deportes", "ciencia", "documental",
+                            )
+                            InnerTubeClient.searchVideosPage(seeds[homePage % seeds.size] + " " + (homePage + 1), null)
+                        }
+                    }
+                    state.continuation = page.continuation
+                    if (page.items.isNotEmpty()) {
+                        state.shelves = state.shelves + YouTubeShelf("Más para ti ${homePage + 1}", page.items)
+                    }
+                }
+                homePage++
+            } catch (t: Throwable) {
+                if (state.shelves.isEmpty()) state.message = t.message ?: "No se pudo cargar más"
+            } finally {
+                state.isLoadingMore = false
+            }
+        }
+    }
+
+    fun loadMoreSearch() {
+        if (state.isSearching || state.searchQuery.isBlank()) return
+        state.isSearching = true
+        scope.launch {
+            try {
+                val page = withContext(Dispatchers.IO) {
+                    if (musicMode) {
+                        com.mohamedaminelouati.oplayer.data.youtube.YouTubePage(
+                            InnerTubeClient.searchMusic(state.searchQuery),
+                            null,
+                        )
+                    } else {
+                        InnerTubeClient.searchVideosPage(null, state.continuation)
+                            .let { if (it.items.isEmpty()) InnerTubeClient.searchVideosPage(state.searchQuery + " más", null) else it }
+                    }
+                }
+                state.continuation = page.continuation
+                if (page.items.isNotEmpty()) {
+                    state.items = (state.items + page.items).distinctBy { it.stableKey }
+                }
+            } catch (_: Throwable) {
+            } finally {
+                state.isSearching = false
+            }
+        }
+    }
+
+    var shortsPage by remember { mutableStateOf(0) }
+    var loadingShorts by remember { mutableStateOf(false) }
+
+    fun loadMoreShorts() {
+        if (loadingShorts) return
+        loadingShorts = true
+        scope.launch {
+            try {
+                val seeds = listOf("shorts", "shorts virales", "shorts humor", "shorts música", "shorts deportes")
+                val seed = seeds[shortsPage % seeds.size]
+                val more = withContext(Dispatchers.IO) {
+                    val token = state.shortsContinuation
+                    if (token != null) {
+                        InnerTubeClient.searchVideosPage(null, token)
+                    } else {
+                        InnerTubeClient.searchVideosPage(seed, null)
+                    }
+                }
+                state.shortsContinuation = more.continuation
+                val added = more.items.map { it.copy(isShort = true) }
+                if (added.isNotEmpty()) {
+                    state.shorts = (state.shorts + added).distinctBy { it.videoId }
+                }
+                shortsPage++
+            } catch (_: Throwable) {
+            } finally {
+                loadingShorts = false
             }
         }
     }
@@ -306,9 +447,12 @@ fun YouTubeScreen(
             }
             optionsLoading = false
             result
-                .onSuccess {
-                    downloadOptions = it
-                    if (it.isEmpty()) optionsError = "Sin formatos disponibles"
+                .onSuccess { all ->
+                    val filtered = if (musicMode) all.filter { it.kind == DownloadKind.AUDIO } else all
+                    downloadOptions = filtered
+                    if (filtered.isEmpty()) {
+                        optionsError = if (musicMode) "No hay audio disponible" else "Sin formatos disponibles"
+                    }
                 }
                 .onFailure { optionsError = it.message ?: "No se pudieron leer las calidades" }
         }
@@ -323,19 +467,44 @@ fun YouTubeScreen(
     }
 
     fun openMusicCollection(item: YouTubeItem) {
-        if (item.kind == com.mohamedaminelouati.oplayer.data.youtube.YouTubeKind.ARTIST && !item.browseId.isNullOrBlank()) {
-            openChannel(item.browseId, item.title)
-            return
-        }
+        val browseId = item.browseId
         scope.launch {
             state.message = null
             val songs = withContext(Dispatchers.IO) {
-                runCatching { InnerTubeClient.searchMusic(item.title) }.getOrDefault(emptyList())
+                runCatching {
+                    when {
+                        browseId.isNullOrBlank() -> InnerTubeClient.searchMusic(item.title)
+                        item.kind == YouTubeKind.ARTIST -> InnerTubeClient.browseArtist(browseId)
+                            .flatMap { shelf -> shelf.items }
+                            .distinctBy { it.stableKey }
+                        item.kind == YouTubeKind.ALBUM -> InnerTubeClient.browseAlbum(browseId)
+                            ?.items
+                            .orEmpty()
+                        item.kind == YouTubeKind.PLAYLIST || item.kind == YouTubeKind.MIX ->
+                            InnerTubeClient.browsePlaylist(browseId)
+                        else -> InnerTubeClient.searchMusic(item.title)
+                    }
+                }.getOrDefault(emptyList())
             }
             if (songs.isEmpty()) {
                 state.message = "No se pudo abrir ${item.title}"
             } else {
                 channelVideos = item.title to songs
+            }
+        }
+    }
+
+    fun startMix(item: YouTubeItem) {
+        if (item.videoId.isBlank()) return
+        scope.launch {
+            state.message = null
+            val mix = withContext(Dispatchers.IO) {
+                runCatching { InnerTubeClient.browseMix(item.videoId) }.getOrDefault(emptyList())
+            }
+            if (mix.isEmpty()) {
+                state.message = "No se pudo crear la mezcla"
+            } else {
+                channelVideos = "Mezcla · ${item.title}" to mix.distinctBy { it.videoId }
             }
         }
     }
@@ -439,10 +608,25 @@ fun YouTubeScreen(
                 Icon(Icons.Default.Search, contentDescription = "Buscar")
             }
             IconButton(onClick = { showFilterSheet = true }) {
-                Icon(Icons.Default.FilterList, contentDescription = "Filtros")
+                Icon(Icons.Default.FilterList, contentDescription = "Secciones")
             }
             IconButton(onClick = onSettingsClick) {
                 Icon(Icons.Default.Settings, contentDescription = "Ajustes")
+            }
+        }
+
+        androidx.compose.material3.ScrollableTabRow(
+            selectedTabIndex = state.selectedTab.coerceIn(0, visibleTabs.lastIndex),
+            edgePadding = 0.dp,
+            divider = {},
+            containerColor = MaterialTheme.colorScheme.background,
+        ) {
+            visibleTabs.forEachIndexed { index, label ->
+                androidx.compose.material3.Tab(
+                    selected = state.selectedTab == index,
+                    onClick = { state.selectedTab = index },
+                    text = { Text(label) },
+                )
             }
         }
 
@@ -477,10 +661,24 @@ fun YouTubeScreen(
                     onOpenCollection = ::openMusicCollection,
                     onToggleSaved = ::toggleSaved,
                     onDownload = ::openDownload,
+                    onLoadMore = ::loadMoreHome,
+                    loadingMore = state.isLoadingMore,
                 )
             }
             state.selectedTab == 1 -> {
-                ShortsGrid(state, ::play)
+                LaunchedEffect(Unit) {
+                    if (state.shorts.isEmpty() && !loadingShorts) loadMoreShorts()
+                }
+                ShortsPager(
+                    items = state.shorts,
+                    playbackConnection = playbackConnection,
+                    savedIds = saved.map { it.videoId }.toSet(),
+                    subscribedIds = subscriptions.map { it.channelId }.toSet(),
+                    onNeedMore = ::loadMoreShorts,
+                    onToggleSaved = { toggleSaved(it) },
+                    onToggleSubscribe = { toggleSubscribe(it) },
+                    onDownload = { openDownload(it) },
+                )
             }
             state.selectedTab == 2 -> {
                 SubscriptionsList(subscriptions, ::openChannel) { channelId ->
@@ -506,6 +704,8 @@ fun YouTubeScreen(
                     onOpenChannel = ::openChannel,
                     onOpenCollection = ::openMusicCollection,
                     onRetry = { loadHome(true) },
+                    onLoadMore = ::loadMoreHome,
+                    loadingMore = state.isLoadingMore,
                 )
             }
         }
@@ -524,6 +724,7 @@ fun YouTubeScreen(
             onDownload = ::openDownload,
             onOpenCollection = ::openMusicCollection,
             onDismiss = { state.searchExpanded = false },
+            onLoadMore = ::loadMoreSearch,
         )
     }
 
@@ -564,7 +765,7 @@ fun YouTubeScreen(
             title = { Text(name) },
             text = {
                 LazyColumn(modifier = Modifier.height(360.dp)) {
-                    items(videos, key = { it.videoId }) { item ->
+                    items(videos.filter { it.isPlayable || it.browseId != null }, key = { it.stableKey }) { item ->
                         YouTubeRow(
                             item = item,
                             resolving = state.resolvingId == item.videoId,
@@ -583,6 +784,13 @@ fun YouTubeScreen(
                 }
             },
             confirmButton = {
+                val seed = videos.firstOrNull { it.isPlayable }
+                if (seed != null) {
+                    TextButton(onClick = {
+                        channelVideos = null
+                        startMix(seed)
+                    }) { Text("Mezcla") }
+                }
                 TextButton(onClick = { channelVideos = null }) { Text("Cerrar") }
             },
         )
@@ -648,7 +856,11 @@ private fun DownloadBanner() {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = if (ds.done) "Descarga: ${ds.label}" else "Descargando: ${ds.label}",
+                    text = when {
+                        ds.failed -> "Error: ${ds.label}"
+                        ds.done -> "Descarga: ${ds.label}"
+                        else -> "Descargando: ${ds.label}"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f),
                 )
@@ -660,7 +872,11 @@ private fun DownloadBanner() {
                 LinearProgressIndicator(progress = { ds.progress }, modifier = Modifier.fillMaxWidth())
             }
             ds.message?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (ds.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                )
             }
         }
     }
@@ -679,6 +895,8 @@ private fun HomeFeed(
     onOpenChannel: (String, String) -> Unit,
     onOpenCollection: (YouTubeItem) -> Unit,
     onRetry: () -> Unit,
+    onLoadMore: () -> Unit = {},
+    loadingMore: Boolean = false,
 ) {
     val historyItems = remember(watchHistory) {
         watchHistory.mapNotNull { stat ->
@@ -783,6 +1001,15 @@ private fun HomeFeed(
                     onDownload = onDownload,
                     onOpenCollection = onOpenCollection,
                 )
+            }
+        }
+        item(key = "load_more_home") {
+            LaunchedEffect(Unit) { onLoadMore() }
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (loadingMore) CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.dp)
             }
         }
     }
@@ -935,17 +1162,19 @@ private fun ResultsList(
     onToggleSubscribe: (YouTubeItem) -> Unit,
     onDownload: (YouTubeItem) -> Unit,
     onOpenCollection: (YouTubeItem) -> Unit = {},
+    onLoadMore: () -> Unit = {},
 ) {
-    if (state.items.isEmpty() && state.isLoading) {
+    if (state.items.isEmpty() && (state.isLoading || state.isSearching)) {
         LoadingSkeleton()
         return
     }
     if (state.items.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
-                "Busca un vídeo o una canción para empezar.",
+                state.searchError ?: "Busca un vídeo o una canción para empezar.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (state.searchError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(24.dp),
             )
         }
         return
@@ -968,74 +1197,222 @@ private fun ResultsList(
                 onToggleSubscribe = { onToggleSubscribe(item) },
             )
         }
+        item(key = "load_more_search") {
+            LaunchedEffect(Unit) { onLoadMore() }
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (state.isSearching) CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.dp)
+            }
+        }
     }
 }
 
 @Composable
-private fun ShortsGrid(
-    state: YouTubeSectionState,
-    onPlay: (YouTubeItem) -> Unit,
+private fun ShortsPager(
+    items: List<YouTubeItem>,
+    playbackConnection: com.mohamedaminelouati.oplayer.media.PlaybackConnection?,
+    savedIds: Set<String>,
+    subscribedIds: Set<String>,
+    onNeedMore: () -> Unit,
+    onToggleSaved: (YouTubeItem) -> Unit,
+    onToggleSubscribe: (YouTubeItem) -> Unit,
+    onDownload: (YouTubeItem) -> Unit,
 ) {
-    val shorts = remember(state.shelves) {
-        state.shelves.flatMap { it.items }.filter { it.isShort }.distinctBy { it.videoId }
-    }
-    if (shorts.isEmpty()) {
+    if (playbackConnection == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                "Todavía no hay Shorts en el inicio.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text("No se pudo abrir Shorts")
         }
         return
     }
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 6.dp, bottom = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        items(shorts, key = { it.videoId }) { item ->
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(240.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable { onPlay(item) },
-            ) {
-                AsyncImage(
-                    model = item.thumbnailUrl,
-                    contentDescription = item.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
+    val controller by playbackConnection.mediaController.collectAsStateWithLifecycle()
+    val pagerState = androidx.compose.foundation.pager.rememberPagerState(
+        pageCount = { items.size.coerceAtLeast(1) },
+    )
+    val resolved = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
+    val context = LocalContext.current
+    var muted by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(pagerState.currentPage, items.isEmpty()) {
+        if (items.isEmpty()) return@LaunchedEffect
+        val index = pagerState.currentPage.coerceIn(0, items.lastIndex)
+        if (index >= items.size - 2) onNeedMore()
+        val item = items[index]
+        val url = resolved[item.videoId] ?: withContext(Dispatchers.IO) {
+            when (val result = InnerTubeClient.resolveStream(item.videoId, audioOnly = false)) {
+                is StreamResult.Merged -> com.mohamedaminelouati.oplayer.data.youtube.MergeUri
+                    .encode(result.videoUrl, result.audioUrl)
+                is StreamResult.Success -> result.url
+                is StreamResult.Failure -> null
+            }
+        }?.also { resolved[item.videoId] = it }
+        if (url != null) {
+            playbackConnection.playRemote(
+                url = url,
+                title = item.title,
+                artist = item.channel,
+                artworkUrl = item.thumbnailUrl,
+                mediaId = "vaulttube://youtube/${item.videoId}",
+                isVideo = true,
+            )
+        }
+    }
+
+    LaunchedEffect(muted) { controller?.volume = if (muted) 0f else 1f }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            controller?.volume = 1f
+            playbackConnection.pause()
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+        if (items.isEmpty()) {
+            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+        } else {
+            AndroidView(
+                factory = { ctx ->
+                    androidx.media3.ui.PlayerView(ctx).apply {
+                        useController = false
+                        resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        player = controller
+                    }
+                },
+                update = { it.player = controller },
+                modifier = Modifier.fillMaxSize(),
+            )
+            androidx.compose.foundation.pager.VerticalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                beyondViewportPageCount = 1,
+            ) { page ->
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.BottomStart)
-                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                            listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.8f)),
-                        )),
-                ) {
-                    Text(
-                        item.title,
-                        color = androidx.compose.ui.graphics.Color.White,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(8.dp),
-                    )
-                }
-                Icon(
-                    Icons.Default.PlayArrow,
-                    contentDescription = null,
-                    tint = androidx.compose.ui.graphics.Color.White,
-                    modifier = Modifier.align(Alignment.Center).size(36.dp),
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { controller?.let { if (it.isPlaying) it.pause() else it.play() } },
                 )
             }
+
+            val current = items.getOrNull(pagerState.currentPage)
+            ShortsActions(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                item = current,
+                saved = current != null && savedIds.contains(current.videoId),
+                subscribed = current?.channelId != null && subscribedIds.contains(current.channelId),
+                muted = muted,
+                onToggleMute = { muted = !muted },
+                onToggleSaved = { current?.let(onToggleSaved) },
+                onToggleSubscribe = { current?.let(onToggleSubscribe) },
+                onDownload = { current?.let(onDownload) },
+                onShare = {
+                    current?.let { target ->
+                        context.startActivity(
+                            Intent.createChooser(
+                                Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, "https://youtu.be/${target.videoId}")
+                                },
+                                "Compartir",
+                            ),
+                        )
+                    }
+                },
+            )
         }
+    }
+}
+
+@Composable
+private fun ShortsActions(
+    modifier: Modifier = Modifier,
+    item: YouTubeItem?,
+    saved: Boolean,
+    subscribed: Boolean,
+    muted: Boolean,
+    onToggleMute: () -> Unit,
+    onToggleSaved: () -> Unit,
+    onToggleSubscribe: () -> Unit,
+    onDownload: () -> Unit,
+    onShare: () -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(
+                        androidx.compose.ui.graphics.Color.Transparent,
+                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.8f),
+                    ),
+                ),
+            )
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            item?.title.orEmpty(),
+            style = MaterialTheme.typography.titleMedium,
+            color = androidx.compose.ui.graphics.Color.White,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (!item?.channel.isNullOrBlank()) {
+            Text(
+                item?.channel.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            ShortAction(
+                if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                if (saved) "Guardado" else "Guardar",
+                onClick = onToggleSaved,
+            )
+            ShortAction(Icons.Default.Share, "Compartir", onClick = onShare)
+            ShortAction(Icons.Default.Download, "Descargar", onClick = onDownload)
+            ShortAction(
+                if (subscribed) Icons.Default.NotificationsActive else Icons.Default.NotificationsNone,
+                if (subscribed) "Siguiendo" else "Suscribirse",
+                onClick = onToggleSubscribe,
+            )
+            ShortAction(
+                if (muted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+                if (muted) "Silenciado" else "Sonido",
+                onClick = onToggleMute,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShortAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = androidx.compose.ui.graphics.Color.White,
+            modifier = Modifier
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .clickable(onClick = onClick)
+                .padding(8.dp)
+                .size(26.dp),
+        )
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f),
+        )
     }
 }
 
@@ -1291,6 +1668,8 @@ private fun MusicExplore(
     onOpenCollection: (YouTubeItem) -> Unit,
     onToggleSaved: (YouTubeItem) -> Unit,
     onDownload: (YouTubeItem) -> Unit,
+    onLoadMore: () -> Unit = {},
+    loadingMore: Boolean = false,
 ) {
     val all = remember(state.shelves) { state.shelves.flatMap { it.items }.distinctBy { it.stableKey } }
     val albums = all.filter { it.kind == com.mohamedaminelouati.oplayer.data.youtube.YouTubeKind.ALBUM }
@@ -1334,6 +1713,15 @@ private fun MusicExplore(
             item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) { ExploreHeader("Listas y mezclas") }
             items(lists, key = { "list_${it.stableKey}" }) { item ->
                 MusicCard(item) { onOpenCollection(item) }
+            }
+        }
+        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+            LaunchedEffect(Unit) { onLoadMore() }
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (loadingMore) CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.dp)
             }
         }
     }
@@ -1399,6 +1787,7 @@ private fun YouTubeSearchDialog(
     onDownload: (YouTubeItem) -> Unit,
     onOpenCollection: (YouTubeItem) -> Unit,
     onDismiss: () -> Unit,
+    onLoadMore: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("yt_searches", android.content.Context.MODE_PRIVATE) }
@@ -1507,6 +1896,7 @@ private fun YouTubeSearchDialog(
                         onToggleSubscribe = onToggleSubscribe,
                         onDownload = onDownload,
                         onOpenCollection = onOpenCollection,
+                        onLoadMore = onLoadMore,
                     )
                 }
             }
