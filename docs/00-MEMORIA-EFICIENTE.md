@@ -14,7 +14,7 @@
 | Build local | `C:\vt` (ruta corta obligatoria en Windows) |
 | Firma | Keystore en `~/.vaulttube/vaulttube-release.jks` vía `~/.gradle/gradle.properties` (`VAULT_*`) |
 | Teléfono | Xiaomi 12 (`cupid`, Android 13, 1080x2400) por depuración inalámbrica |
-| Estado | **1.3.0 en curso**: vídeo+audio unidos, reproductor de música, Shorts con acciones, YT Music con artista/álbum/mezcla, perfil/onboarding, ADN musical y línea de tiempo. Compila y 61 tests en verde |
+| Estado | **1.3.0 publicada** (release `v1.3.0` con `app-release.apk`): vídeo+audio unidos, reproductor de música, Shorts con acciones, YT Music con artista/álbum/mezcla, perfil/onboarding, ADN musical y línea de tiempo. Compila y 61 tests en verde |
 | Calidad | `:app:compileFastDebugKotlin` y `:app:test` en verde; **falta validación en teléfono de 1.3.0** |
 
 ## 2. Decisiones vigentes

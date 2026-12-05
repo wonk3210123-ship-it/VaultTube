@@ -11,6 +11,10 @@ Bitácora de sesiones. La ficha compacta es `docs/00-MEMORIA-EFICIENTE.md`.
   `firstInstallTime` intacto) y arrancó sin crashes; el onboarding mostró los 5
   pasos y las 10 mascotas. Después la pantalla se bloqueó con PIN y la depuración
   inalámbrica se cayó; **la validación de 1.3.0 queda pendiente**.
+- **Release:** `v1.3.0` publicada en GitHub con `app-release.apk` (6 047 209 B,
+  sha256 `abff1c63…74c757a0`), firmada con la release key; descargada del propio
+  release y verificada. La instalación y prueba en el teléfono siguen pendientes
+  porque la depuración inalámbrica del Xiaomi 12 quedó apagada.
 - **VT-33:** `MergeUri` (base64url) + `MergeMediaSourceFactory` con
   `MergingMediaSource`; el smoke test ya acepta `Merged`.
 - **VT-37:** `MuxContainer` decide MP4 (H.264+AAC) o WebM (VP8/VP9/AV1+Opus/Vorbis).
