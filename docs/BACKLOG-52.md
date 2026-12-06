@@ -33,13 +33,13 @@
 | VT-67 | Ilustraciones propias de estados vacíos | Hecha (`b6797ca`) |
 | VT-68 | Háptica calibrada con ajuste | Hecha (`02d5854`) |
 | VT-69 | 5 paletas curadas añadidas a los 45 temas | Hecha (`53e8bb8`) |
-| VT-70 | Modo Focus/Zen | Hecha (`VT-70`) |
+| VT-70 | Modo Focus/Zen | Hecha (`bacb5e9`) |
 
 ## Bloque B — Audio (mejoras 16-26)
 
 | ID | Mejora | Estado |
 |---|---|---|
-| VT-71 | Cola con arrastrar y menú "Reproducir a continuación" | Nueva |
+| VT-71 | Cola con arrastrar y menú "Reproducir a continuación" | Hecha (ya existía: DragHandle + onItemMove + SelectionFooterBar) |
 | VT-72 | Crossfade 0-12 s configurable | Nueva |
 | VT-73 | Velocidad y tono separados | Nueva |
 | VT-74 | Bookmarks con nombre por pista | Nueva |
