@@ -1,0 +1,105 @@
+# Backlog VaultTube — 52 mejoras
+
+> Decisiones de producto en `docs/PLAN-MEJORAS-52.md`.
+> Estado: `Nueva` · `En curso` · `Hecha` · `Bloqueada`.
+> Regla: aquí solo se edita y se sube; la compilación se hace en la PC de casa.
+
+## Bloque 0 — Bugs reportados (prioridad máxima)
+
+| ID | Mejora | Estado |
+|---|---|---|
+| VT-50 | Falso "sin espacio" al descargar (StatFs de `/` y total×2) | En curso |
+| VT-51 | Shorts no carga ninguno; parser sin `reelItemRenderer`/`shortsLockupViewModel` | Nueva |
+| VT-52 | Scroll infinito sin token real y con bucle del `LaunchedEffect` | Nueva |
+| VT-53 | Selector de calidad inusable (AlertDialog no desplazable) | Nueva |
+| VT-54 | Descarga sin cola ni progreso real; falta pantalla con pestañas Música/Vídeos | Nueva |
+| VT-55 | Animación de envío a descargas y chip de progreso | Nueva |
+
+## Bloque A — Diseño (mejoras 1-15)
+
+| ID | Mejora | Estado |
+|---|---|---|
+| VT-56 | Color dinámico por carátula en reproductor y mini-player | Nueva |
+| VT-57 | Fondo mesh gradient animado y reactivo al ritmo | Nueva |
+| VT-58 | Modo OLED automático en pantallas AMOLED | Nueva |
+| VT-59 | Liquid Glass con haze en mini-player y barra inferior | Nueva |
+| VT-60 | Transición de portada compartida mini-player ↔ reproductor | Nueva |
+| VT-61 | Carrusel 3D de carátulas opcional | Nueva |
+| VT-62 | Onda real local con salto al tocar | Nueva |
+| VT-63 | Barra de progreso unificada con estilos elegibles | Nueva |
+| VT-64 | Tipografía tabular y fuente nueva de títulos | Nueva |
+| VT-65 | Marquesina solo cuando el título no cabe | Nueva |
+| VT-66 | Bento Grid en Mi música | Nueva |
+| VT-67 | Ilustraciones propias de estados vacíos | Nueva |
+| VT-68 | Háptica calibrada con ajuste | Nueva |
+| VT-69 | 5 paletas curadas añadidas a los 45 temas | Nueva |
+| VT-70 | Modo Focus/Zen | Nueva |
+
+## Bloque B — Audio (mejoras 16-26)
+
+| ID | Mejora | Estado |
+|---|---|---|
+| VT-71 | Cola con arrastrar y menú "Reproducir a continuación" | Nueva |
+| VT-72 | Crossfade 0-12 s configurable | Nueva |
+| VT-73 | Velocidad y tono separados | Nueva |
+| VT-74 | Bookmarks con nombre por pista | Nueva |
+| VT-75 | Bucle A-B desde el menú de tres puntos | Nueva |
+| VT-76 | Ecualizador 5 bandas con presets | Nueva |
+| VT-77 | ReplayGain opcional | Nueva |
+| VT-78 | Sleep timer con fade-out | Nueva |
+| VT-79 | Letras online palabra por palabra con guardado local | Nueva |
+| VT-80 | Modo solo audio en vídeos de YouTube | Nueva |
+| VT-81 | Salto automático de silencios en archivos locales | Nueva |
+
+## Bloque C — Biblioteca (mejoras 27-35)
+
+| ID | Mejora | Estado |
+|---|---|---|
+| VT-82 | Limpiador de nombres al mostrar | Nueva |
+| VT-83 | Editor ID3 completo con confirmación | Nueva |
+| VT-84 | Selector de fuente en la búsqueda | Nueva |
+| VT-85 | Sección de notas de voz activable | Nueva |
+| VT-86 | Detector de duplicados con revisión previa | Nueva |
+| VT-87 | 4 smart playlists | Nueva |
+| VT-88 | Carpetas incluidas/excluidas | Nueva |
+| VT-89 | 3 densidades de lista recordadas | Nueva |
+| VT-90 | Acciones por deslizamiento configurables | Nueva |
+
+## Bloque D — ADN y gamificación (mejoras 36-44)
+
+| ID | Mejora | Estado |
+|---|---|---|
+| VT-91 | Historias Wrapped animadas con compartir y presentación automática | Nueva |
+| VT-92 | Evolución semanal del ADN con gráfica | Nueva |
+| VT-93 | Mapa de calor de escucha | Nueva |
+| VT-94 | Joyas olvidadas con cola | Nueva |
+| VT-95 | Rachas, logros y sistema de 100 niveles con recompensas | Nueva |
+| VT-96 | Desglose de fuentes con gráfica | Nueva |
+| VT-97 | Mezcla sorpresa | Nueva |
+| VT-98 | Mood pills que filtran la cola | Nueva |
+| VT-99 | Descubrimiento local → YouTube | Nueva |
+
+## Bloque E — Sistema (mejoras 45-52)
+
+| ID | Mejora | Estado |
+|---|---|---|
+| VT-100 | 2 widgets de Android | Nueva |
+| VT-101 | Notificación y lockscreen completos | Nueva |
+| VT-102 | Backup JSON exportar/importar | Nueva |
+| VT-103 | Importar y exportar M3U | Nueva |
+| VT-104 | Teclado, auriculares y mandos de juego | Nueva |
+| VT-105 | Límite de caché configurable | Nueva |
+| VT-106 | Historial por calendario | Nueva |
+| VT-107 | Modo fiesta con cola abierta | Nueva |
+
+## Orden de ejecución acordado
+
+1. **Bugs (VT-50…VT-55)** — uno por commit.
+2. **Base visual y reproductor**: VT-56, VT-63, VT-64, VT-59, VT-66, VT-82.
+3. **YouTube y descargas**: VT-51, VT-52, VT-53 completos, VT-54, VT-55.
+4. **Audio**: VT-71…VT-81.
+5. **Gamificación**: VT-91…VT-99, empezando por VT-95 (niveles) y VT-91 (historias).
+6. **Sistema**: VT-100…VT-107.
+
+Cada ítem se cierra con su entrada en `CHANGELOG.md` y `docs/00-MEMORIA-EFICIENTE.md`,
+commit y push a `master`. Sin compilar en esta PC.

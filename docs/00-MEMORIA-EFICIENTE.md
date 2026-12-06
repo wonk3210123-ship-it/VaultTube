@@ -74,6 +74,18 @@
 - [ ] El mapa de URLs resueltas de Shorts no tiene límite (crece sin acotar).
 - [ ] `RemotePlayback.isMerge` se escribe y nadie lo lee (limpiar).
 
+## 3-bis. Plan de las 52 mejoras (2026-12-06)
+
+- Entrevista completa cerrada con Hernán: decisiones en `docs/PLAN-MEJORAS-52.md`.
+- Backlog técnico con IDs `VT-50…VT-107` en `docs/BACKLOG-52.md`.
+- Orden: bugs reportados primero (`VT-50…VT-55`), después la ola visual y de audio.
+- Puntos clave decididos: color por carátula solo en el reproductor, OLED automático en
+  AMOLED, Liquid Glass con haze, botón cíclico único de aleatorio/repetir, cola de descargas
+  secuencial con pantalla dividida Música/Vídeos, Shorts reales con gustos, watch page tipo
+  YouTube, motor de gustos con decaimiento, 100 niveles con recompensas desbloqueables.
+- **Regla de esta PC:** solo se edita, documenta, commitea y sube. La compilación y los APK se
+  hacen en la PC de casa de Hernán.
+
 ## 4. Backlog abierto
 
 | ID | Tema | Estado |
