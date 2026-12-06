@@ -424,7 +424,16 @@ class VideoViewModel @Inject constructor(
         }
     }
 
-    private val sleepTimer = SleepTimerController(viewModelScope) { playbackConnection.mediaController.value?.pause() }
+    private val sleepTimer = SleepTimerController(
+        viewModelScope,
+        onExpire = {
+            playbackConnection.mediaController.value?.let { controller ->
+                controller.volume = 1f
+                controller.pause()
+            }
+        },
+        onFade = { volume -> playbackConnection.mediaController.value?.volume = volume },
+    )
     val sleepTimerActive: StateFlow<Boolean> = sleepTimer.active
     val sleepTimerTimeLeft: StateFlow<Long> = sleepTimer.timeLeftMillis
 

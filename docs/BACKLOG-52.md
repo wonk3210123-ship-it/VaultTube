@@ -46,7 +46,7 @@
 | VT-75 | Bucle A-B desde el menú de tres puntos | Hecha (`9bfb618`) |
 | VT-76 | Ecualizador 5 bandas con presets | Hecha (`fe7eedd`) |
 | VT-77 | ReplayGain opcional | Hecha (ya existía: LoudnessEnhancer + normalización en Ajustes) |
-| VT-78 | Sleep timer con fade-out | Nueva |
+| VT-78 | Sleep timer con fade-out | Hecha (`VT-78`) |
 | VT-79 | Letras online palabra por palabra con guardado local | Nueva |
 | VT-80 | Modo solo audio en vídeos de YouTube | Nueva |
 | VT-81 | Salto automático de silencios en archivos locales | Nueva |

@@ -251,7 +251,11 @@ class AudioViewModel @Inject constructor(
         initialValue = 5
     )
 
-    private val sleepTimer = SleepTimerController(viewModelScope) { playbackConnection.pause() }
+    private val sleepTimer = SleepTimerController(
+        viewModelScope,
+        onExpire = { playbackConnection.pause() },
+        onFade = { volume -> playbackConnection.mediaController.value?.volume = volume },
+    )
     val sleepTimerActive: StateFlow<Boolean> = sleepTimer.active
     val sleepTimerTimeLeft: StateFlow<Long> = sleepTimer.timeLeftMillis
 
