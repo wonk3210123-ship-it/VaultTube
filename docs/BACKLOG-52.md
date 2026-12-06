@@ -31,8 +31,8 @@
 | VT-65 | Marquesina solo cuando el título no cabe | Hecha (`c4b16eb`) |
 | VT-66 | Bento Grid en Mi música | Hecha (`e0aae9e`) |
 | VT-67 | Ilustraciones propias de estados vacíos | Hecha (`b6797ca`) |
-| VT-68 | Háptica calibrada con ajuste | Hecha (`VT-68`) |
-| VT-69 | 5 paletas curadas añadidas a los 45 temas | Nueva |
+| VT-68 | Háptica calibrada con ajuste | Hecha (`02d5854`) |
+| VT-69 | 5 paletas curadas añadidas a los 45 temas | Hecha (`VT-69`) |
 | VT-70 | Modo Focus/Zen | Nueva |
 
 ## Bloque B — Audio (mejoras 16-26)
