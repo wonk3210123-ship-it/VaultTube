@@ -78,3 +78,12 @@ val Typography = Typography(
         letterSpacing = 0.5.sp
     )
 )
+
+/**
+ * Estilo para tiempos, contadores y porcentajes: números de ancho fijo
+ * (tnum) para que el texto no salte al cambiar de segundo o de cifra.
+ */
+val TabularNumbers = TextStyle(
+    fontFeatureSettings = "tnum",
+    fontWeight = FontWeight.Medium,
+)

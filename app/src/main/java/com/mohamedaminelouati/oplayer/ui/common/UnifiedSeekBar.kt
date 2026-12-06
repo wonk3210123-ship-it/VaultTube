@@ -220,9 +220,7 @@ private fun WaveformBar(
 private fun TimeLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelSmall.copy(
-            fontFeatureSettings = "tnum",
-        ),
+        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
     )
