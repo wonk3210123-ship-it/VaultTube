@@ -80,6 +80,10 @@ fun AudioPlayerScreen(
     var showQueueSheet by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showEqualizerDialog by remember { mutableStateOf(false) }
+    var showBookmarksDialog by remember { mutableStateOf(false) }
+    val bookmarkDao = remember { com.mohamedaminelouati.oplayer.data.AppDatabase.getDatabase(context).appDao() }
+    val bookmarks by remember(audioUri) { bookmarkDao.getBookmarksFlow(audioUri) }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
     var showInfoDialog by remember { mutableStateOf(false) }
     
     val isAnyDialogShown = showMoreOptions || showSleepTimerDialog || showPlaylistDialog || 
@@ -571,6 +575,19 @@ fun AudioPlayerScreen(
         )
     }
 
+    if (showBookmarksDialog) {
+        TrackBookmarksDialog(
+            bookmarks = bookmarks,
+            currentPositionMs = currentPosition,
+            onDismiss = { showBookmarksDialog = false },
+            onAdd = { name, positionMs ->
+                viewModel.saveBookmark(audioUri, name, positionMs)
+            },
+            onJump = { positionMs -> controller?.seekTo(positionMs) },
+            onDelete = { id -> viewModel.deleteBookmark(id) },
+        )
+    }
+
     if (showSleepTimerDialog) {
         SleepTimerDialog(
             currentMinutes = if (sleepTimerActive && !stopAfterCurrent) (sleepTimerTimeLeft / 60000).toInt() else 0,
@@ -722,6 +739,7 @@ fun AudioPlayerScreen(
                         onSleepTimer = { showSleepTimerDialog = true },
                         onPlaybackSpeed = { showPlaybackSpeedDialog = true },
                         onEqualizer = { showEqualizerDialog = true },
+                        onBookmarks = { showBookmarksDialog = true },
                         onInfo = { showInfoDialog = true },
                         onDeleteRequested = {
                             if (currentAudio != null) {

@@ -183,6 +183,7 @@ fun PlayerDropdownMenu(
     onSleepTimerClick: () -> Unit,
     onSpeedClick: () -> Unit,
     onEqualizerClick: () -> Unit,
+    onBookmarksClick: () -> Unit = {},
     onInfoClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
@@ -225,6 +226,14 @@ fun PlayerDropdownMenu(
                 onEqualizerClick()
             },
             leadingIcon = { Icon(Icons.Default.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+        )
+        DropdownMenuItem(
+            text = { Text("Marcadores") },
+            onClick = {
+                onDismiss()
+                onBookmarksClick()
+            },
+            leadingIcon = { Icon(Icons.Default.BookmarkBorder, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
         )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.menu_information)) },

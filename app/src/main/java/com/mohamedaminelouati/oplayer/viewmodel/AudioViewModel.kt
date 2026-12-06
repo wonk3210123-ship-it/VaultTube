@@ -78,6 +78,34 @@ class AudioViewModel @Inject constructor(
     fun cycleRepeatMode() = playbackConnection.cycleRepeatMode()
     fun setRepeatMode(mode: PlayerRepeatMode) = playbackConnection.setRepeatMode(mode)
 
+    fun saveBookmark(mediaUri: String, title: String, positionMs: Long) {
+        viewModelScope.launch {
+            runCatching {
+                val dao = com.mohamedaminelouati.oplayer.data.AppDatabase
+                    .getDatabase(getApplication())
+                    .appDao()
+                dao.insertBookmark(
+                    com.mohamedaminelouati.oplayer.data.TrackBookmark(
+                        mediaUri = mediaUri,
+                        title = title,
+                        positionMs = positionMs,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun deleteBookmark(id: Long) {
+        viewModelScope.launch {
+            runCatching {
+                com.mohamedaminelouati.oplayer.data.AppDatabase
+                    .getDatabase(getApplication())
+                    .appDao()
+                    .deleteBookmark(id)
+            }
+        }
+    }
+
     private val _audioError = MutableStateFlow<String?>(null)
     val audioError: StateFlow<String?> = _audioError.asStateFlow()
 

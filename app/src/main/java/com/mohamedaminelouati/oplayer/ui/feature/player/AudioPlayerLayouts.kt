@@ -57,6 +57,7 @@ fun AudioPlayerTopBar(
     onSleepTimer: () -> Unit,
     onPlaybackSpeed: () -> Unit,
     onEqualizer: () -> Unit,
+    onBookmarks: () -> Unit = {},
     onInfo: () -> Unit,
     onDeleteRequested: () -> Unit
 ) {
@@ -114,6 +115,14 @@ fun AudioPlayerTopBar(
                         onEqualizer()
                     },
                     leadingIcon = { Icon(Icons.Default.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                )
+                DropdownMenuItem(
+                    text = { Text("Marcadores") },
+                    onClick = {
+                        onMoreOptionsChange(false)
+                        onBookmarks()
+                    },
+                    leadingIcon = { Icon(Icons.Default.BookmarkBorder, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.menu_information)) },

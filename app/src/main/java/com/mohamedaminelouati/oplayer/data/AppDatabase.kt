@@ -95,6 +95,17 @@ data class DownloadTask(
     }
 }
 
+/** Marca de tiempo con nombre dentro de una pista. */
+@Immutable
+@Entity(tableName = "track_bookmarks", indices = [Index("mediaUri")])
+data class TrackBookmark(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val mediaUri: String,
+    val title: String,
+    val positionMs: Long,
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
 @Immutable
 @Entity(tableName = "play_stats", primaryKeys = ["day", "mediaUri"])
 data class PlayStat(
@@ -272,6 +283,15 @@ interface AppDao {
     @Query("DELETE FROM download_tasks WHERE status IN ('done','failed','canceled')")
     suspend fun clearFinishedDownloadTasks()
 
+    @Query("SELECT * FROM track_bookmarks WHERE mediaUri = :mediaUri ORDER BY positionMs ASC")
+    fun getBookmarksFlow(mediaUri: String): Flow<List<TrackBookmark>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertBookmark(bookmark: TrackBookmark)
+
+    @Query("DELETE FROM track_bookmarks WHERE id = :id")
+    suspend fun deleteBookmark(id: Long)
+
     @Query("SELECT * FROM play_stats WHERE day >= :fromDay ORDER BY playCount DESC")
     fun getPlayStatsSinceFlow(fromDay: String): Flow<List<PlayStat>>
 
@@ -335,7 +355,7 @@ data class CachedTree(
 )
 
 @TypeConverters(Converters::class)
-@Database(entities = [Playlist::class, PlaylistItem::class, RecentPlayback::class, VideoModel::class, AudioModel::class, CachedTree::class, DownloadedMedia::class, PlayStat::class, YtSubscription::class, YtSavedVideo::class, YtChannelUpdate::class, DownloadTask::class], version = 15, exportSchema = false)
+@Database(entities = [Playlist::class, PlaylistItem::class, RecentPlayback::class, VideoModel::class, AudioModel::class, CachedTree::class, DownloadedMedia::class, PlayStat::class, YtSubscription::class, YtSavedVideo::class, YtChannelUpdate::class, DownloadTask::class, TrackBookmark::class], version = 16, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun appDao(): AppDao
 
@@ -424,6 +444,19 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `track_bookmarks` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `mediaUri` TEXT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `positionMs` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_track_bookmarks_mediaUri` ON `track_bookmarks` (`mediaUri`)",
+                )
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -431,7 +464,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "app_database"
                 )
-                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
+                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16)
                     .build()
                 INSTANCE = instance
                 instance
