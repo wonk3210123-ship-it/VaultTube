@@ -4,6 +4,8 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,6 +45,66 @@ import com.mohamedaminelouati.oplayer.data.SearchMediaItem
 import com.mohamedaminelouati.oplayer.data.SecurityLockType
 import com.mohamedaminelouati.oplayer.data.model.FolderNode
 import com.mohamedaminelouati.oplayer.ui.feature.security.SecurityAuthDialog
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun VideoRail(
+    videos: List<VideoModel>,
+    onVideoClick: (VideoModel) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "Tus vídeos",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                "${videos.size}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        androidx.compose.foundation.lazy.LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(horizontal = 2.dp),
+        ) {
+            items(videos, key = { it.id }) { video ->
+                Column(
+                    modifier = Modifier
+                        .width(168.dp)
+                        .clickable { onVideoClick(video) },
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(96.dp)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                    ) {
+                        coil.compose.AsyncImage(
+                            model = video.uri,
+                            contentDescription = video.name,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Text(
+                        video.name,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
@@ -512,6 +574,21 @@ fun HomeTabPager(
                                 )
                             }
                         } else {
+                            if (pageTab == MediaTab.AUDIOS && !isSearchingAllMedia && sortedVideos.isNotEmpty()) {
+                                item(span = { GridItemSpan(cols) }) {
+                                    VideoRail(
+                                        videos = sortedVideos.take(12),
+                                        onVideoClick = { video ->
+                                            runWithMediaAuth(video.uri.toString()) {
+                                                val index = sortedVideos.indexOfFirst { it.id == video.id }.coerceAtLeast(0)
+                                                viewModel.playVideos(sortedVideos, index)
+                                                val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(video.uri.toString())
+                                                onVideoClick(encodedUri, -1L, "rail")
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                             items(sortedAudios, key = { it.id }) { audio ->
                                 val uriStr = audio.uri.toString()
                                 val isLocked = isMediaProtected(uriStr, audio.path.substringBeforeLast("/", ""))
@@ -744,6 +821,21 @@ fun HomeTabPager(
                                 )
                             }
                         } else {
+                            if (pageTab == MediaTab.AUDIOS && !isSearchingAllMedia && sortedVideos.isNotEmpty()) {
+                                item {
+                                    VideoRail(
+                                        videos = sortedVideos.take(12),
+                                        onVideoClick = { video ->
+                                            runWithMediaAuth(video.uri.toString()) {
+                                                val index = sortedVideos.indexOfFirst { it.id == video.id }.coerceAtLeast(0)
+                                                viewModel.playVideos(sortedVideos, index)
+                                                val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(video.uri.toString())
+                                                onVideoClick(encodedUri, -1L, "rail")
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                             items(sortedAudios, key = { it.id }) { audio ->
                                 val uriStr = audio.uri.toString()
                                 val isLocked = isMediaProtected(uriStr, audio.path.substringBeforeLast("/", ""))

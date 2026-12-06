@@ -59,7 +59,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class MediaTab { VIDEOS, AUDIOS, PLAYLISTS, HISTORY }
+enum class MediaTab { AUDIOS, VIDEOS, PLAYLISTS, HISTORY }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
@@ -79,7 +79,7 @@ fun HomeScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     
-    var selectedTab by rememberSaveable(initialTab) { mutableStateOf(initialTab ?: MediaTab.VIDEOS) }
+    var selectedTab by rememberSaveable(initialTab) { mutableStateOf(initialTab ?: MediaTab.AUDIOS) }
 
     val showRecentHistoryOnHome by viewModel.showRecentHistoryOnHome.collectAsStateWithLifecycle()
     val showHistoryTab by viewModel.showHistoryTab.collectAsStateWithLifecycle()

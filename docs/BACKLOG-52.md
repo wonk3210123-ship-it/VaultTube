@@ -96,8 +96,8 @@
 
 | ID | Mejora | Estado |
 |---|---|---|
-| VT-108 | Botón cíclico único: aleatorio → repetir todo → repetir una → off, en todos los reproductores | Hecha (`VT-108`) |
-| VT-109 | Inicio del Reproductor: música primero y carril de vídeos arriba | Nueva |
+| VT-108 | Botón cíclico único: aleatorio → repetir todo → repetir una → off, en todos los reproductores | Hecha (`af94f9b`) |
+| VT-109 | Inicio del Reproductor: música primero y carril de vídeos arriba | Hecha (`VT-109`) |
 | VT-110 | Pantalla de vídeo tipo YouTube (watch page) para YouTube y YouTube Music | Nueva |
 | VT-111 | Motor de gustos (`TasteEngine`): artistas, géneros y mezclas según lo escuchado | Nueva |
 | VT-112 | Barra de progreso unificada en audio, YT Music y vídeo | Nueva |
