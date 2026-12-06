@@ -4,6 +4,36 @@
 > Estado: `Nueva` · `En curso` · `Hecha` · `Bloqueada`.
 > Regla: aquí solo se edita y se sube; la compilación se hace en la PC de casa.
 
+## Estado para compilar en casa (2026-12-06)
+
+Hecho en esta ronda sin compilar: **VT-50 … VT-81 y VT-108 … VT-113**.
+Pendientes (sin tocar aún): VT-83 a VT-107.
+
+**Riesgos a revisar primero al compilar:**
+
+1. **Room v16**: migraciones `14_15` (download_tasks, sizeBytes) y `15_16`
+   (track_bookmarks) escritas a mano. Si falla algo, revisar aquí primero.
+2. **`YouTubeScreen`**: se añadió un `Box` contenedor y su cierre; verificar
+   que la pantalla de YouTube sigue bien.
+3. **`PlaybackConnection.playRemoteQueue`**: API nueva para cola remota; aun
+   no la usa la navegación principal (ver VT-113 nota abajo).
+4. **`EqManager.applyCustomPreset`**: escribe niveles con `runCatching`; en
+   dispositivos sin ecualizador simplemente no hace nada.
+5. **`LyricsClient`**: hace red a lrclib.net; sin red devuelve null.
+6. **Nuevos diálogos** (marcadores, A-B, letras, carrusel): todos son
+   composables independientes y solo se abren desde el menú.
+
+**Comandos:**
+
+```powershell
+cd C:\vt
+git pull origin master
+$env:PATH = "C:\Program Files\Android\Android Studio\jbr\bin;$env:PATH"
+.\gradlew.bat :app:compileFastDebugKotlin
+.\gradlew.bat :app:test
+```
+
+
 ## Bloque 0 — Bugs reportados (prioridad máxima)
 
 | ID | Mejora | Estado |
@@ -101,7 +131,7 @@
 | VT-110 | Pantalla de vídeo tipo YouTube (watch page) para YouTube y YouTube Music | Hecha (`24d8317`) |
 | VT-111 | Motor de gustos (`TasteEngine`): artistas, géneros y mezclas según lo escuchado | Hecha (`6127de5`) |
 | VT-112 | Barra de progreso unificada en audio, YT Music y vídeo | Hecha (`021ab2d`) |
-| VT-113 | YouTube Music: siguiente/anterior cambian de pista y al terminar pasa a la siguiente (cola + autoplay), nunca repite sola | Hecha (`VT-113`) |
+| VT-113 | YouTube Music: siguiente/anterior cambian de pista y al terminar pasa a la siguiente (cola + autoplay), nunca repite sola | Hecha (`9078f7d`) |
 
 ## Orden de ejecución acordado
 
