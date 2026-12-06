@@ -148,34 +148,25 @@ fun EmptyState(isSearching: Boolean, isFolderView: Boolean) {
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Surface(
-                modifier = Modifier.size(100.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = if (isSearching) Icons.Default.SearchOff else if (isFolderView) Icons.Default.FolderOff else Icons.Default.PlayCircleOutline,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                text = if (isSearching) stringResource(R.string.no_results_found) else if (isFolderView) stringResource(R.string.no_folders_found) else stringResource(R.string.no_media_items),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = if (isSearching) stringResource(R.string.try_different_search) else stringResource(R.string.library_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        com.mohamedaminelouati.oplayer.ui.common.IllustratedEmptyState(
+            art = when {
+                isSearching -> com.mohamedaminelouati.oplayer.ui.common.EmptyArt.SEARCH
+                isFolderView -> com.mohamedaminelouati.oplayer.ui.common.EmptyArt.OFFLINE
+                else -> com.mohamedaminelouati.oplayer.ui.common.EmptyArt.MUSIC
+            },
+            title = if (isSearching) {
+                stringResource(R.string.no_results_found)
+            } else if (isFolderView) {
+                stringResource(R.string.no_folders_found)
+            } else {
+                stringResource(R.string.no_media_items)
+            },
+            message = if (isSearching) {
+                stringResource(R.string.try_different_search)
+            } else {
+                stringResource(R.string.library_empty)
+            },
+        )
     }
 }
 

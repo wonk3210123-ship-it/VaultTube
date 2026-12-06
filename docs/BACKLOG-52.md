@@ -29,8 +29,8 @@
 | VT-63 | Barra de progreso unificada con estilos elegibles | Hecha (`95d79f1`) |
 | VT-64 | Tipografía tabular y fuente nueva de títulos | Hecha (`1832ebd`; tabular aplicado, fuente del sistema) |
 | VT-65 | Marquesina solo cuando el título no cabe | Hecha (`c4b16eb`) |
-| VT-66 | Bento Grid en Mi música | Hecha (`VT-66`) |
-| VT-67 | Ilustraciones propias de estados vacíos | Nueva |
+| VT-66 | Bento Grid en Mi música | Hecha (`e0aae9e`) |
+| VT-67 | Ilustraciones propias de estados vacíos | Hecha (`VT-67`) |
 | VT-68 | Háptica calibrada con ajuste | Nueva |
 | VT-69 | 5 paletas curadas añadidas a los 45 temas | Nueva |
 | VT-70 | Modo Focus/Zen | Nueva |

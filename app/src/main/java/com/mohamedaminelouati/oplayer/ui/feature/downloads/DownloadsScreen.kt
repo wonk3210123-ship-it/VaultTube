@@ -183,20 +183,16 @@ fun DownloadsScreen(
 
                 if (currentTasks.isEmpty() && visibleDownloads.isEmpty()) {
                     item(key = "empty") {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                if (tab == 0) {
-                                    "Todavía no has descargado música. Descarga una canción desde YouTube Music."
-                                } else {
-                                    "Todavía no has descargado vídeos. Descarga uno desde YouTube."
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        com.mohamedaminelouati.oplayer.ui.common.IllustratedEmptyState(
+                            art = com.mohamedaminelouati.oplayer.ui.common.EmptyArt.DOWNLOADS,
+                            title = "Sin descargas todavía",
+                            message = if (tab == 0) {
+                                "Descarga una canción desde YouTube Music y aparecerá aquí."
+                            } else {
+                                "Descarga un vídeo desde YouTube y aparecerá aquí."
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
             }
