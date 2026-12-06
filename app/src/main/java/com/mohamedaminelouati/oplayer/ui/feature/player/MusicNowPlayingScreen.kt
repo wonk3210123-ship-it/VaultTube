@@ -91,6 +91,19 @@ fun MusicNowPlayingScreen(
     val artist = currentItem?.mediaMetadata?.artist?.toString().orEmpty()
     val album = currentItem?.mediaMetadata?.albumTitle?.toString().orEmpty()
 
+    val localContext = androidx.compose.ui.platform.LocalContext.current
+    var waveform by remember { mutableStateOf<List<Float>>(emptyList()) }
+    androidx.compose.runtime.LaunchedEffect(currentItem) {
+        val local = currentItem?.localConfiguration?.uri?.toString()
+        waveform = if (local != null) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.mohamedaminelouati.oplayer.util.WaveformGenerator.generate(localContext, local)
+            }
+        } else {
+            emptyList()
+        }
+    }
+
     var appeared by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) { appeared = true }
     var showCoverFlow by remember { mutableStateOf(false) }
@@ -213,6 +226,7 @@ fun MusicNowPlayingScreen(
                     position = target.toFloat()
                 },
                 activeColor = animatedTint,
+                waveform = waveform,
             )
 
             Spacer(Modifier.height(12.dp))

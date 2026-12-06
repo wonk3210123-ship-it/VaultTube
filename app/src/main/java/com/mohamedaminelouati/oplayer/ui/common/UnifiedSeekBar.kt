@@ -1,10 +1,12 @@
 package com.mohamedaminelouati.oplayer.ui.common
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -21,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -42,6 +45,7 @@ fun UnifiedSeekBar(
     showTimes: Boolean = true,
     activeColor: Color = MaterialTheme.colorScheme.primary,
     inactiveColor: Color = Color.White.copy(alpha = 0.24f),
+    waveform: List<Float> = emptyList(),
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableStateOf(0f) }
@@ -55,7 +59,25 @@ fun UnifiedSeekBar(
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Slider(
+        if (waveform.isNotEmpty()) {
+            WaveformBar(
+                waveform = waveform,
+                fraction = fraction,
+                activeColor = activeColor,
+                inactiveColor = inactiveColor,
+                onSeekFraction = { value ->
+                    dragging = true
+                    dragFraction = value
+                    onSeeking(true)
+                    val target = (value * durationMs).toLong()
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    currentOnSeek(target)
+                    dragging = false
+                    onSeeking(false)
+                },
+            )
+        } else {
+            Slider(
             value = fraction,
             onValueChange = { value ->
                 dragging = true
@@ -87,7 +109,8 @@ fun UnifiedSeekBar(
                     modifier = Modifier.height(3.dp),
                 )
             },
-        )
+            )
+        }
         if (showTimes) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -95,6 +118,51 @@ fun UnifiedSeekBar(
             ) {
                 TimeLabel(formatTime(if (dragging) (dragFraction * durationMs).toLong() else positionMs))
                 TimeLabel(formatTime(durationMs))
+            }
+        }
+    }
+}
+
+@Composable
+private fun WaveformBar(
+    waveform: List<Float>,
+    fraction: Float,
+    activeColor: Color,
+    inactiveColor: Color,
+    onSeekFraction: (Float) -> Unit,
+) {
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .pointerInput(waveform) {
+                detectTapGestures { offset ->
+                    onSeekFraction((offset.x / size.width.toFloat()).coerceIn(0f, 1f))
+                }
+            },
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(44.dp),
+            horizontalArrangement = Arrangement.spacedBy(1.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            waveform.forEachIndexed { index, amplitude ->
+                val barFraction = index.toFloat() / waveform.size
+                val color = if (barFraction <= fraction) activeColor else inactiveColor
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .background(Color.Transparent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height((44f * amplitude).dp)
+                            .background(color, CircleShape),
+                    )
+                }
             }
         }
     }
