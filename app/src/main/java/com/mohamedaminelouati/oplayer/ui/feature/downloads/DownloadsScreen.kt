@@ -204,6 +204,7 @@ fun DownloadsScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TaskRow(
     task: DownloadTask,

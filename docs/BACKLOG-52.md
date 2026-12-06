@@ -55,7 +55,7 @@
 
 | ID | Mejora | Estado |
 |---|---|---|
-| VT-82 | Limpiador de nombres al mostrar | Hecha (`VT-82`) |
+| VT-82 | Limpiador de nombres al mostrar | Hecha (`75702a9`) |
 | VT-83 | Editor ID3 completo con confirmación | Nueva |
 | VT-84 | Selector de fuente en la búsqueda | Nueva |
 | VT-85 | Sección de notas de voz activable | Nueva |
