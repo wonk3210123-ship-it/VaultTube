@@ -63,7 +63,8 @@ object YouTubeDownloader {
     private const val AUDIO_FOLDER = "Music/VaultTube"
     private const val VIDEO_FOLDER = "Movies/VaultTube"
     private const val FOLDER_NAME = "VaultTube"
-    private const val MIN_FREE_BYTES = 50L * 1024 * 1024
+    private const val MIN_FREE_BYTES = 32L * 1024 * 1024
+    private const val SPACE_HEADROOM = 1.15
 
     private val _state = MutableStateFlow<State?>(null)
     val state: StateFlow<State?> = _state.asStateFlow()
@@ -127,7 +128,7 @@ object YouTubeDownloader {
         _state.value = State(item.title, option.label, 0.02f)
         try {
             if (option.audioUrl != null && !isAudio) {
-                downloadBoth(option, videoFile, audioFile)
+                downloadBoth(appContext, option, videoFile, audioFile)
                 _state.value = State(item.title, option.label, 0.70f)
                 val container = muxContainer(videoFile, audioFile)
                     ?: throw IOException("Este formato no se puede unir con audio en este teléfono. Elige otra calidad.")
@@ -144,7 +145,7 @@ object YouTubeDownloader {
                 }
                 _state.value = State(item.title, option.label, 0.92f)
             } else {
-                downloadSingle(option.url, outputFile, 0.05f, 0.92f)
+                downloadSingle(appContext, option.url, outputFile, 0.05f, 0.92f)
             }
 
             validateSpace(appContext, outputFile.length())
@@ -161,7 +162,12 @@ object YouTubeDownloader {
         }
     }
 
-    private fun downloadBoth(option: DownloadOption, videoFile: File, audioFile: File) {
+    private fun downloadBoth(
+        appContext: Context,
+        option: DownloadOption,
+        videoFile: File,
+        audioFile: File,
+    ) {
         val videoRequest = Request.Builder().url(option.url).header("User-Agent", USER_AGENT).build()
         val audioRequest = Request.Builder().url(option.audioUrl!!).header("User-Agent", USER_AGENT).build()
         http.newCall(videoRequest).execute().use { videoResponse ->
@@ -171,7 +177,7 @@ object YouTubeDownloader {
                 if (!audioResponse.isSuccessful) throw IOException("Audio: HTTP ${audioResponse.code}")
                 val audioBody = audioResponse.body ?: throw IOException("Respuesta de audio vacía")
                 val total = max(0L, videoBody.contentLength()) + max(0L, audioBody.contentLength())
-                ensureSpace(total)
+                ensureSpace(appContext, total)
 
                 videoBody.byteStream().use { input ->
                     writeFile(input, videoFile, videoBody.contentLength(), 0.05f, 0.40f)
@@ -183,12 +189,18 @@ object YouTubeDownloader {
         }
     }
 
-    private fun downloadSingle(url: String, target: File, start: Float, end: Float) {
+    private fun downloadSingle(
+        appContext: Context,
+        url: String,
+        target: File,
+        start: Float,
+        end: Float,
+    ) {
         val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("El servidor respondió ${response.code}")
             val body = response.body ?: throw IOException("Respuesta vacía")
-            ensureSpace(body.contentLength())
+            ensureSpace(appContext, body.contentLength())
             body.byteStream().use { input ->
                 writeFile(input, target, body.contentLength(), start, end)
             }
@@ -222,21 +234,41 @@ object YouTubeDownloader {
         }
     }
 
-    private fun ensureSpace(total: Long) {
-        val stat = StatFs(File("/").absolutePath)
-        val available = stat.availableBytes
-        val needed = if (total > 0) total * 2 + MIN_FREE_BYTES else MIN_FREE_BYTES * 2
+    /** Volumen donde realmente se escriben los archivos. */
+    private fun storageRoot(appContext: Context): File =
+        appContext.getExternalFilesDir(null) ?: appContext.filesDir
+
+    private fun freeBytes(appContext: Context): Long =
+        runCatching { StatFs(storageRoot(appContext).absolutePath).availableBytes }.getOrDefault(0L)
+
+    /**
+     * Comprueba espacio en el volumen de destino con un margen realista.
+     * El archivo se escribe en caché y luego se copia a MediaStore, pero ambas
+     * rutas viven en el mismo volumen de almacenamiento externo.
+     */
+    private fun ensureSpace(appContext: Context, total: Long) {
+        val available = freeBytes(appContext)
+        val extra = if (total > 0) (total * (SPACE_HEADROOM - 1.0)).toLong() else 0L
+        val needed = if (total > 0) total + extra + MIN_FREE_BYTES else MIN_FREE_BYTES
         if (available < needed) {
-            throw IOException("No hay espacio suficiente. Libera al menos ${needed / (1024 * 1024)} MB.")
+            throw IOException(
+                "Espacio insuficiente: hay ${formatMb(available)} MB libres y se necesitan " +
+                    "${formatMb(needed)} MB. Libera espacio o elige una calidad menor.",
+            )
         }
     }
 
-    private fun validateSpace(context: Context, size: Long) {
-        val stat = StatFs(context.filesDir.absolutePath)
-        if (stat.availableBytes < size + MIN_FREE_BYTES) {
-            throw IOException("No hay espacio suficiente para guardar el archivo")
+    private fun validateSpace(appContext: Context, size: Long) {
+        val available = freeBytes(appContext)
+        if (available < size + MIN_FREE_BYTES) {
+            throw IOException(
+                "No queda espacio para guardar el archivo: hay ${formatMb(available)} MB libres " +
+                    "y se necesitan ${formatMb(size + MIN_FREE_BYTES)} MB.",
+            )
         }
     }
+
+    private fun formatMb(bytes: Long): Long = bytes / (1024 * 1024)
 
     private data class Container(val suffix: String, val format: Int, val mime: String)
 
