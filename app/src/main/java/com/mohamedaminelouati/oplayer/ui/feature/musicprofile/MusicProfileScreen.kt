@@ -9,6 +9,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -185,25 +186,14 @@ fun MusicProfileScreen(
         }
 
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)),
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Text("$totalPlays reproducciones", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text(
-                        "$minutes minutos · ${tracks.size} títulos · ${artists.size} artistas",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SourceChip("Local", localPlays, Modifier.weight(1f))
-                        SourceChip("YouTube", youtubePlays, Modifier.weight(1f))
-                    }
-                }
-            }
+            BentoSummary(
+                totalPlays = totalPlays,
+                minutes = minutes,
+                tracks = tracks.size,
+                artists = artists.size,
+                localPlays = localPlays,
+                youtubePlays = youtubePlays,
+            )
         }
 
         item {
@@ -312,6 +302,108 @@ fun MusicProfileScreen(
             onClose = { showStories = false },
         )
     }
+}
+
+@Composable
+private fun BentoSummary(
+    totalPlays: Int,
+    minutes: Long,
+    tracks: Int,
+    artists: Int,
+    localPlays: Int,
+    youtubePlays: Int,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            BentoCard(modifier = Modifier.weight(1.4f)) {
+                Text(
+                    "$totalPlays",
+                    style = MaterialTheme.typography.displayMedium,
+                    fontWeight = FontWeight.Black,
+                )
+                Text(
+                    "reproducciones",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            BentoCard(modifier = Modifier.weight(1f)) {
+                Text(
+                    formatMinutes(minutes),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    "de escucha",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            BentoCard(modifier = Modifier.weight(1f)) {
+                Text("$tracks", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    "títulos",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            BentoCard(modifier = Modifier.weight(1f)) {
+                Text("$artists", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    "artistas",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            BentoCard(modifier = Modifier.weight(1.2f)) {
+                Text(
+                    "${sourceShare(localPlays, youtubePlays)}",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    "local · YouTube",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BentoCard(
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                shape = RoundedCornerShape(20.dp),
+            )
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        content = content,
+    )
+}
+
+private fun formatMinutes(minutes: Long): String = when {
+    minutes >= 6000 -> "${minutes / 60}h"
+    minutes >= 60 -> "${minutes / 60}h ${minutes % 60}m"
+    else -> "${minutes}m"
+}
+
+private fun sourceShare(local: Int, youtube: Int): String {
+    val total = local + youtube
+    if (total <= 0) return "0 %"
+    val localPercent = (local * 100 / total).coerceIn(0, 100)
+    return "$localPercent %"
 }
 
 @Composable
