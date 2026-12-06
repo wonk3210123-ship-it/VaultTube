@@ -18,6 +18,7 @@ class YouTubeSectionState {
     var isSearching by mutableStateOf(false)
     var isLoadingMore by mutableStateOf(false)
     var continuation by mutableStateOf<String?>(null)
+    var homeContinuation by mutableStateOf<String?>(null)
     var shorts by mutableStateOf<List<YouTubeItem>>(emptyList())
     var shortsContinuation by mutableStateOf<String?>(null)
     var shortsError by mutableStateOf<String?>(null)

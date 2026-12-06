@@ -222,6 +222,10 @@ fun YouTubeScreen(
         if (!force && state.homeLoaded && state.shelves.isNotEmpty()) return
         state.isLoading = true
         state.message = null
+        if (force) {
+            state.homeContinuation = null
+            state.shelves = emptyList()
+        }
         scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
@@ -290,6 +294,7 @@ fun YouTubeScreen(
                     state.shelves = result
                     state.homeLoaded = true
                     state.message = null
+                    state.homeContinuation = null
                     cachePrefs.edit().putString(cacheKey, com.google.gson.Gson().toJson(result)).apply()
                 } else if (state.shelves.isEmpty()) {
                     state.message = "No se pudo cargar el inicio. Pulsa reintentar."
@@ -312,24 +317,22 @@ fun YouTubeScreen(
         scope.launch {
             try {
                 if (musicMode) {
-                    val more = withContext(Dispatchers.IO) { InnerTubeClient.browseMusicMore(homePage) }
-                    if (more.isNotEmpty()) state.shelves = (state.shelves + more).distinctBy { it.title + it.items.firstOrNull()?.stableKey }
+                    val result = withContext(Dispatchers.IO) {
+                        InnerTubeClient.browseMusicPage(state.homeContinuation)
+                    }
+                    val (shelves, token) = result
+                    state.homeContinuation = token
+                    if (shelves.isNotEmpty()) {
+                        state.shelves = (state.shelves + shelves)
+                            .distinctBy { it.title + it.items.firstOrNull()?.stableKey }
+                    }
                 } else {
                     val page = withContext(Dispatchers.IO) {
-                        val token = state.continuation
-                        if (token != null) {
-                            InnerTubeClient.searchVideosPage(null, token)
-                        } else {
-                            val seeds = listOf(
-                                "tendencias", "música", "noticias", "videojuegos",
-                                "cocina", "deportes", "ciencia", "documental",
-                            )
-                            InnerTubeClient.searchVideosPage(seeds[homePage % seeds.size] + " " + (homePage + 1), null)
-                        }
+                        InnerTubeClient.searchVideosPage(null, state.homeContinuation)
                     }
-                    state.continuation = page.continuation
+                    state.homeContinuation = page.continuation
                     if (page.items.isNotEmpty()) {
-                        state.shelves = state.shelves + YouTubeShelf("Más para ti ${homePage + 1}", page.items)
+                        state.shelves = state.shelves + YouTubeShelf("Para ti", page.items)
                     }
                 }
                 homePage++
@@ -931,7 +934,14 @@ private fun HomeFeed(
         return
     }
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    com.mohamedaminelouati.oplayer.ui.common.InfiniteScrollEffect(
+        listState = listState,
+        enabled = !loadingMore,
+        onLoadMore = onLoadMore,
+    )
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 16.dp, top = 4.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1006,7 +1016,6 @@ private fun HomeFeed(
             }
         }
         item(key = "load_more_home") {
-            LaunchedEffect(Unit) { onLoadMore() }
             Box(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                 contentAlignment = Alignment.Center,
@@ -1181,7 +1190,14 @@ private fun ResultsList(
         }
         return
     }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    com.mohamedaminelouati.oplayer.ui.common.InfiniteScrollEffect(
+        listState = listState,
+        enabled = !state.isSearching,
+        onLoadMore = onLoadMore,
+    )
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 6.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1200,7 +1216,6 @@ private fun ResultsList(
             )
         }
         item(key = "load_more_search") {
-            LaunchedEffect(Unit) { onLoadMore() }
             Box(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                 contentAlignment = Alignment.Center,
@@ -1715,8 +1730,15 @@ private fun MusicExplore(
         return
     }
 
+    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    com.mohamedaminelouati.oplayer.ui.common.InfiniteGridScrollEffect(
+        gridState = gridState,
+        enabled = !loadingMore,
+        onLoadMore = onLoadMore,
+    )
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
+        state = gridState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 6.dp, bottom = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1741,7 +1763,6 @@ private fun MusicExplore(
             }
         }
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
-            LaunchedEffect(Unit) { onLoadMore() }
             Box(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                 contentAlignment = Alignment.Center,

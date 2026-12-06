@@ -137,6 +137,21 @@ object InnerTubeClient {
         return results.values.toList()
     }
 
+    /**
+     * Página del inicio de YouTube Music con el token real. Devuelve los
+     * estantes nuevos y el token para pedir la siguiente página.
+     */
+    fun browseMusicPage(continuation: String?): Pair<List<YouTubeShelf>, String?> {
+        val body = JsonObject().apply {
+            add("context", webContext("WEB_REMIX", "1.20241125.01.00"))
+            if (continuation != null) addProperty("continuation", continuation) else addProperty("browseId", "FEmusic_home")
+        }
+        val root = post("$MUSIC_BROWSE_URL?key=$API_KEY", body)
+        val shelves = mutableListOf<YouTubeShelf>()
+        collectShelves(root, shelves)
+        return shelves to findContinuationToken(root)
+    }
+
     /** Inicio adicional de YouTube Music para el scroll infinito. */
     fun browseMusicMore(page: Int): List<YouTubeShelf> {
         val seeds = listOf(
