@@ -24,7 +24,6 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,13 +59,11 @@ fun MusicNowPlayingScreen(
 
     var position by remember { mutableFloatStateOf(0f) }
     var duration by remember { mutableFloatStateOf(0f) }
-    var dragging by remember { mutableStateOf(false) }
-    var dragPosition by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(controller, currentItem) {
         while (true) {
             val c = controller
-            if (c != null && !dragging) {
+            if (c != null) {
                 duration = c.duration.coerceAtLeast(0L).toFloat()
                 position = c.currentPosition.coerceAtLeast(0L).toFloat()
             }
@@ -183,26 +180,14 @@ fun MusicNowPlayingScreen(
 
             Spacer(Modifier.height(24.dp))
 
-            Slider(
-                value = if (duration > 0f) {
-                    ((if (dragging) dragPosition else position) / duration).coerceIn(0f, 1f)
-                } else {
-                    0f
-                },
-                onValueChange = { fraction ->
-                    dragging = true
-                    dragPosition = fraction * duration
-                },
-                onValueChangeFinished = {
-                    if (duration > 0f) controller?.seekTo(dragPosition.toLong())
-                    position = dragPosition
-                    dragging = false
+            com.mohamedaminelouati.oplayer.ui.common.UnifiedSeekBar(
+                positionMs = position.toLong(),
+                durationMs = duration.toLong(),
+                onSeek = { target ->
+                    controller?.seekTo(target)
+                    position = target.toFloat()
                 },
             )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(formatTime(if (dragging) dragPosition else position), style = MaterialTheme.typography.labelSmall)
-                Text(formatTime(duration), style = MaterialTheme.typography.labelSmall)
-            }
 
             Spacer(Modifier.height(12.dp))
 
@@ -267,9 +252,3 @@ private fun androidx.media3.common.Player.cyclePlaybackMode() {
     }
 }
 
-private fun formatTime(ms: Float): String {
-    val totalSeconds = (ms / 1000f).toLong()
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return "%d:%02d".format(minutes, seconds)
-}

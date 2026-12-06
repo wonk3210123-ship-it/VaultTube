@@ -1,0 +1,126 @@
+package com.mohamedaminelouati.oplayer.ui.common
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+
+/**
+ * Barra de progreso unica para audio, YouTube Music y video: misma estetica,
+ * arrastre preciso y una pulsacion haptica al soltar.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun UnifiedSeekBar(
+    positionMs: Long,
+    durationMs: Long,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    onSeeking: (Boolean) -> Unit = {},
+    showTimes: Boolean = true,
+    activeColor: Color = MaterialTheme.colorScheme.primary,
+    inactiveColor: Color = Color.White.copy(alpha = 0.24f),
+) {
+    var dragging by remember { mutableStateOf(false) }
+    var dragFraction by remember { mutableStateOf(0f) }
+    val haptics = LocalHapticFeedback.current
+    val currentOnSeek by rememberUpdatedState(onSeek)
+
+    val fraction = when {
+        durationMs <= 0L -> 0f
+        dragging -> dragFraction
+        else -> (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Slider(
+            value = fraction,
+            onValueChange = { value ->
+                dragging = true
+                dragFraction = value
+                onSeeking(true)
+            },
+            onValueChangeFinished = {
+                val target = (dragFraction * durationMs).toLong()
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                currentOnSeek(target)
+                dragging = false
+                onSeeking(false)
+            },
+            modifier = Modifier.fillMaxWidth(),
+            thumb = {
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .background(activeColor, CircleShape),
+                )
+            },
+            track = { state ->
+                SliderDefaults.Track(
+                    sliderState = state,
+                    colors = SliderDefaults.colors(
+                        activeTrackColor = activeColor,
+                        inactiveTrackColor = inactiveColor,
+                    ),
+                    modifier = Modifier.height(3.dp),
+                )
+            },
+        )
+        if (showTimes) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                TimeLabel(formatTime(if (dragging) (dragFraction * durationMs).toLong() else positionMs))
+                TimeLabel(formatTime(durationMs))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimeLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall.copy(
+            fontFeatureSettings = "tnum",
+        ),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+}
+
+fun formatTime(ms: Long): String {
+    if (ms <= 0L) return "0:00"
+    val totalSeconds = ms / 1000L
+    val hours = totalSeconds / 3600L
+    val minutes = (totalSeconds % 3600L) / 60L
+    val seconds = totalSeconds % 60L
+    return if (hours > 0) {
+        String.format("%d:%02d:%02d", hours, minutes, seconds)
+    } else {
+        String.format("%d:%02d", minutes, seconds)
+    }
+}
