@@ -20,6 +20,7 @@ class YouTubeSectionState {
     var continuation by mutableStateOf<String?>(null)
     var shorts by mutableStateOf<List<YouTubeItem>>(emptyList())
     var shortsContinuation by mutableStateOf<String?>(null)
+    var shortsError by mutableStateOf<String?>(null)
     var searchQuery by mutableStateOf("")
     var searchError by mutableStateOf<String?>(null)
     var resolvingId by mutableStateOf<String?>(null)

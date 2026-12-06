@@ -368,31 +368,31 @@ fun YouTubeScreen(
         }
     }
 
-    var shortsPage by remember { mutableStateOf(0) }
     var loadingShorts by remember { mutableStateOf(false) }
 
-    fun loadMoreShorts() {
+    fun loadMoreShorts(force: Boolean = false) {
         if (loadingShorts) return
+        if (!force && state.shortsContinuation == null && state.shorts.isNotEmpty()) return
         loadingShorts = true
+        state.shortsError = null
         scope.launch {
             try {
-                val seeds = listOf("shorts", "shorts virales", "shorts humor", "shorts música", "shorts deportes")
-                val seed = seeds[shortsPage % seeds.size]
-                val more = withContext(Dispatchers.IO) {
-                    val token = state.shortsContinuation
-                    if (token != null) {
-                        InnerTubeClient.searchVideosPage(null, token)
-                    } else {
-                        InnerTubeClient.searchVideosPage(seed, null)
-                    }
+                val page = withContext(Dispatchers.IO) {
+                    InnerTubeClient.browseShortsPage(if (force) null else state.shortsContinuation)
                 }
-                state.shortsContinuation = more.continuation
-                val added = more.items.map { it.copy(isShort = true) }
-                if (added.isNotEmpty()) {
-                    state.shorts = (state.shorts + added).distinctBy { it.videoId }
+                val added = page.items
+                    .filter { it.videoId.isNotBlank() }
+                    .map { it.copy(isShort = true, kind = YouTubeKind.SHORT) }
+                    .filterNot { candidate -> state.shorts.any { it.videoId == candidate.videoId } }
+                state.shortsContinuation = page.continuation
+                if (added.isNotEmpty()) state.shorts = state.shorts + added
+                if (state.shorts.isEmpty()) {
+                    state.shortsError = "No se pudieron cargar Shorts. Pulsa reintentar."
                 }
-                shortsPage++
-            } catch (_: Throwable) {
+            } catch (t: Throwable) {
+                if (state.shorts.isEmpty()) {
+                    state.shortsError = t.message ?: "No se pudieron cargar Shorts"
+                }
             } finally {
                 loadingShorts = false
             }
@@ -674,7 +674,9 @@ fun YouTubeScreen(
                     playbackConnection = playbackConnection,
                     savedIds = saved.map { it.videoId }.toSet(),
                     subscribedIds = subscriptions.map { it.channelId }.toSet(),
-                    onNeedMore = ::loadMoreShorts,
+                    onNeedMore = { loadMoreShorts() },
+                    error = state.shortsError,
+                    onRetry = { loadMoreShorts(force = true) },
                     onToggleSaved = { toggleSaved(it) },
                     onToggleSubscribe = { toggleSubscribe(it) },
                     onDownload = { openDownload(it) },
@@ -1216,6 +1218,8 @@ private fun ShortsPager(
     savedIds: Set<String>,
     subscribedIds: Set<String>,
     onNeedMore: () -> Unit,
+    error: String? = null,
+    onRetry: () -> Unit = {},
     onToggleSaved: (YouTubeItem) -> Unit,
     onToggleSubscribe: (YouTubeItem) -> Unit,
     onDownload: (YouTubeItem) -> Unit,
@@ -1246,7 +1250,10 @@ private fun ShortsPager(
                 is StreamResult.Success -> result.url
                 is StreamResult.Failure -> null
             }
-        }?.also { resolved[item.videoId] = it }
+        }?.also {
+            if (resolved.size >= 10) resolved.remove(resolved.keys.first())
+            resolved[item.videoId] = it
+        }
         if (url != null) {
             playbackConnection.playRemote(
                 url = url,
@@ -1270,7 +1277,25 @@ private fun ShortsPager(
 
     Box(modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
         if (items.isEmpty()) {
-            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            Column(
+                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (error != null) {
+                    Text(
+                        text = error,
+                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f),
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    TextButton(onClick = onRetry) {
+                        Text("Reintentar", color = androidx.compose.ui.graphics.Color.White)
+                    }
+                } else {
+                    CircularProgressIndicator()
+                }
+            }
         } else {
             AndroidView(
                 factory = { ctx ->

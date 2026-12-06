@@ -179,6 +179,22 @@ object InnerTubeClient {
         return shelves
     }
 
+    /**
+     * Feed de Shorts de YouTube. Se navega por `FEshorts` y se pagina con el
+     * token de continuación que devuelve el propio browse.
+     */
+    fun browseShortsPage(continuation: String?): YouTubePage {
+        val body = JsonObject().apply {
+            add("context", webContext("WEB", "2.20241126.01.00"))
+            if (continuation != null) addProperty("continuation", continuation) else addProperty("browseId", "FEshorts")
+        }
+        val root = post("$BROWSE_URL?key=$API_KEY", body)
+        val items = LinkedHashMap<String, YouTubeItem>()
+        collectVideoRenderers(root, items, 0)
+        val shorts = items.values.filter { it.videoId.isNotBlank() }
+        return YouTubePage(shorts, findContinuationToken(root))
+    }
+
     /** Inicio de YouTube: tendencias, recomendados y Shorts en estantes. */
     fun browseHome(): List<YouTubeShelf> {
         val body = JsonObject().apply {
@@ -369,6 +385,7 @@ object InnerTubeClient {
             obj.obj("videoRenderer")?.let { parseVideoRenderer(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
             obj.obj("gridVideoRenderer")?.let { parseVideoRenderer(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
             obj.obj("reelItemRenderer")?.let { parseReelRenderer(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
+            obj.obj("shortsLockupViewModel")?.let { parseShortsLockup(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
             obj.obj("lockupViewModel")?.let { parseLockup(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
             obj.obj("playlistRenderer")?.let { parsePlaylistRenderer(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
             obj.obj("musicResponsiveListItemRenderer")?.let { parseMusicRenderer(obj)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
@@ -480,7 +497,44 @@ object InnerTubeClient {
             thumbnailUrl = thumbOf(reel.obj("thumbnail")),
             duration = null,
             isShort = true,
+            kind = YouTubeKind.SHORT,
         )
+    }
+
+    /**
+     * Formato nuevo de Shorts: shortsLockupViewModel. El id llega en
+     * `onTap.innertubeCommand.reelWatchEndpoint.videoId` y el título en
+     * `overlayMetadata.primaryText.content`.
+     */
+    private fun parseShortsLockup(lockup: JsonObject): YouTubeItem? {
+        val id = findReelVideoId(lockup) ?: findString(lockup, "videoId") ?: return null
+        val overlay = lockup.obj("overlayMetadata")
+        val title = overlay?.obj("primaryText")?.str("content")
+            ?: findString(lockup, "accessibilityText")
+            ?: "Short"
+        val channel = overlay?.obj("secondaryText")?.str("content").orEmpty()
+        return YouTubeItem(
+            videoId = id,
+            title = title,
+            channel = channel,
+            thumbnailUrl = findBestThumbnail(lockup),
+            duration = null,
+            isShort = true,
+            kind = YouTubeKind.SHORT,
+        )
+    }
+
+    private fun findReelVideoId(element: JsonElement?, depth: Int = 0): String? {
+        if (element == null || depth > 24) return null
+        if (element.isJsonObject) {
+            val obj = element.asJsonObject
+            obj.obj("reelWatchEndpoint")?.str("videoId")?.let { return it }
+            obj.obj("onTap")?.let { tap -> findReelVideoId(tap, depth + 1)?.let { return it } }
+            obj.entrySet().forEach { (_, value) -> findReelVideoId(value, depth + 1)?.let { return it } }
+        } else if (element.isJsonArray) {
+            element.asJsonArray.forEach { value -> findReelVideoId(value, depth + 1)?.let { return it } }
+        }
+        return null
     }
 
     private fun findCommentsToken(element: JsonElement?, depth: Int): String? {
