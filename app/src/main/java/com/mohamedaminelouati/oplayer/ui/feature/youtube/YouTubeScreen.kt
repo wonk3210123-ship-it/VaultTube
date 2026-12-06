@@ -113,6 +113,8 @@ import com.mohamedaminelouati.oplayer.data.youtube.YouTubeShelf
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -123,8 +125,9 @@ import java.time.LocalDate
 fun YouTubeScreen(
     musicMode: Boolean,
     state: YouTubeSectionState,
-    onPlay: (YouTubeItem, String) -> Unit,
-    onPlayMusic: (YouTubeItem, String) -> Unit = { item, url -> onPlay(item, url) },
+    onPlay: (YouTubeItem, String, List<com.mohamedaminelouati.oplayer.media.RemoteItem>, Int) -> Unit,
+    onPlayMusic: (YouTubeItem, String, List<com.mohamedaminelouati.oplayer.media.RemoteItem>, Int) -> Unit =
+        { item, url, _, _ -> onPlay(item, url, emptyList(), 0) },
     playbackConnection: com.mohamedaminelouati.oplayer.media.PlaybackConnection? = null,
     onOpenDownloads: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
@@ -175,29 +178,101 @@ fun YouTubeScreen(
         listOf("Inicio", "Shorts", "Suscripciones", "Historial")
     }
 
+    /** Lista visible de la que salió la pulsación, para armar la cola real. */
+    fun buildQueueCandidates(item: YouTubeItem): List<YouTubeItem> {
+        val shelvesFlat = state.shelves.flatMap { it.items }
+        val fromShelves = shelvesFlat.firstOrNull { it.videoId == item.videoId }
+            ?.let { shelvesFlat }
+        val base = fromShelves
+            ?: state.shorts.takeIf { list -> list.any { it.videoId == item.videoId } }
+            ?: state.items.takeIf { list -> list.any { it.videoId == item.videoId } }
+            ?: state.shelves.flatMap { it.items }
+        val playable = base.filter { it.isPlayable && it.videoId.isNotBlank() }
+        val index = playable.indexOfFirst { it.videoId == item.videoId }.coerceAtLeast(0)
+        val ordered = playable.drop(index) + playable.take(index)
+        return (listOf(item) + ordered).distinctBy { it.videoId }
+    }
+
     fun play(item: YouTubeItem) {
         if (state.resolvingId != null) return
         state.resolvingId = item.videoId
         state.message = null
         scope.launch {
             try {
+                val queueCandidates = buildQueueCandidates(item)
                 val result = withContext(Dispatchers.IO) {
                     InnerTubeClient.resolveStream(item.videoId, audioOnly = musicMode || audioOnlyVideos)
                 }
                 when (result) {
                     is StreamResult.Merged -> {
-                        val merged = com.mohamedaminelouati.oplayer.data.youtube.MergeUri
+                        com.mohamedaminelouati.oplayer.data.youtube.MergeUri
                             .encode(result.videoUrl, result.audioUrl)
-                        if (musicMode) onPlayMusic(item, merged) else onPlay(item, merged)
                     }
-                    is StreamResult.Success -> {
-                        if (musicMode || result.audioOnlyFallback) {
-                            onPlayMusic(item, result.url)
-                        } else {
-                            onPlay(item, result.url)
-                        }
+                    is StreamResult.Success -> result.url
+                    is StreamResult.Failure -> null
+                }?.let { firstUrl ->
+                    // Prepara hasta 12 entradas de cola para que anterior/siguiente
+                    // y el paso automatico funcionen de verdad.
+                    val queue = withContext(Dispatchers.IO) {
+                        queueCandidates.take(12)
+                            .map { candidate ->
+                                async(Dispatchers.IO) {
+                                    if (candidate.videoId == item.videoId) {
+                                        com.mohamedaminelouati.oplayer.media.RemoteItem(
+                                            url = firstUrl,
+                                            title = item.title,
+                                            artist = item.channel,
+                                            artworkUrl = item.thumbnailUrl,
+                                            mediaId = "vaulttube://youtube/${item.videoId}",
+                                        )
+                                    } else {
+                                        runCatching {
+                                            val resolved = InnerTubeClient.resolveStream(
+                                                candidate.videoId,
+                                                audioOnly = musicMode || audioOnlyVideos,
+                                            )
+                                            val url = when (resolved) {
+                                                is StreamResult.Merged -> com.mohamedaminelouati.oplayer.data.youtube
+                                                    .MergeUri.encode(resolved.videoUrl, resolved.audioUrl)
+                                                is StreamResult.Success -> resolved.url
+                                                is StreamResult.Failure -> null
+                                            }
+                                            url?.let {
+                                                com.mohamedaminelouati.oplayer.media.RemoteItem(
+                                                    url = it,
+                                                    title = candidate.title,
+                                                    artist = candidate.channel,
+                                                    artworkUrl = candidate.thumbnailUrl,
+                                                    mediaId = "vaulttube://youtube/${candidate.videoId}",
+                                                )
+                                            }
+                                        }.getOrNull()
+                                    }
+                                }
+                            }
+                            .awaitAll()
+                            .filterNotNull()
                     }
-                    is StreamResult.Failure -> state.message = result.message
+                    val startIndex = queue.indexOfFirst { it.mediaId == "vaulttube://youtube/${item.videoId}" }
+                        .coerceAtLeast(0)
+                    val withQueue = queue.ifEmpty {
+                        listOf(
+                            com.mohamedaminelouati.oplayer.media.RemoteItem(
+                                url = firstUrl,
+                                title = item.title,
+                                artist = item.channel,
+                                artworkUrl = item.thumbnailUrl,
+                                mediaId = "vaulttube://youtube/${item.videoId}",
+                            ),
+                        )
+                    }
+                    if (musicMode) {
+                        onPlayMusic(item, firstUrl, withQueue, startIndex)
+                    } else {
+                        onPlay(item, firstUrl, withQueue, startIndex)
+                    }
+                } ?: run {
+                    state.message = (result as? StreamResult.Failure)?.message
                 }
             } catch (t: Throwable) {
                 state.message = t.message ?: "No se pudo reproducir"

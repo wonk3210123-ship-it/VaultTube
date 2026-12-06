@@ -31,8 +31,10 @@ Pendientes (sin tocar aún): VT-83 a VT-107.
    (track_bookmarks) escritas a mano. Si falla algo, revisar aquí primero.
 2. **`YouTubeScreen`**: se añadió un `Box` contenedor y su cierre; verificar
    que la pantalla de YouTube sigue bien.
-3. **`PlaybackConnection.playRemoteQueue`**: API nueva para cola remota; aun
-   no la usa la navegación principal (ver VT-113 nota abajo).
+3. **Cola remota (VT-113)**: `YouTubeScreen` resuelve hasta 12 streams en
+   paralelo al pulsar y entrega la cola por `media/RemoteQueueHandoff` (en
+   memoria, fuera de la ruta) a Remote/MusicRemote, que llaman a
+   `playRemoteQueue`. Si el reproductor abriese con una sola pista, revisar ahí.
 4. **`EqManager.applyCustomPreset`**: escribe niveles con `runCatching`; en
    dispositivos sin ecualizador simplemente no hace nada.
 5. **`LyricsClient`**: hace red a lrclib.net; sin red devuelve null.
@@ -147,7 +149,7 @@ $env:PATH = "C:\Program Files\Android\Android Studio\jbr\bin;$env:PATH"
 | VT-110 | Pantalla de vídeo tipo YouTube (watch page) para YouTube y YouTube Music | Hecha (`24d8317`) |
 | VT-111 | Motor de gustos (`TasteEngine`): artistas, géneros y mezclas según lo escuchado | Hecha (`6127de5`) |
 | VT-112 | Barra de progreso unificada en audio, YT Music y vídeo | Hecha (`021ab2d`) |
-| VT-113 | YouTube Music: siguiente/anterior cambian de pista y al terminar pasa a la siguiente (cola + autoplay), nunca repite sola | Hecha (`9078f7d`) |
+| VT-113 | YouTube Music: siguiente/anterior cambian de pista y al terminar pasa a la siguiente (cola + autoplay), nunca repite sola | Hecha (`9078f7d` + cola conectada de punta a punta) |
 
 ## Orden de ejecución acordado
 

@@ -394,14 +394,23 @@ class MainActivity : FragmentActivity() {
                                 val remoteUrl = remote?.url.orEmpty()
                                 LaunchedEffect(remoteUrl) {
                                     if (remoteUrl.isNotBlank()) {
-                                        playbackConnection.playRemote(
-                                            url = remoteUrl,
-                                            title = remote?.title,
-                                            artist = remote?.artist,
-                                            artworkUrl = remote?.artworkUrl,
-                                            mediaId = remote?.videoId?.let { "vaulttube://youtube/$it" },
-                                            isVideo = !(remote?.isMusic ?: false),
-                                        )
+                                        val handoff = com.mohamedaminelouati.oplayer.media.RemoteQueueHandoff.take()
+                                        if (handoff != null && handoff.first.size > 1) {
+                                            playbackConnection.playRemoteQueue(
+                                                items = handoff.first,
+                                                startIndex = handoff.second,
+                                                isVideo = !(remote?.isMusic ?: false),
+                                            )
+                                        } else {
+                                            playbackConnection.playRemote(
+                                                url = remoteUrl,
+                                                title = remote?.title,
+                                                artist = remote?.artist,
+                                                artworkUrl = remote?.artworkUrl,
+                                                mediaId = remote?.videoId?.let { "vaulttube://youtube/$it" },
+                                                isVideo = !(remote?.isMusic ?: false),
+                                            )
+                                        }
                                     }
                                 }
                                 DisposableEffect(Unit) {
@@ -450,14 +459,23 @@ class MainActivity : FragmentActivity() {
                                 val remoteUrl = remote?.url.orEmpty()
                                 LaunchedEffect(remoteUrl) {
                                     if (remoteUrl.isNotBlank()) {
-                                        playbackConnection.playRemote(
-                                            url = remoteUrl,
-                                            title = remote?.title,
-                                            artist = remote?.artist,
-                                            artworkUrl = remote?.artworkUrl,
-                                            mediaId = remote?.videoId?.let { "vaulttube://youtube/$it" },
-                                            isVideo = false,
-                                        )
+                                        val handoff = com.mohamedaminelouati.oplayer.media.RemoteQueueHandoff.take()
+                                        if (handoff != null && handoff.first.size > 1) {
+                                            playbackConnection.playRemoteQueue(
+                                                items = handoff.first,
+                                                startIndex = handoff.second,
+                                                isVideo = false,
+                                            )
+                                        } else {
+                                            playbackConnection.playRemote(
+                                                url = remoteUrl,
+                                                title = remote?.title,
+                                                artist = remote?.artist,
+                                                artworkUrl = remote?.artworkUrl,
+                                                mediaId = remote?.videoId?.let { "vaulttube://youtube/$it" },
+                                                isVideo = false,
+                                            )
+                                        }
                                     }
                                 }
                                 com.mohamedaminelouati.oplayer.ui.feature.player.MusicNowPlayingScreen(
@@ -743,7 +761,8 @@ fun MainScreen(
             AppSection.YOUTUBE -> YouTubeScreen(
                 musicMode = false,
                 state = youtubeState,
-                onPlay = { item, url ->
+                onPlay = { item, url, queue, startIndex ->
+                    com.mohamedaminelouati.oplayer.media.RemoteQueueHandoff.put(queue, startIndex)
                     navController.navigate(
                         Screen.Remote.createRoute(
                             url = url,
@@ -756,7 +775,8 @@ fun MainScreen(
                         )
                     )
                 },
-                onPlayMusic = { item, url ->
+                onPlayMusic = { item, url, queue, startIndex ->
+                    com.mohamedaminelouati.oplayer.media.RemoteQueueHandoff.put(queue, startIndex)
                     navController.navigate(
                         Screen.MusicRemote.createRoute(
                             url = url,
@@ -778,7 +798,8 @@ fun MainScreen(
             AppSection.YOUTUBE_MUSIC -> YouTubeScreen(
                 musicMode = true,
                 state = youtubeMusicState,
-                onPlay = { item, url ->
+                onPlay = { item, url, queue, startIndex ->
+                    com.mohamedaminelouati.oplayer.media.RemoteQueueHandoff.put(queue, startIndex)
                     navController.navigate(
                         Screen.MusicRemote.createRoute(
                             url = url,
@@ -791,7 +812,8 @@ fun MainScreen(
                         )
                     )
                 },
-                onPlayMusic = { item, url ->
+                onPlayMusic = { item, url, queue, startIndex ->
+                    com.mohamedaminelouati.oplayer.media.RemoteQueueHandoff.put(queue, startIndex)
                     navController.navigate(
                         Screen.MusicRemote.createRoute(
                             url = url,
