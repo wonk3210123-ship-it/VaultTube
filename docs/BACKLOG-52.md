@@ -92,14 +92,29 @@
 | VT-106 | Historial por calendario | Nueva |
 | VT-107 | Modo fiesta con cola abierta | Nueva |
 
+## Bloque F — Peticiones directas de Hernán (fuera del reporte de 52)
+
+| ID | Mejora | Estado |
+|---|---|---|
+| VT-108 | Botón cíclico único: aleatorio → repetir todo → repetir una → off, en todos los reproductores | Nueva |
+| VT-109 | Inicio del Reproductor: música primero y carril de vídeos arriba | Nueva |
+| VT-110 | Pantalla de vídeo tipo YouTube (watch page) para YouTube y YouTube Music | Nueva |
+| VT-111 | Motor de gustos (`TasteEngine`): artistas, géneros y mezclas según lo escuchado | Nueva |
+| VT-112 | Barra de progreso unificada en audio, YT Music y vídeo | Nueva |
+
 ## Orden de ejecución acordado
 
 1. **Bugs (VT-50…VT-55)** — uno por commit.
-2. **Base visual y reproductor**: VT-56, VT-63, VT-64, VT-59, VT-66, VT-82.
-3. **YouTube y descargas**: VT-51, VT-52, VT-53 completos, VT-54, VT-55.
-4. **Audio**: VT-71…VT-81.
-5. **Gamificación**: VT-91…VT-99, empezando por VT-95 (niveles) y VT-91 (historias).
-6. **Sistema**: VT-100…VT-107.
+2. **Peticiones directas visuales**: VT-108, VT-109, VT-112.
+3. **Base visual**: VT-56, VT-59, VT-63, VT-64, VT-66, VT-82.
+4. **YouTube**: VT-53 completo, VT-52, VT-110.
+5. **Audio**: VT-71…VT-81.
+6. **Gamificación**: VT-95 y VT-91 primero; luego VT-92…VT-99 y VT-111.
+7. **Sistema**: VT-100…VT-107.
+
+> Los IDs de este tablero son la fuente de verdad. El plan maestro en
+> `~/.commandcode/plans/vaulttube-plan-maestro.md` usa numeración anterior y
+> quedó desfasado: ante cualquier duda, manda este archivo.
 
 Cada ítem se cierra con su entrada en `CHANGELOG.md` y `docs/00-MEMORIA-EFICIENTE.md`,
 commit y push a `master`. Sin compilar en esta PC.
