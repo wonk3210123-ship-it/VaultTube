@@ -58,6 +58,7 @@ fun AudioPlayerTopBar(
     onPlaybackSpeed: () -> Unit,
     onEqualizer: () -> Unit,
     onBookmarks: () -> Unit = {},
+    onAbLoop: () -> Unit = {},
     onInfo: () -> Unit,
     onDeleteRequested: () -> Unit
 ) {
@@ -123,6 +124,14 @@ fun AudioPlayerTopBar(
                         onBookmarks()
                     },
                     leadingIcon = { Icon(Icons.Default.BookmarkBorder, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                )
+                DropdownMenuItem(
+                    text = { Text("Bucle A-B") },
+                    onClick = {
+                        onMoreOptionsChange(false)
+                        onAbLoop()
+                    },
+                    leadingIcon = { Icon(Icons.Default.RepeatOne, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.menu_information)) },

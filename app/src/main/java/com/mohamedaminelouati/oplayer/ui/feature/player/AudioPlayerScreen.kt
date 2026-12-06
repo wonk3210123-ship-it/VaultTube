@@ -81,6 +81,9 @@ fun AudioPlayerScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showEqualizerDialog by remember { mutableStateOf(false) }
     var showBookmarksDialog by remember { mutableStateOf(false) }
+    var showAbLoopDialog by remember { mutableStateOf(false) }
+    var abLoopStart by remember { mutableStateOf<Long?>(null) }
+    var abLoopEnd by remember { mutableStateOf<Long?>(null) }
     val bookmarkDao = remember { com.mohamedaminelouati.oplayer.data.AppDatabase.getDatabase(context).appDao() }
     val bookmarks by remember(audioUri) { bookmarkDao.getBookmarksFlow(audioUri) }
         .collectAsStateWithLifecycle(initialValue = emptyList())
@@ -563,6 +566,12 @@ fun AudioPlayerScreen(
                         currentPosition = pos
                     }
                 }
+                val loopStart = abLoopStart
+                val loopEnd = abLoopEnd
+                if (loopStart != null && loopEnd != null && loopEnd > loopStart && pos >= loopEnd) {
+                    player.seekTo(loopStart)
+                    if (!player.isPlaying) player.play()
+                }
             }
             delay(200)
         }
@@ -585,6 +594,18 @@ fun AudioPlayerScreen(
             },
             onJump = { positionMs -> controller?.seekTo(positionMs) },
             onDelete = { id -> viewModel.deleteBookmark(id) },
+        )
+    }
+
+    if (showAbLoopDialog) {
+        AbLoopDialog(
+            loopStartMs = abLoopStart,
+            loopEndMs = abLoopEnd,
+            currentPositionMs = currentPosition,
+            onDismiss = { showAbLoopDialog = false },
+            onMarkStart = { abLoopStart = currentPosition },
+            onMarkEnd = { abLoopEnd = currentPosition },
+            onClear = { abLoopStart = null; abLoopEnd = null },
         )
     }
 
@@ -740,6 +761,7 @@ fun AudioPlayerScreen(
                         onPlaybackSpeed = { showPlaybackSpeedDialog = true },
                         onEqualizer = { showEqualizerDialog = true },
                         onBookmarks = { showBookmarksDialog = true },
+                        onAbLoop = { showAbLoopDialog = true },
                         onInfo = { showInfoDialog = true },
                         onDeleteRequested = {
                             if (currentAudio != null) {

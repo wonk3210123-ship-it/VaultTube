@@ -42,8 +42,8 @@
 | VT-71 | Cola con arrastrar y menú "Reproducir a continuación" | Hecha (ya existía: DragHandle + onItemMove + SelectionFooterBar) |
 | VT-72 | Crossfade 0-12 s configurable | Hecha (`be0da8e`; fundido por volumen, Media3 no tiene crossfade nativo) |
 | VT-73 | Velocidad y tono separados | Hecha (`72372b3`) |
-| VT-74 | Bookmarks con nombre por pista | Hecha (`VT-74`) |
-| VT-75 | Bucle A-B desde el menú de tres puntos | Nueva |
+| VT-74 | Bookmarks con nombre por pista | Hecha (`034c9b6`) |
+| VT-75 | Bucle A-B desde el menú de tres puntos | Hecha (`VT-75`) |
 | VT-76 | Ecualizador 5 bandas con presets | Nueva |
 | VT-77 | ReplayGain opcional | Nueva |
 | VT-78 | Sleep timer con fade-out | Nueva |
