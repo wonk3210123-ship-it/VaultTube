@@ -184,6 +184,9 @@ class MainActivity : FragmentActivity() {
                     OMediaPlayerTheme(
                         appTheme = appTheme,
                         dynamicColor = dynamicColor,
+                        oledBlack = androidx.compose.runtime.remember {
+                            com.mohamedaminelouati.oplayer.ui.theme.isLikelyAmoledScreen(this@MainActivity)
+                        },
                         textTruncationMode = textTruncationMode,
                         savePositionOnQuit = savePositionOnQuit,
                         showHistoryDate = showHistoryDate,

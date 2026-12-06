@@ -2,6 +2,8 @@ package com.mohamedaminelouati.oplayer.ui.theme
 
 import android.app.Activity
 import android.os.Build
+import android.util.DisplayMetrics
+import android.view.WindowManager
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -29,6 +31,24 @@ val TextTruncationMode.maxLines: Int
         TextTruncationMode.THREE_LINES -> 3
         TextTruncationMode.FULL_NAME -> Int.MAX_VALUE
     }
+
+/**
+ * Heurística de pantalla AMOLED: modelos conocidos o densidades muy altas con
+ * negros profundos. Se usa para activar el negro puro sin preguntar.
+ */
+fun isLikelyAmoledScreen(context: android.content.Context): Boolean {
+    val device = "${Build.MANUFACTURER} ${Build.MODEL}".lowercase()
+    val knownAmoled = listOf("samsung", "sm-", "pixel", "oneplus", "xiaomi", "redmi", "poco", "oppo", "vivo")
+    if (knownAmoled.any { device.contains(it) } && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        return true
+    }
+    val wm = context.getSystemService(android.content.Context.WINDOW_SERVICE) as? WindowManager
+    val metrics = DisplayMetrics()
+    @Suppress("DEPRECATION")
+    wm?.defaultDisplay?.getRealMetrics(metrics)
+    val ppi = if (metrics.xdpi > 0f) metrics.xdpi else 0f
+    return ppi >= 380f
+}
 
 val TextTruncationMode.overflow: TextOverflow
     get() = when (this) {
@@ -85,6 +105,7 @@ private val LightColorScheme = lightColorScheme(
 fun OMediaPlayerTheme(
     appTheme: AppTheme = AppTheme.SYSTEM,
     dynamicColor: Boolean = true,
+    oledBlack: Boolean = false,
     textTruncationMode: TextTruncationMode = TextTruncationMode.TWO_LINES,
     savePositionOnQuit: Boolean = true,
     showHistoryDate: Boolean = true,
@@ -131,8 +152,22 @@ fun OMediaPlayerTheme(
         darkTheme -> customDarkScheme
         else -> customLightScheme
     }
-    val colorScheme = rawColorScheme.copy(
-        error = rawColorScheme.primary,
+    val oledScheme = if (oledBlack && darkTheme) {
+        (if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) rawColorScheme else customDarkScheme)
+            .copy(
+                background = Color.Black,
+                surface = Color.Black,
+                surfaceVariant = Color(0xFF0A0A0A),
+                surfaceContainer = Color.Black,
+                surfaceContainerLow = Color(0xFF050505),
+                surfaceContainerHigh = Color(0xFF111111),
+                surfaceContainerHighest = Color(0xFF161616),
+            )
+    } else {
+        rawColorScheme
+    }
+    val colorScheme = oledScheme.copy(
+        error = oledScheme.primary,
         onError = androidx.compose.ui.graphics.Color.White
     )
 
