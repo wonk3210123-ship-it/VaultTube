@@ -225,6 +225,25 @@ fun AudioEqualizerDialog(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Text("Presets VaultTube", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    items(com.mohamedaminelouati.oplayer.media.EqManager.CUSTOM_PRESET_NAMES) { name ->
+                        FilterChip(
+                            selected = selectedPreset == name,
+                            onClick = {
+                                selectedPreset = name
+                                eqManager.setEnabled(true)
+                                eqManager.applyCustomPreset(name)
+                            },
+                            label = { Text(name) },
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+
                 if (presets.isNotEmpty()) {
                     Text(stringResource(R.string.presets), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     LazyRow(

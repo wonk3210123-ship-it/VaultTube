@@ -128,6 +128,43 @@ class EqManager @Inject constructor(
         loadBands()
     }
 
+    /**
+     * Presets propios expresados como ganancia relativa por banda (-1..1).
+     * Se aplican sobre el rango real que reporte el dispositivo.
+     */
+    fun applyCustomPreset(name: String) {
+        val eq = equalizer ?: return
+        val curve = CUSTOM_PRESETS[name] ?: return
+        val range = eq.bandLevelRange
+        val min = range[0].toFloat()
+        val max = range[1].toFloat()
+        val bands = _bands.value
+        bands.forEachIndexed { index, band ->
+            val factor = curve.getOrElse(index) { curve.last() }
+            val clamped = factor.coerceIn(-1f, 1f)
+            val level = if (clamped >= 0f) {
+                (clamped * max).toInt()
+            } else {
+                (-clamped * min).toInt()
+            }
+            runCatching { eq.setBandLevel(band.id, level.coerceIn(range[0].toInt(), range[1].toInt()).toShort()) }
+        }
+        loadBands()
+    }
+
+    companion object {
+        /** Perfiles curados: graves, medios y agudos en orden de banda. */
+        val CUSTOM_PRESETS: Map<String, List<Float>> = linkedMapOf(
+            "Rap" to listOf(0.9f, 0.7f, 0.2f, -0.2f, 0.3f),
+            "Rock" to listOf(0.5f, 0.25f, -0.1f, 0.3f, 0.6f),
+            "Pop" to listOf(-0.1f, 0.3f, 0.5f, 0.3f, -0.1f),
+            "Bajos" to listOf(1.0f, 0.8f, 0.3f, 0.0f, 0.0f),
+            "Voz" to listOf(-0.4f, 0.1f, 0.7f, 0.6f, 0.1f),
+        )
+
+        val CUSTOM_PRESET_NAMES: List<String> get() = CUSTOM_PRESETS.keys.toList()
+    }
+
     private fun loadBands() {
         val eq = equalizer ?: return
         val numBands = eq.numberOfBands
