@@ -54,6 +54,7 @@ fun PlaybackSpeedDialog(
     var speed by remember {
         mutableFloatStateOf(round(currentSpeed.coerceIn(MIN_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED) * 100f) / 100f)
     }
+    var pitch by remember { mutableFloatStateOf(1f) }
     var applyTemporarily by remember { mutableStateOf(false) }
     var skipSilence by remember { mutableStateOf(skipSilenceEnabled) }
 
@@ -80,6 +81,17 @@ fun PlaybackSpeedDialog(
                     Text(stringResource(R.string.speed_multiplier_format, MAX_PLAYBACK_SPEED.toString()), color = Color.Gray)
                 }
                 Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "Tono: ${String.format(java.util.Locale.US, "%.2f", pitch)}x",
+                    fontWeight = FontWeight.Medium,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Slider(
+                    value = pitch,
+                    onValueChange = { pitch = round(it * 100f) / 100f },
+                    valueRange = 0.5f..2f,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth().clickable { skipSilence = !skipSilence }
