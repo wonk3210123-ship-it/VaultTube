@@ -81,6 +81,7 @@ fun MusicNowPlayingScreen(
         animationSpec = androidx.compose.animation.core.tween(700),
         label = "artTint",
     )
+    val beat = rememberBeatPulse(isPlaying)
     val title = com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(
         currentItem?.mediaMetadata?.title?.toString(),
         "Reproduciendo",
@@ -99,19 +100,10 @@ fun MusicNowPlayingScreen(
                     .blur(60.dp),
             )
         }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            animatedTint.copy(alpha = 0.55f),
-                            tintSecondary.copy(alpha = 0.35f),
-                            MaterialTheme.colorScheme.background.copy(alpha = 0.96f),
-                            MaterialTheme.colorScheme.background,
-                        ),
-                    ),
-                ),
+        com.mohamedaminelouati.oplayer.ui.common.MeshGradientBackground(
+            primary = animatedTint,
+            secondary = tintSecondary,
+            beat = beat,
         )
 
         Column(
@@ -233,6 +225,25 @@ fun MusicNowPlayingScreen(
             }
         }
     }
+}
+
+@Composable
+private fun rememberBeatPulse(isPlaying: Boolean): Float {
+    if (!isPlaying) return 0f
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "beat")
+    val value by transition.animateFloat(
+        initialValue = 0.15f,
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(
+                durationMillis = 620,
+                easing = androidx.compose.animation.core.FastOutSlowInEasing,
+            ),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "beatPulse",
+    )
+    return value
 }
 
 private fun androidx.media3.common.Player?.currentPlaybackMode(): PlaybackMode {
