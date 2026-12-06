@@ -55,7 +55,7 @@
 
 | ID | Mejora | Estado |
 |---|---|---|
-| VT-82 | Limpiador de nombres al mostrar | Nueva |
+| VT-82 | Limpiador de nombres al mostrar | Hecha (`VT-82`) |
 | VT-83 | Editor ID3 completo con confirmación | Nueva |
 | VT-84 | Selector de fuente en la búsqueda | Nueva |
 | VT-85 | Sección de notas de voz activable | Nueva |
@@ -100,7 +100,7 @@
 | VT-109 | Inicio del Reproductor: música primero y carril de vídeos arriba | Hecha (`61efc5c`) |
 | VT-110 | Pantalla de vídeo tipo YouTube (watch page) para YouTube y YouTube Music | Nueva |
 | VT-111 | Motor de gustos (`TasteEngine`): artistas, géneros y mezclas según lo escuchado | Nueva |
-| VT-112 | Barra de progreso unificada en audio, YT Music y vídeo | Hecha (`VT-112`) |
+| VT-112 | Barra de progreso unificada en audio, YT Music y vídeo | Hecha (`021ab2d`) |
 
 ## Orden de ejecución acordado
 

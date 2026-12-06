@@ -72,7 +72,10 @@ fun MusicNowPlayingScreen(
     }
 
     val artwork = currentItem?.mediaMetadata?.artworkUri
-    val title = currentItem?.mediaMetadata?.title?.toString().orEmpty().ifBlank { "Reproduciendo" }
+    val title = com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(
+        currentItem?.mediaMetadata?.title?.toString(),
+        "Reproduciendo",
+    )
     val artist = currentItem?.mediaMetadata?.artist?.toString().orEmpty()
     val album = currentItem?.mediaMetadata?.albumTitle?.toString().orEmpty()
 

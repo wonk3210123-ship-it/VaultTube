@@ -200,7 +200,7 @@ fun VideoListItem(
                 val playbackProgress = if (savePositionOnQuit) LocalPlaybackProgress.current[video.uri.toString()] ?: 0f else 0f
                 Column(modifier = Modifier.padding(start = 10.dp, end = 4.dp).weight(1f)) {
                     MarqueeText(
-                        text = video.name,
+                        text = com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(video.name),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -482,7 +482,7 @@ fun AudioListItem(
             val playbackProgress = if (savePositionOnQuit) LocalPlaybackProgress.current[audio.uri.toString()] ?: 0f else 0f
             Column(modifier = Modifier.padding(start = 10.dp, end = 4.dp).weight(1f)) {
                 MarqueeText(
-                    text = audio.name,
+                    text = com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(audio.name),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,

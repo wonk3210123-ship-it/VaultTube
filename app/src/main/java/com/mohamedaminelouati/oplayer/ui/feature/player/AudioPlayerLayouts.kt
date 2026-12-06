@@ -198,13 +198,19 @@ fun AudioPlayerContent(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 MarqueeText(
-                    text = currentAudio?.name ?: stringResource(R.string.unknown_title),
+                    text = com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(
+                        currentAudio?.name,
+                        stringResource(R.string.unknown_title),
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = Color.White,
                 )
-                val artist = currentAudio?.artist.orEmpty()
+                val artist = com.mohamedaminelouati.oplayer.util.MetadataCleaner.cleanArtist(
+                    currentAudio?.artist,
+                    "",
+                )
                 if (artist.isNotBlank()) {
                     Text(
                         text = artist,
