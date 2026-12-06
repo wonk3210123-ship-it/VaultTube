@@ -14,8 +14,8 @@
 | Build local | `C:\vt` (ruta corta obligatoria en Windows) |
 | Firma | Keystore en `~/.vaulttube/vaulttube-release.jks` vía `~/.gradle/gradle.properties` (`VAULT_*`) |
 | Teléfono | Xiaomi 12 (`cupid`, Android 13, 1080x2400) por depuración inalámbrica |
-| Estado | **1.4.0 compilada**: la ronda de las 52 mejoras (`VT-50…VT-82`, `VT-108…VT-113`) con la cola remota de punta a punta. APK release firmado |
-| Calidad | `:app:compileFastDebugKotlin`, `:app:test` (71 tests, 0 fallos) y `:app:assembleRelease` en verde. **Falta validar en teléfono** |
+| Estado | **1.4.0 publicada** + **ronda 1 del reporte** aplicada: Shorts por búsqueda filtrada (el 400 de `FEshorts` era un endpoint retirado), feed del inicio paginable de verdad y precarga al 75 % |
+| Calidad | `compileFastDebugKotlin` en verde y **75 tests, 0 fallos** (4 nuevos de Shorts y feed). **Falta validar en teléfono** |
 
 ## 2. Decisiones vigentes
 

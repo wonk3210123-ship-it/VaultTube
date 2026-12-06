@@ -2,6 +2,32 @@
 
 Bitácora de sesiones. La ficha compacta es `docs/00-MEMORIA-EFICIENTE.md`.
 
+## 2026-12-06 (tarde) — Ronda 1: API, feed y navegación
+
+- **Contexto:** Hernán revisó la 1.4.0 y concluyó que "prácticamente ninguna mejora
+  se implementó". Se verificó y **tenía razón en parte**: las piezas existían, pero
+  casi todas estaban conectadas solo a `AudioPlayerScreen` o `MusicNowPlayingScreen`;
+  `VideoPlayerScreen` no recibió ninguna. Marcarlas "Hecha" fue demasiado generoso.
+- **Diagnóstico reproducido contra la API real:**
+  1. `browseId=FEshorts` devuelve **HTTP 400 "Request contains an invalid argument"**
+     con WEB, MWEB, ANDROID e IOS. Endpoint retirado: ese era el error del usuario.
+  2. `FEwhat_to_watch` responde **200 pero vacío** sin cuenta (`richItemRenderer=0`,
+     sin token), así que el inicio cae al respaldo.
+  3. El respaldo llamaba `searchVideosPage(null, token)` → **200 con 0 resultados**,
+     sin error. Por eso el scroll infinito "no hacía nada": pedía páginas vacías.
+- **Hecho:** Shorts por búsqueda con filtro (`params=EgIYAQ%3D%3D`) y semillas
+  rotativas; inicio armado con búsquedas reales y **conservando el token**;
+  `loadMoreHome` usa token + consulta reales, con dedupe; `InfiniteScrollEffect`
+  precarga al **75 %** recorrido en vez de al último elemento menos tres;
+  `InnerTubeException` con diagnóstico (400/404, 401/403/429, 5xx, red, feed vacío)
+  y reintento con backoff solo para lo reintentable.
+- **Verificación en vivo:** 3 semillas × 2 páginas → **176 nodos de Shorts, 138
+  videoIds únicos**, todos con id y token nuevo. Inicio: 254 → 287 vídeos con token.
+- **Tests:** 4 nuevos en `InnerTubeLiveTest` (Shorts con id y token, paginación sin
+  repetir, consulta vacía falla con error útil, inicio paginable). **75 tests, 0 fallos**.
+- **Pendiente:** secciones 2, 3 y 4 del reporte (reproductor, YT Music, Shorts).
+  La sección 4 llegó corrupta dos veces y falta su texto limpio.
+
 ## 2026-12-06 — 1.4.0: revisión de lo no compilado y cierre de la cola remota
 
 - **Contexto:** Hernán pidió revisar en GitHub todas las actualizaciones de la ronda
