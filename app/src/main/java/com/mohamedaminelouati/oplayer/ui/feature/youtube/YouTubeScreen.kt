@@ -149,6 +149,19 @@ fun YouTubeScreen(
     var optionsError by remember { mutableStateOf<String?>(null) }
     var selectedOption by remember { mutableStateOf<DownloadOption?>(null) }
     val downloadState by YouTubeDownloader.state.collectAsStateWithLifecycle()
+    val downloadTasks by remember(dao) { dao.getDownloadTasksFlow() }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val queueCount = downloadTasks.count {
+        it.status == com.mohamedaminelouati.oplayer.data.DownloadTask.STATUS_PENDING ||
+            it.status == com.mohamedaminelouati.oplayer.data.DownloadTask.STATUS_RUNNING
+    }
+    var flyingThumb by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(flyingThumb) {
+        if (flyingThumb != null) {
+            kotlinx.coroutines.delay(650)
+            flyingThumb = null
+        }
+    }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val cachePrefs = remember(context) { context.getSharedPreferences("yt_home_cache", android.content.Context.MODE_PRIVATE) }
     val cacheKey = if (musicMode) "music_home" else "youtube_home"
@@ -588,7 +601,8 @@ fun YouTubeScreen(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+    Box(modifier = modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -600,7 +614,11 @@ fun YouTubeScreen(
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onOpenDownloads) {
-                Icon(Icons.Default.Folder, contentDescription = "Descargas")
+                BadgedBox(badge = {
+                    if (queueCount > 0) Badge { Text(if (queueCount > 99) "99+" else "$queueCount") }
+                }) {
+                    Icon(Icons.Default.Folder, contentDescription = "Descargas")
+                }
             }
             IconButton(onClick = { showNotifications = true }) {
                 BadgedBox(badge = {
@@ -636,7 +654,7 @@ fun YouTubeScreen(
         }
 
         if (downloadState != null) {
-            DownloadBanner()
+            DownloadChip(onOpenDownloads = onOpenDownloads)
         }
 
         state.message?.let {
@@ -716,6 +734,7 @@ fun YouTubeScreen(
                 )
             }
         }
+        FlyingDownloadThumb(thumb = flyingThumb)
     }
 
     if (state.searchExpanded) {
@@ -877,7 +896,10 @@ fun YouTubeScreen(
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = {
-                        selectedOption?.let { YouTubeDownloader.enqueue(context, item, it, musicMode) }
+                        selectedOption?.let {
+                            YouTubeDownloader.enqueue(context, item, it, musicMode)
+                            flyingThumb = item.thumbnailUrl
+                        }
                         downloadTarget = null
                     },
                     enabled = selectedOption != null && !optionsLoading,
@@ -889,36 +911,102 @@ fun YouTubeScreen(
 }
 
 @Composable
-private fun DownloadBanner() {
-    val ds = YouTubeDownloader.state.collectAsStateWithLifecycle().value ?: return
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
+private fun FlyingDownloadThumb(thumb: String?) {
+    androidx.compose.animation.AnimatedVisibility(
+        visible = thumb != null,
+        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120)) +
+            androidx.compose.animation.scaleIn(
+                initialScale = 0.6f,
+                animationSpec = androidx.compose.animation.core.tween(220),
+            ),
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(320)) +
+            androidx.compose.animation.scaleOut(
+                targetScale = 0.2f,
+                animationSpec = androidx.compose.animation.core.tween(320),
+            ),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            contentAlignment = Alignment.BottomStart,
+        ) {
+            AsyncImage(
+                model = thumb,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(88.dp)
+                    .clip(RoundedCornerShape(14.dp)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DownloadChip(onOpenDownloads: () -> Unit) {
+    val ds = YouTubeDownloader.state.collectAsStateWithLifecycle().value ?: return
+    val active = !ds.done
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 6.dp)
+            .clickable(onClick = onOpenDownloads),
+        colors = CardDefaults.cardColors(
+            containerColor = when {
+                ds.failed -> MaterialTheme.colorScheme.errorContainer
+                ds.done -> MaterialTheme.colorScheme.primaryContainer
+                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+            },
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = if (ds.failed) Icons.Default.Close else Icons.Default.Download,
+                contentDescription = null,
+                tint = when {
+                    ds.failed -> MaterialTheme.colorScheme.onErrorContainer
+                    ds.done -> MaterialTheme.colorScheme.onPrimaryContainer
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = when {
-                        ds.failed -> "Error: ${ds.label}"
-                        ds.done -> "Descarga: ${ds.label}"
-                        else -> "Descargando: ${ds.label}"
+                        ds.failed -> "Error al descargar"
+                        ds.done -> "Descarga lista"
+                        else -> "Descargando"
                     },
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
                 )
-                IconButton(onClick = { YouTubeDownloader.clear() }) {
-                    Icon(Icons.Default.Close, contentDescription = "Cerrar")
+                Text(
+                    text = ds.message ?: ds.title,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (active) {
+                    Spacer(Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { ds.progress },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
-            if (!ds.done && ds.message == null) {
-                LinearProgressIndicator(progress = { ds.progress }, modifier = Modifier.fillMaxWidth())
-            }
-            ds.message?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (ds.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "Ver",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            IconButton(onClick = { YouTubeDownloader.clear() }) {
+                Icon(Icons.Default.Close, contentDescription = "Cerrar aviso")
             }
         }
     }
