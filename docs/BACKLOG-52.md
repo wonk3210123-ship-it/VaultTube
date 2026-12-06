@@ -44,8 +44,8 @@
 | VT-73 | Velocidad y tono separados | Hecha (`72372b3`) |
 | VT-74 | Bookmarks con nombre por pista | Hecha (`034c9b6`) |
 | VT-75 | Bucle A-B desde el menú de tres puntos | Hecha (`9bfb618`) |
-| VT-76 | Ecualizador 5 bandas con presets | Hecha (`VT-76`) |
-| VT-77 | ReplayGain opcional | Nueva |
+| VT-76 | Ecualizador 5 bandas con presets | Hecha (`fe7eedd`) |
+| VT-77 | ReplayGain opcional | Hecha (ya existía: LoudnessEnhancer + normalización en Ajustes) |
 | VT-78 | Sleep timer con fade-out | Nueva |
 | VT-79 | Letras online palabra por palabra con guardado local | Nueva |
 | VT-80 | Modo solo audio en vídeos de YouTube | Nueva |
