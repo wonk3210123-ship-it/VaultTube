@@ -87,6 +87,7 @@ fun AudioPlayerScreen(
     var lyricsLoading by remember { mutableStateOf(false) }
     var abLoopStart by remember { mutableStateOf<Long?>(null) }
     var abLoopEnd by remember { mutableStateOf<Long?>(null) }
+    val context = LocalContext.current
     val bookmarkDao = remember { com.mohamedaminelouati.oplayer.data.AppDatabase.getDatabase(context).appDao() }
     val bookmarks by remember(audioUri) { bookmarkDao.getBookmarksFlow(audioUri) }
         .collectAsStateWithLifecycle(initialValue = emptyList())
@@ -97,7 +98,6 @@ fun AudioPlayerScreen(
 
     BackHandler(enabled = !isAnyDialogShown, onBack = onBack)
 
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     val upNextFullyExpanded by viewModel.upNextFullyExpanded.collectAsStateWithLifecycle(initialValue = true)

@@ -150,7 +150,7 @@ object NewPipeResolver {
                     mime = stream.format?.mimeType ?: "video/mp4",
                     height = height,
                     codec = stream.format?.suffix,
-                    estimatedBytes = estimateBytes(stream.averageBitrate, durationSeconds),
+                    estimatedBytes = estimateBytes(stream.bitrate, durationSeconds),
                 )
             }
         }
@@ -177,7 +177,7 @@ object NewPipeResolver {
                     audioSuffix = audio.format?.suffix ?: if (isMp4(suffix, mime)) "m4a" else "webm",
                     height = height,
                     codec = suffix,
-                    estimatedBytes = estimateBytes(stream.averageBitrate, durationSeconds) +
+                    estimatedBytes = estimateBytes(stream.bitrate, durationSeconds) +
                         estimateBytes(audio.averageBitrate, durationSeconds),
                 )
             }

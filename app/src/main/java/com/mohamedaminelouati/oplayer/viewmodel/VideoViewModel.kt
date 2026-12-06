@@ -100,6 +100,7 @@ class VideoViewModel @Inject constructor(
     val playbackSource: StateFlow<PlaybackSource> = playbackConnection.playbackSource
 
     fun cycleRepeatMode() = playbackConnection.cycleRepeatMode()
+    fun setRepeatMode(mode: PlayerRepeatMode) = playbackConnection.setRepeatMode(mode)
 
     private val _selectedFolder = MutableStateFlow<String?>(null)
     val selectedFolder: StateFlow<String?> = _selectedFolder.asStateFlow()

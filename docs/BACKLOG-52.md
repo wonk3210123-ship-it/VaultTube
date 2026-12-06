@@ -9,6 +9,22 @@
 Hecho en esta ronda sin compilar: **VT-50 … VT-81 y VT-108 … VT-113**.
 Pendientes (sin tocar aún): VT-83 a VT-107.
 
+### Resultado de la compilación en casa (2026-12-06)
+
+**Compilaba 31 errores** (nunca se había compilado). Corregidos y ahora en verde:
+`compileFastDebugKotlin`, `:app:test` (71 tests) y `assembleFastDebug`.
+
+1. `NewPipeResolver`: `VideoStream` no tiene `averageBitrate` (solo `AudioStream`); se usa `bitrate`.
+2. `YouTubeDownloader`: `downloadBoth`/`downloadSingle` llamaban a un DAO `suspend`; ahora son `suspend`.
+3. `InfiniteScroll`: faltaba el import de `getValue` (delegado de `rememberUpdatedState`).
+4. `UnifiedSeekBar`: faltaba `Alignment`.
+5. `HomeTabPager`: faltaba `clip`.
+6. `AudioPlayerScreen`: `context` se usaba antes de declararse.
+7. `MusicNowPlayingScreen`: lambda devolvía `Unit?`; `animateFloat` era referencia inexistente.
+8. `VideoViewModel`: no existía `setRepeatMode`; se añadió delegando a `PlaybackConnection`.
+9. `YouTubeScreen`: `profile` declarado dos veces en el mismo ámbito.
+10. `MetadataCleanerTest`: "WhatsApp Audio <fecha> at <hora>" devolvía "at"; se detecta el patrón completo.
+
 **Riesgos a revisar primero al compilar:**
 
 1. **Room v16**: migraciones `14_15` (download_tasks, sizeBytes) y `15_16`

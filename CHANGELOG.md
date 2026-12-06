@@ -2,6 +2,27 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
+## [1.3.0] - compilación en casa 2026-12-06
+
+### Corregido
+- **La ronda de las 52 mejoras no compilaba**: 31 errores de Kotlin en 9 archivos,
+  porque se escribió sin compilar. Todos corregidos; `compileFastDebugKotlin`,
+  `:app:test` (71 tests) y `assembleFastDebug` quedan en verde.
+- `NewPipeResolver`: `VideoStream` no expone `averageBitrate` (solo `AudioStream`);
+  se usa `bitrate` para estimar el tamaño.
+- `YouTubeDownloader`: `downloadBoth` y `downloadSingle` llamaban al DAO `suspend`
+  desde funciones normales; ahora son `suspend`.
+- `InfiniteScroll`: faltaba el import de `getValue` para el delegado de
+  `rememberUpdatedState`.
+- `UnifiedSeekBar` y `HomeTabPager`: faltaban los imports de `Alignment` y `clip`.
+- `AudioPlayerScreen`: `context` se usaba antes de declararse.
+- `MusicNowPlayingScreen`: la lambda de `onClick` devolvía `Unit?` y `animateFloat`
+  no era una referencia válida.
+- `VideoViewModel`: faltaba `setRepeatMode`; ahora delega en `PlaybackConnection`.
+- `YouTubeScreen`: `profile` estaba declarado dos veces en el mismo ámbito.
+- `MetadataCleaner`: "WhatsApp Audio <fecha> at <hora>" devolvía "at" como título;
+  ahora se reconoce el patrón completo y cae al título por defecto.
+
 ## [1.3.0] - 2026-12-05
 
 ### Añadido

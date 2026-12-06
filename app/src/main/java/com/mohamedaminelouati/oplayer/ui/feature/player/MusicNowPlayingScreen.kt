@@ -1,5 +1,6 @@
 package com.mohamedaminelouati.oplayer.ui.feature.player
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -266,7 +267,7 @@ fun MusicNowPlayingScreen(
             ) {
                 PlaybackModeButton(
                     mode = controller.currentPlaybackMode(),
-                    onClick = controller?.let { it.cyclePlaybackMode() },
+                    onClick = { controller?.cyclePlaybackMode() },
                 )
                 IconButton(onClick = {
                     if ((controller?.mediaItemCount ?: 0) > 1) {

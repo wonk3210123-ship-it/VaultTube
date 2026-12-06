@@ -290,7 +290,6 @@ fun YouTubeScreen(
                             }
                             val personal = runCatching { InnerTubeClient.searchVideos(seed) }.getOrDefault(emptyList())
                             if (personal.isNotEmpty()) shelves.add(YouTubeShelf("Para ti", personal))
-                            val profile = com.mohamedaminelouati.oplayer.data.UserProfilePreferences.state.value
                             profile.interests.take(2).forEach { interest ->
                                 val items = runCatching { InnerTubeClient.searchVideos(interest) }.getOrDefault(emptyList())
                                 if (items.isNotEmpty()) shelves.add(YouTubeShelf(interest, items))

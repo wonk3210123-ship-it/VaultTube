@@ -253,7 +253,7 @@ object YouTubeDownloader {
         }
     }
 
-    private fun downloadBoth(
+    private suspend fun downloadBoth(
         appContext: Context,
         taskId: Long,
         task: DownloadTask,
@@ -308,7 +308,7 @@ object YouTubeDownloader {
         }
     }
 
-    private fun downloadSingle(
+    private suspend fun downloadSingle(
         appContext: Context,
         taskId: Long,
         url: String,
