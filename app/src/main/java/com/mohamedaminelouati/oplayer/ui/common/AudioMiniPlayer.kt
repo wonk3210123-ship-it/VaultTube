@@ -128,11 +128,11 @@ fun AudioMiniPlayer(
                     }
                 )
             },
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.86f),
         shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
         border = BorderStroke(
             width = 0.5.dp,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
         )
     ) {
         Box(modifier = Modifier.fillMaxSize()) {

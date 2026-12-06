@@ -21,8 +21,8 @@
 |---|---|---|
 | VT-56 | Color dinámico por carátula en reproductor y mini-player | Hecha (`8601fb1`) |
 | VT-57 | Fondo mesh gradient animado y reactivo al ritmo | Hecha (`b6ebd01`) |
-| VT-58 | Modo OLED automático en pantallas AMOLED | Hecha (`VT-58`) |
-| VT-59 | Liquid Glass con haze en mini-player y barra inferior | Nueva |
+| VT-58 | Modo OLED automático en pantallas AMOLED | Hecha (`834f917`) |
+| VT-59 | Liquid Glass con haze en mini-player y barra inferior | Hecha (`VT-59`; vidrio por translucidez, haze no expone efecto en esta versión) |
 | VT-60 | Transición de portada compartida mini-player ↔ reproductor | Nueva |
 | VT-61 | Carrusel 3D de carátulas opcional | Nueva |
 | VT-62 | Onda real local con salto al tocar | Nueva |
