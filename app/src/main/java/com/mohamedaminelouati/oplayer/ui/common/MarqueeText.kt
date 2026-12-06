@@ -56,6 +56,8 @@ internal fun isRtlText(text: String, isLayoutRtl: Boolean): Boolean {
     return isLayoutRtl
 }
 
+enum class MarqueeBehaviour { SCROLL_IF_NEEDED, ELLIPSIS_ONLY }
+
 @Composable
 fun MarqueeText(
     text: String,
@@ -64,13 +66,28 @@ fun MarqueeText(
     style: TextStyle = LocalTextStyle.current,
     fontWeight: FontWeight? = null,
     textAlign: TextAlign? = null,
-    forceMarquee: Boolean = true
+    forceMarquee: Boolean = true,
+    behaviour: MarqueeBehaviour = MarqueeBehaviour.SCROLL_IF_NEEDED,
 ) {
     if (text.isEmpty()) {
         Text(
             text = "",
             modifier = modifier,
             style = style
+        )
+        return
+    }
+
+    if (behaviour == MarqueeBehaviour.ELLIPSIS_ONLY) {
+        Text(
+            text = text,
+            modifier = modifier,
+            color = color,
+            style = style,
+            fontWeight = fontWeight,
+            textAlign = textAlign,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
         return
     }

@@ -27,8 +27,8 @@
 | VT-61 | Carrusel 3D de carátulas opcional | Hecha (`c89f6b5`) |
 | VT-62 | Onda real local con salto al tocar | Hecha (`a21df0c`) |
 | VT-63 | Barra de progreso unificada con estilos elegibles | Hecha (`95d79f1`) |
-| VT-64 | Tipografía tabular y fuente nueva de títulos | Hecha (`VT-64`; tabular aplicado, fuente del sistema) |
-| VT-65 | Marquesina solo cuando el título no cabe | Nueva |
+| VT-64 | Tipografía tabular y fuente nueva de títulos | Hecha (`1832ebd`; tabular aplicado, fuente del sistema) |
+| VT-65 | Marquesina solo cuando el título no cabe | Hecha (`VT-65`) |
 | VT-66 | Bento Grid en Mi música | Nueva |
 | VT-67 | Ilustraciones propias de estados vacíos | Nueva |
 | VT-68 | Háptica calibrada con ajuste | Nueva |
