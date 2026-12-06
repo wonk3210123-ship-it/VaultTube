@@ -58,8 +58,42 @@ data class DownloadedMedia(
     val channel: String,
     val thumbnailUrl: String?,
     val kind: String,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val sizeBytes: Long = 0L,
+    val durationMs: Long = 0L,
 )
+
+/** Fila de la cola de descargas; sobrevive al cierre de la app. */
+@Immutable
+@Entity(tableName = "download_tasks")
+data class DownloadTask(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val videoId: String,
+    val title: String,
+    val channel: String,
+    val thumbnailUrl: String?,
+    val kind: String,
+    val quality: String,
+    val url: String,
+    val audioUrl: String? = null,
+    val suffix: String,
+    val mime: String,
+    val audioSuffix: String? = null,
+    val sizeBytes: Long = 0L,
+    val downloadedBytes: Long = 0L,
+    val status: String = STATUS_PENDING,
+    val error: String? = null,
+    val album: String = "YouTube",
+    val createdAt: Long = System.currentTimeMillis(),
+) {
+    companion object {
+        const val STATUS_PENDING = "pending"
+        const val STATUS_RUNNING = "running"
+        const val STATUS_DONE = "done"
+        const val STATUS_FAILED = "failed"
+        const val STATUS_CANCELED = "canceled"
+    }
+}
 
 @Immutable
 @Entity(tableName = "play_stats", primaryKeys = ["day", "mediaUri"])
@@ -214,6 +248,30 @@ interface AppDao {
     @Query("DELETE FROM downloaded_media")
     suspend fun clearDownloadedMedia()
 
+    @Query("SELECT * FROM download_tasks ORDER BY createdAt ASC")
+    fun getDownloadTasksFlow(): Flow<List<DownloadTask>>
+
+    @Query("SELECT * FROM download_tasks WHERE status IN ('pending','running') ORDER BY createdAt ASC")
+    suspend fun getActiveDownloadTasks(): List<DownloadTask>
+
+    @Query("SELECT * FROM download_tasks WHERE id = :id")
+    suspend fun getDownloadTask(id: Long): DownloadTask?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertDownloadTask(task: DownloadTask): Long
+
+    @Query("UPDATE download_tasks SET status = :status, downloadedBytes = :downloadedBytes, sizeBytes = :sizeBytes WHERE id = :id")
+    suspend fun updateDownloadProgress(id: Long, status: String, downloadedBytes: Long, sizeBytes: Long)
+
+    @Query("UPDATE download_tasks SET status = :status, error = :error WHERE id = :id")
+    suspend fun updateDownloadStatus(id: Long, status: String, error: String?)
+
+    @Query("DELETE FROM download_tasks WHERE id = :id")
+    suspend fun deleteDownloadTask(id: Long)
+
+    @Query("DELETE FROM download_tasks WHERE status IN ('done','failed','canceled')")
+    suspend fun clearFinishedDownloadTasks()
+
     @Query("SELECT * FROM play_stats WHERE day >= :fromDay ORDER BY playCount DESC")
     fun getPlayStatsSinceFlow(fromDay: String): Flow<List<PlayStat>>
 
@@ -277,7 +335,7 @@ data class CachedTree(
 )
 
 @TypeConverters(Converters::class)
-@Database(entities = [Playlist::class, PlaylistItem::class, RecentPlayback::class, VideoModel::class, AudioModel::class, CachedTree::class, DownloadedMedia::class, PlayStat::class, YtSubscription::class, YtSavedVideo::class, YtChannelUpdate::class], version = 14, exportSchema = false)
+@Database(entities = [Playlist::class, PlaylistItem::class, RecentPlayback::class, VideoModel::class, AudioModel::class, CachedTree::class, DownloadedMedia::class, PlayStat::class, YtSubscription::class, YtSavedVideo::class, YtChannelUpdate::class, DownloadTask::class], version = 15, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun appDao(): AppDao
 
@@ -349,6 +407,23 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE `downloaded_media` ADD COLUMN `sizeBytes` INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("ALTER TABLE `downloaded_media` ADD COLUMN `durationMs` INTEGER NOT NULL DEFAULT 0")
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `download_tasks` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `videoId` TEXT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `channel` TEXT NOT NULL, `thumbnailUrl` TEXT, " +
+                        "`kind` TEXT NOT NULL, `quality` TEXT NOT NULL, `url` TEXT NOT NULL, " +
+                        "`audioUrl` TEXT, `suffix` TEXT NOT NULL, `mime` TEXT NOT NULL, " +
+                        "`audioSuffix` TEXT, `sizeBytes` INTEGER NOT NULL DEFAULT 0, " +
+                        "`downloadedBytes` INTEGER NOT NULL DEFAULT 0, `status` TEXT NOT NULL, " +
+                        "`error` TEXT, `album` TEXT NOT NULL DEFAULT 'YouTube', `createdAt` INTEGER NOT NULL)",
+                )
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -356,7 +431,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "app_database"
                 )
-                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
+                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
                     .build()
                 INSTANCE = instance
                 instance

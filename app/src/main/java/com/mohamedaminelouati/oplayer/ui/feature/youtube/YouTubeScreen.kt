@@ -877,7 +877,7 @@ fun YouTubeScreen(
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = {
-                        selectedOption?.let { YouTubeDownloader.start(context, item, it, musicMode) }
+                        selectedOption?.let { YouTubeDownloader.enqueue(context, item, it, musicMode) }
                         downloadTarget = null
                     },
                     enabled = selectedOption != null && !optionsLoading,

@@ -12,6 +12,7 @@ import android.os.Environment
 import android.os.StatFs
 import android.provider.MediaStore
 import com.mohamedaminelouati.oplayer.data.AppDatabase
+import com.mohamedaminelouati.oplayer.data.DownloadTask
 import com.mohamedaminelouati.oplayer.data.DownloadedMedia
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +73,7 @@ object YouTubeDownloader {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val running = AtomicBoolean(false)
+    @Volatile private var canceledIds: MutableSet<Long> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     private val http = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -83,54 +85,113 @@ object YouTubeDownloader {
         _state.value = null
     }
 
-    fun start(
+    /** Cancela una tarea de la cola. */
+    fun cancel(context: Context, taskId: Long) {
+        canceledIds.add(taskId)
+        val dao = AppDatabase.getDatabase(context.applicationContext).appDao()
+        scope.launch {
+            dao.updateDownloadStatus(taskId, DownloadTask.STATUS_CANCELED, null)
+        }
+    }
+
+    /** Encola una descarga y arranca el procesamiento si no está corriendo. */
+    fun enqueue(
         context: Context,
         item: YouTubeItem,
         option: DownloadOption,
         musicMode: Boolean = false,
     ) {
-        if (!running.compareAndSet(false, true)) return
         val appContext = context.applicationContext
+        val dao = AppDatabase.getDatabase(appContext).appDao()
+        scope.launch {
+            dao.upsertDownloadTask(
+                DownloadTask(
+                    videoId = item.videoId,
+                    title = item.title,
+                    channel = item.channel,
+                    thumbnailUrl = item.thumbnailUrl,
+                    kind = if (option.kind == DownloadKind.AUDIO) "audio" else "video",
+                    quality = option.label,
+                    url = option.url,
+                    audioUrl = option.audioUrl,
+                    suffix = option.suffix,
+                    mime = option.mime,
+                    audioSuffix = option.audioSuffix,
+                    sizeBytes = option.estimatedBytes,
+                    album = if (musicMode) "YouTube Music" else "YouTube",
+                ),
+            )
+            drainQueue(appContext, dao)
+        }
+    }
+
+    /** Procesa la cola de una en una hasta vaciarla. */
+    private fun drainQueue(appContext: Context, dao: com.mohamedaminelouati.oplayer.data.AppDao) {
+        if (!running.compareAndSet(false, true)) return
         scope.launch {
             try {
-                perform(appContext, item, option, musicMode)
-            } catch (t: Throwable) {
-                _state.value = State(
-                    item.title,
-                    option.label,
-                    0f,
-                    done = true,
-                    failed = true,
-                    message = t.message ?: "No se pudo descargar",
-                )
+                while (true) {
+                    val next = dao.getActiveDownloadTasks().firstOrNull { it.status == DownloadTask.STATUS_PENDING }
+                        ?: break
+                    if (canceledIds.contains(next.id)) {
+                        dao.updateDownloadStatus(next.id, DownloadTask.STATUS_CANCELED, null)
+                        continue
+                    }
+                    dao.updateDownloadStatus(next.id, DownloadTask.STATUS_RUNNING, null)
+                    try {
+                        performTask(appContext, next, dao)
+                        dao.updateDownloadStatus(next.id, DownloadTask.STATUS_DONE, null)
+                        _state.value = State(
+                            next.title,
+                            next.quality,
+                            1f,
+                            done = true,
+                            message = if (next.kind == "audio") "Guardado en Música/VaultTube" else "Guardado en Películas/VaultTube",
+                        )
+                    } catch (t: Throwable) {
+                        val canceled = canceledIds.contains(next.id)
+                        dao.updateDownloadStatus(
+                            next.id,
+                            if (canceled) DownloadTask.STATUS_CANCELED else DownloadTask.STATUS_FAILED,
+                            t.message ?: "No se pudo descargar",
+                        )
+                        _state.value = State(
+                            next.title,
+                            next.quality,
+                            0f,
+                            done = true,
+                            failed = !canceled,
+                            message = t.message ?: "No se pudo descargar",
+                        )
+                    } finally {
+                        canceledIds.remove(next.id)
+                    }
+                }
             } finally {
                 running.set(false)
             }
         }
     }
 
-    private suspend fun perform(
+    private suspend fun performTask(
         appContext: Context,
-        item: YouTubeItem,
-        option: DownloadOption,
-        musicMode: Boolean,
+        task: DownloadTask,
+        dao: com.mohamedaminelouati.oplayer.data.AppDao,
     ) {
-        val isAudio = option.kind == DownloadKind.AUDIO
-        val album = if (musicMode) "YouTube Music" else "YouTube"
-        val dao = AppDatabase.getDatabase(appContext).appDao()
-        val cache = File(appContext.cacheDir, "yt_download_${System.currentTimeMillis()}")
+        val isAudio = task.kind == "audio"
+        val cache = File(appContext.cacheDir, "yt_download_${task.id}_${System.currentTimeMillis()}")
         cache.mkdirs()
-        val videoFile = File(cache, "video.${option.suffix}")
-        val audioFile = File(cache, "audio.${option.audioSuffix ?: "m4a"}")
-        var outputFile = File(cache, "output.${option.suffix}")
-        var suffix = option.suffix
-        var mime = option.mime
+        val videoFile = File(cache, "video.${task.suffix}")
+        val audioFile = File(cache, "audio.${task.audioSuffix ?: "m4a"}")
+        var outputFile = File(cache, "output.${task.suffix}")
+        var suffix = task.suffix
+        var mime = task.mime
 
-        _state.value = State(item.title, option.label, 0.02f)
+        _state.value = State(task.title, task.quality, 0.02f)
         try {
-            if (option.audioUrl != null && !isAudio) {
-                downloadBoth(appContext, option, videoFile, audioFile)
-                _state.value = State(item.title, option.label, 0.70f)
+            if (task.audioUrl != null && !isAudio) {
+                downloadBoth(appContext, task.id, task, videoFile, audioFile, dao)
+                reportProgress(dao, task.id, 0.70f, 0L, task.sizeBytes)
                 val container = muxContainer(videoFile, audioFile)
                     ?: throw IOException("Este formato no se puede unir con audio en este teléfono. Elige otra calidad.")
                 val muxed = File(cache, "muxed.${container.suffix}")
@@ -144,33 +205,64 @@ object YouTubeDownloader {
                     muxed.copyTo(outputFile, overwrite = true)
                     muxed.delete()
                 }
-                _state.value = State(item.title, option.label, 0.92f)
+                reportProgress(dao, task.id, 0.92f, 0L, task.sizeBytes)
             } else {
-                downloadSingle(appContext, option.url, outputFile, 0.05f, 0.92f)
+                downloadSingle(appContext, task.id, task.url, outputFile, 0.05f, 0.92f, dao)
             }
 
             validateSpace(appContext, outputFile.length())
-            publish(appContext, item, option.copy(suffix = suffix, mime = mime), isAudio, album, outputFile, dao)
-            _state.value = State(
-                item.title,
-                option.label,
-                1f,
-                done = true,
-                message = if (isAudio) "Guardado en Música/VaultTube" else "Guardado en Películas/VaultTube",
+            publish(
+                appContext,
+                YouTubeItem(
+                    videoId = task.videoId,
+                    title = task.title,
+                    channel = task.channel,
+                    thumbnailUrl = task.thumbnailUrl,
+                    duration = null,
+                ),
+                DownloadOption(
+                    kind = if (isAudio) DownloadKind.AUDIO else DownloadKind.VIDEO,
+                    label = task.quality,
+                    url = task.url,
+                    suffix = suffix,
+                    mime = mime,
+                    audioUrl = task.audioUrl,
+                ),
+                isAudio,
+                task.album,
+                outputFile,
+                dao,
             )
+            reportProgress(dao, task.id, 1f, outputFile.length(), outputFile.length())
         } finally {
             runCatching { cache.deleteRecursively() }
         }
     }
 
+    private suspend fun reportProgress(
+        dao: com.mohamedaminelouati.oplayer.data.AppDao,
+        id: Long,
+        fraction: Float,
+        downloaded: Long,
+        total: Long,
+    ) {
+        dao.updateDownloadProgress(id, DownloadTask.STATUS_RUNNING, downloaded, total)
+        val current = _state.value
+        if (current != null && !current.done) {
+            _state.value = current.copy(progress = fraction)
+        }
+    }
+
     private fun downloadBoth(
         appContext: Context,
-        option: DownloadOption,
+        taskId: Long,
+        task: DownloadTask,
         videoFile: File,
         audioFile: File,
+        dao: com.mohamedaminelouati.oplayer.data.AppDao,
     ) {
-        val videoRequest = Request.Builder().url(option.url).header("User-Agent", USER_AGENT).build()
-        val audioRequest = Request.Builder().url(option.audioUrl!!).header("User-Agent", USER_AGENT).build()
+        val videoRequest = Request.Builder().url(task.url).header("User-Agent", USER_AGENT).build()
+        val audioRequest = Request.Builder().url(task.audioUrl!!).header("User-Agent", USER_AGENT).build()
         http.newCall(videoRequest).execute().use { videoResponse ->
             if (!videoResponse.isSuccessful) throw IOException("Vídeo: HTTP ${videoResponse.code}")
             val videoBody = videoResponse.body ?: throw IOException("Respuesta de vídeo vacía")
@@ -179,45 +271,89 @@ object YouTubeDownloader {
                 val audioBody = audioResponse.body ?: throw IOException("Respuesta de audio vacía")
                 val total = max(0L, videoBody.contentLength()) + max(0L, audioBody.contentLength())
                 ensureSpace(appContext, total)
+                dao.updateDownloadProgress(taskId, DownloadTask.STATUS_RUNNING, 0L, total)
 
                 videoBody.byteStream().use { input ->
-                    writeFile(input, videoFile, videoBody.contentLength(), 0.05f, 0.40f)
+                    writeFile(input, videoFile, videoBody.contentLength(), 0.05f, 0.40f, { copied ->
+                        reportBytes(dao, taskId, copied, total, 0.05f, 0.40f)
+                    }, { canceledIds.contains(taskId) })
                 }
                 audioBody.byteStream().use { input ->
-                    writeFile(input, audioFile, audioBody.contentLength(), 0.40f, 0.68f)
+                    writeFile(input, audioFile, audioBody.contentLength(), 0.40f, 0.68f, { copied ->
+                        val done = max(0L, videoBody.contentLength()) + copied
+                        reportBytes(dao, taskId, done, total, 0.40f, 0.68f)
+                    }, { canceledIds.contains(taskId) })
                 }
+            }
+        }
+    }
+
+    private fun reportBytes(
+        dao: com.mohamedaminelouati.oplayer.data.AppDao,
+        taskId: Long,
+        downloaded: Long,
+        total: Long,
+        start: Float,
+        end: Float,
+    ) {
+        scope.launch {
+            dao.updateDownloadProgress(taskId, DownloadTask.STATUS_RUNNING, downloaded, total)
+        }
+        if (total > 0) {
+            val fraction = (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+            val current = _state.value
+            if (current != null && !current.done) {
+                _state.value = current.copy(progress = start + (end - start) * fraction)
             }
         }
     }
 
     private fun downloadSingle(
         appContext: Context,
+        taskId: Long,
         url: String,
         target: File,
         start: Float,
         end: Float,
+        dao: com.mohamedaminelouati.oplayer.data.AppDao,
     ) {
         val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("El servidor respondió ${response.code}")
             val body = response.body ?: throw IOException("Respuesta vacía")
             ensureSpace(appContext, body.contentLength())
+            dao.updateDownloadProgress(taskId, DownloadTask.STATUS_RUNNING, 0L, max(0L, body.contentLength()))
             body.byteStream().use { input ->
-                writeFile(input, target, body.contentLength(), start, end)
+                writeFile(input, target, body.contentLength(), start, end, { copied ->
+                    reportBytes(dao, taskId, copied, max(0L, body.contentLength()), start, end)
+                }, { canceledIds.contains(taskId) })
             }
         }
     }
 
-    private fun writeFile(input: InputStream, target: File, total: Long, start: Float, end: Float) {
+    private fun writeFile(
+        input: InputStream,
+        target: File,
+        total: Long,
+        start: Float,
+        end: Float,
+        onProgress: ((Long) -> Unit)? = null,
+        isCanceled: () -> Boolean = { false },
+    ) {
         val part = File(target.parentFile, target.name + ".part")
         var copied = 0L
         part.outputStream().use { out ->
             val buffer = ByteArray(128 * 1024)
             while (true) {
+                if (isCanceled()) {
+                    out.flush()
+                    throw IOException("Descarga cancelada")
+                }
                 val read = input.read(buffer)
                 if (read == -1) break
                 out.write(buffer, 0, read)
                 copied += read
+                onProgress?.invoke(copied)
                 if (total > 0) {
                     val fraction = (copied.toFloat() / total.toFloat()).coerceIn(0f, 1f)
                     _state.value = _state.value?.copy(progress = start + (end - start) * fraction)
@@ -427,6 +563,7 @@ object YouTubeDownloader {
                     channel = item.channel,
                     thumbnailUrl = item.thumbnailUrl,
                     kind = if (isAudio) "audio" else "video",
+                    sizeBytes = file.length(),
                 ),
             )
         } else {
@@ -453,6 +590,7 @@ object YouTubeDownloader {
                             channel = item.channel,
                             thumbnailUrl = item.thumbnailUrl,
                             kind = if (isAudio) "audio" else "video",
+                            sizeBytes = target.length(),
                         ),
                     )
                 }
