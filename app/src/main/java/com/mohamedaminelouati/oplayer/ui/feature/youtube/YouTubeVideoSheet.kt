@@ -2,13 +2,17 @@ package com.mohamedaminelouati.oplayer.ui.feature.youtube
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +27,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -40,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -78,12 +84,22 @@ fun YouTubeVideoSheet(
     var stats by remember(videoId) { mutableStateOf<VideoStats?>(null) }
     var comments by remember(videoId) { mutableStateOf<List<YouTubeComment>>(emptyList()) }
     var loadingComments by remember(videoId) { mutableStateOf(true) }
+    var upNext by remember(videoId) { mutableStateOf<List<com.mohamedaminelouati.oplayer.data.youtube.YouTubeItem>>(emptyList()) }
+    var descriptionExpanded by remember(videoId) { mutableStateOf(false) }
 
     val isSaved = saved.any { it.videoId == videoId }
     val isSubscribed = channelId != null && subscriptions.any { it.channelId == channelId }
 
     LaunchedEffect(videoId) {
         stats = withContext(Dispatchers.IO) { VideoStatsClient.fetch(videoId) }
+    }
+    LaunchedEffect(videoId) {
+        upNext = withContext(Dispatchers.IO) {
+            runCatching { InnerTubeClient.browseMix(videoId) }.getOrDefault(emptyList())
+                .filter { it.videoId.isNotBlank() && it.videoId != videoId }
+                .distinctBy { it.videoId }
+                .take(15)
+        }
     }
     LaunchedEffect(videoId) {
         comments = withContext(Dispatchers.IO) { InnerTubeClient.comments(videoId) }
@@ -207,6 +223,111 @@ fun YouTubeVideoSheet(
                         Icon(Icons.Default.Share, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
                         Text("Compartir")
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = androidx.compose.material3.CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    ),
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = "Descripción",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = buildString {
+                                append(channel.ifBlank { "Canal de YouTube" })
+                                stats?.views?.let { append("\n${it.formatCount()} vistas") }
+                                if (!duration.isNullOrBlank()) append(" · $duration")
+                                append("\n\nVídeo de YouTube reproducido en VaultTube.")
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = if (descriptionExpanded) Int.MAX_VALUE else 3,
+                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                        androidx.compose.material3.TextButton(
+                            onClick = { descriptionExpanded = !descriptionExpanded },
+                        ) {
+                            Text(if (descriptionExpanded) "Mostrar menos" else "Mostrar más")
+                        }
+                    }
+                }
+            }
+
+            if (upNext.isNotEmpty()) {
+                item {
+                    HorizontalDivider()
+                    Text(
+                        "A continuación",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+                items(upNext, key = { it.videoId }) { item ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(120.dp)
+                                .height(68.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
+                        ) {
+                            coil.compose.AsyncImage(
+                                model = item.thumbnailUrl,
+                                contentDescription = item.title,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            item.duration?.let { d ->
+                                Text(
+                                    d,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = androidx.compose.ui.graphics.Color.White,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .background(
+                                            androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.7f),
+                                            androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
+                                        )
+                                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                                )
+                            }
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 10.dp),
+                        ) {
+                            Text(
+                                item.title,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (item.channel.isNotBlank()) {
+                                Text(
+                                    item.channel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                     }
                 }
             }
