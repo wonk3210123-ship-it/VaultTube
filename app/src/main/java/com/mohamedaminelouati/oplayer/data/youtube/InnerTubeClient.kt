@@ -57,6 +57,52 @@ sealed interface StreamResult {
 }
 
 /**
+ * Fallo de una petición a InnerTube, con la información necesaria para decidir
+ * si conviene reintentar. Antes todo acababa en un `IllegalStateException`
+ * "YouTube respondió 400" sin decir qué petición ni por qué.
+ */
+sealed class InnerTubeException(
+    message: String,
+    cause: Throwable? = null,
+) : Exception(message, cause) {
+
+    /** 400/404: la petición está mal formada para este endpoint. Reintentar no sirve. */
+    class InvalidRequest(
+        val code: Int,
+        val endpoint: String,
+        detail: String?,
+    ) : InnerTubeException(
+        buildString {
+            append("YouTube rechazó la petición ($code) en $endpoint")
+            if (!detail.isNullOrBlank()) append(": $detail")
+        },
+    )
+
+    /** 401/403/429: bloqueo temporal o límite. Tiene sentido reintentar con espera. */
+    class Retryable(
+        val code: Int,
+        val endpoint: String,
+    ) : InnerTubeException("YouTube no respondió bien ($code) en $endpoint. Reintentando…")
+
+    /** 5xx: fallo del servidor de YouTube. */
+    class ServerError(
+        val code: Int,
+        val endpoint: String,
+    ) : InnerTubeException("YouTube tuvo un fallo interno ($code). Reintenta en un momento.")
+
+    /** Sin red, DNS o timeout. */
+    class Network(cause: Throwable) : InnerTubeException(
+        "No hay conexión con YouTube. Comprueba tu red.",
+        cause,
+    )
+
+    /** 200 pero sin nada que mostrar: el feed llegó vacío. */
+    class EmptyFeed(val endpoint: String) : InnerTubeException(
+        "YouTube no devolvió contenido para $endpoint.",
+    )
+}
+
+/**
  * Cliente nativo de YouTube basado en el endpoint público de InnerTube.
  * No usa WebView: habla el mismo protocolo que la web de YouTube.
  */
@@ -68,6 +114,23 @@ object InnerTubeClient {
     private const val MUSIC_BROWSE_URL = "https://music.youtube.com/youtubei/v1/browse"
     private const val BROWSE_URL = "https://www.youtube.com/youtubei/v1/browse"
     private const val NEXT_URL = "https://www.youtube.com/youtubei/v1/next"
+
+    /**
+     * Filtro de búsqueda que devuelve solo Shorts. Verificado contra la API: con
+     * este `params` la respuesta trae `shortsLockupViewModel` y ningún
+     * `videoRenderer`. El antiguo `browseId=FEshorts` devuelve HTTP 400
+     * "Request contains an invalid argument" con WEB, MWEB, ANDROID e IOS.
+     */
+    private const val SHORTS_SEARCH_PARAMS = "EgIYAQ%3D%3D"
+
+    /** Semillas que rotan para que el feed de Shorts no se agote. */
+    private val SHORTS_SEEDS = listOf(
+        "shorts", "shorts graciosos", "shorts música", "shorts comida",
+        "shorts deportes", "shorts animales", "shorts viajes", "shorts humor",
+    )
+
+    private const val MAX_RETRIES = 2
+    private const val BACKOFF_MS = 400L
 
     private val jsonType = "application/json; charset=utf-8".toMediaType()
 
@@ -83,6 +146,11 @@ object InnerTubeClient {
 
     /** Búsqueda con paginación: devuelve la siguiente página y su token. */
     fun searchVideosPage(query: String?, continuation: String?): YouTubePage {
+        // Sin query y sin token no hay nada que pedir: YouTube devuelve 200 con
+        // cero resultados y el scroll infinito se quedaba en silencio.
+        if (continuation == null && query.isNullOrBlank()) {
+            throw InnerTubeException.EmptyFeed("search")
+        }
         val body = JsonObject().apply {
             add("context", webContext("WEB", "2.20241126.01.00"))
             if (continuation != null) addProperty("continuation", continuation) else addProperty("query", query.orEmpty())
@@ -195,19 +263,47 @@ object InnerTubeClient {
     }
 
     /**
-     * Feed de Shorts de YouTube. Se navega por `FEshorts` y se pagina con el
-     * token de continuación que devuelve el propio browse.
+     * Feed de Shorts. `FEshorts` está retirado (HTTP 400 en todos los clientes
+     * que probé), así que se usa la búsqueda con el filtro de Shorts y se pagina
+     * con su token. [seed] rota entre consultas para que el feed no se agote.
      */
-    fun browseShortsPage(continuation: String?): YouTubePage {
+    fun browseShortsPage(continuation: String?, seed: Int = 0): YouTubePage {
         val body = JsonObject().apply {
             add("context", webContext("WEB", "2.20241126.01.00"))
-            if (continuation != null) addProperty("continuation", continuation) else addProperty("browseId", "FEshorts")
+            if (continuation != null) {
+                addProperty("continuation", continuation)
+            } else {
+                addProperty("query", SHORTS_SEEDS[seed.mod(SHORTS_SEEDS.size)])
+                addProperty("params", SHORTS_SEARCH_PARAMS)
+            }
         }
-        val root = post("$BROWSE_URL?key=$API_KEY", body)
+        val root = post("$SEARCH_URL?key=$API_KEY", body, endpoint = "shorts")
         val items = LinkedHashMap<String, YouTubeItem>()
-        collectVideoRenderers(root, items, 0)
+        collectShortRenderers(root, items)
+        if (items.isEmpty()) collectVideoRenderers(root, items, 0)
         val shorts = items.values.filter { it.videoId.isNotBlank() }
+        if (shorts.isEmpty() && continuation == null) {
+            throw InnerTubeException.EmptyFeed("shorts")
+        }
         return YouTubePage(shorts, findContinuationToken(root))
+    }
+
+    /** Recorre el árbol buscando Shorts, vengan como lockup o como reel viejo. */
+    private fun collectShortRenderers(
+        element: JsonElement?,
+        out: MutableMap<String, YouTubeItem>,
+        depth: Int = 0,
+    ) {
+        if (element == null || depth > 16) return
+        when {
+            element.isJsonObject -> {
+                val obj = element.asJsonObject
+                obj.obj("shortsLockupViewModel")?.let { parseShortsLockup(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
+                obj.obj("reelItemRenderer")?.let { parseReelRenderer(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
+                obj.entrySet().forEach { (_, value) -> collectShortRenderers(value, out, depth + 1) }
+            }
+            element.isJsonArray -> element.asJsonArray.forEach { collectShortRenderers(it, out, depth + 1) }
+        }
     }
 
     /** Inicio de YouTube: tendencias, recomendados y Shorts en estantes. */
@@ -623,7 +719,12 @@ object InnerTubeClient {
 
     // ------------------------------- HTTP -----------------------------------
 
-    private fun post(url: String, body: JsonObject): JsonObject {
+    /**
+     * POST con reintento y diagnóstico por tipo de fallo. Solo reintenta lo que
+     * tiene sentido reintentar (429/5xx/red); un 400 no mejora por insistir, así
+     * que falla rápido y dice qué endpoint y qué detalle devolvió YouTube.
+     */
+    private fun post(url: String, body: JsonObject, endpoint: String = url.substringAfter("/v1/")): JsonObject {
         val request = Request.Builder()
             .url(url)
             .header("Content-Type", "application/json")
@@ -637,14 +738,46 @@ object InnerTubeClient {
             .post(body.toString().toRequestBody(jsonType))
             .build()
 
-        http.newCall(request).execute().use { response ->
-            val text = response.body?.string().orEmpty()
-            if (!response.isSuccessful) {
-                throw IllegalStateException("YouTube respondió ${response.code}")
+        var lastError: InnerTubeException? = null
+        for (attempt in 0..MAX_RETRIES) {
+            if (attempt > 0) {
+                // 400 ms, 1.2 s: suficiente para un rate limit momentáneo.
+                Thread.sleep(BACKOFF_MS * (1L shl (attempt - 1)))
             }
-            return JsonParser.parseString(text).asJsonObject
+            try {
+                http.newCall(request).execute().use { response ->
+                    val text = response.body?.string().orEmpty()
+                    if (response.isSuccessful) {
+                        return JsonParser.parseString(text).asJsonObject
+                    }
+                    lastError = classify(response.code, endpoint, text)
+                }
+            } catch (e: java.io.IOException) {
+                lastError = InnerTubeException.Network(e)
+            }
+            if (lastError !is InnerTubeException.Retryable &&
+                lastError !is InnerTubeException.ServerError &&
+                lastError !is InnerTubeException.Network
+            ) {
+                throw lastError ?: InnerTubeException.Network(IllegalStateException("sin respuesta"))
+            }
         }
+        throw lastError ?: InnerTubeException.Network(IllegalStateException("sin respuesta"))
     }
+
+    private fun classify(code: Int, endpoint: String, body: String): InnerTubeException = when (code) {
+        400, 404 -> InnerTubeException.InvalidRequest(code, endpoint, errorDetail(body))
+        401, 403, 429 -> InnerTubeException.Retryable(code, endpoint)
+        in 500..599 -> InnerTubeException.ServerError(code, endpoint)
+        else -> InnerTubeException.InvalidRequest(code, endpoint, errorDetail(body))
+    }
+
+    /** Saca el `error.message` del cuerpo de YouTube, que sí explica el fallo. */
+    private fun errorDetail(body: String): String? = runCatching {
+        JsonParser.parseString(body).asJsonObject
+            .getAsJsonObject("error")
+            ?.get("message")?.asString
+    }.getOrNull()
 
     private fun webContext(clientName: String, clientVersion: String): JsonObject =
         contextWithClient(

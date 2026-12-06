@@ -323,6 +323,10 @@ fun YouTubeScreen(
             state.shelves = emptyList()
         }
         scope.launch {
+            // Token y consulta del feed principal, para que el scroll infinito
+            // continue exactamente la lista que el usuario esta viendo.
+            var nextToken: String? = null
+            var feedQuery = "tendencias"
             try {
                 val result = withContext(Dispatchers.IO) {
                     if (musicMode) {
@@ -348,44 +352,59 @@ fun YouTubeScreen(
                                 .filter { it.items.isNotEmpty() }
                         }
                     } else {
+                        // `FEwhat_to_watch` responde 200 pero vacio para sesiones
+                        // sin cuenta (sin richItemRenderer ni token), asi que el
+                        // inicio se arma con busquedas reales paginables. El token
+                        // de la primera se guarda para el scroll infinito.
                         val feed = runCatching { InnerTubeClient.browseHome() }.getOrDefault(emptyList())
-                        if (feed.isNotEmpty()) {
-                            feed
-                        } else {
-                            val stats = dao.getPlayStatsSinceFlow(fromDay).first()
-                            val profile = com.mohamedaminelouati.oplayer.data.UserProfilePreferences.state.value
-                            val taste = com.mohamedaminelouati.oplayer.domain.taste.TasteEngine.profile(
-                                stats = stats,
-                                userProfile = profile,
-                            )
-                            val seed = taste.seeds.firstOrNull() ?: "música"
-                            val shelves = mutableListOf<YouTubeShelf>()
-                            val trending = runCatching { NewPipeResolver.trending() }.getOrDefault(emptyList())
-                                .ifEmpty { runCatching { InnerTubeClient.searchVideos("tendencias") }.getOrDefault(emptyList()) }
-                            if (trending.isNotEmpty()) shelves.add(YouTubeShelf("Tendencias", trending))
-                            val shorts = runCatching { InnerTubeClient.searchVideos("shorts") }.getOrDefault(emptyList())
-                            if (shorts.isNotEmpty()) {
-                                shelves.add(YouTubeShelf("Shorts", shorts.map { it.copy(isShort = true) }.take(12)))
-                            }
-                            val personal = runCatching { InnerTubeClient.searchVideos(seed) }.getOrDefault(emptyList())
-                            if (personal.isNotEmpty()) shelves.add(YouTubeShelf("Para ti", personal))
-                            profile.interests.take(2).forEach { interest ->
-                                val items = runCatching { InnerTubeClient.searchVideos(interest) }.getOrDefault(emptyList())
-                                if (items.isNotEmpty()) shelves.add(YouTubeShelf(interest, items))
-                            }
-                            if (shelves.isEmpty()) {
-                                val music = runCatching { InnerTubeClient.searchVideos("música") }.getOrDefault(emptyList())
-                                if (music.isNotEmpty()) shelves.add(YouTubeShelf("Música", music))
-                            }
-                            shelves
+                        val stats = dao.getPlayStatsSinceFlow(fromDay).first()
+                        val profile = com.mohamedaminelouati.oplayer.data.UserProfilePreferences.state.value
+                        val taste = com.mohamedaminelouati.oplayer.domain.taste.TasteEngine.profile(
+                            stats = stats,
+                            userProfile = profile,
+                        )
+                        val seed = taste.seeds.firstOrNull() ?: "tendencias"
+                        val shelves = mutableListOf<YouTubeShelf>()
+                        if (feed.isNotEmpty()) shelves.addAll(feed)
+
+                        // Primera pagina real: de aqui sale el token que alimenta
+                        // el scroll infinito y la parrilla principal.
+                        val first = runCatching {
+                            InnerTubeClient.searchVideosPage(seed, null)
+                        }.getOrNull()
+                        if (first != null && first.items.isNotEmpty()) {
+                            nextToken = first.continuation
+                            feedQuery = seed
+                            shelves.add(YouTubeShelf("Para ti", first.items))
                         }
+
+                        val trending = runCatching { NewPipeResolver.trending() }.getOrDefault(emptyList())
+                            .ifEmpty { runCatching { InnerTubeClient.searchVideos("tendencias") }.getOrDefault(emptyList()) }
+                        if (trending.isNotEmpty()) shelves.add(YouTubeShelf("Tendencias", trending))
+                        val shorts = runCatching { InnerTubeClient.searchVideos("shorts") }.getOrDefault(emptyList())
+                        if (shorts.isNotEmpty()) {
+                            shelves.add(YouTubeShelf("Shorts", shorts.map { it.copy(isShort = true) }.take(12)))
+                        }
+                        val personal = runCatching { InnerTubeClient.searchVideos(seed) }.getOrDefault(emptyList())
+                        if (personal.isNotEmpty() && first?.items.isNullOrEmpty()) {
+                            shelves.add(YouTubeShelf("Para ti", personal))
+                        }
+                        profile.interests.take(2).forEach { interest ->
+                            val items = runCatching { InnerTubeClient.searchVideos(interest) }.getOrDefault(emptyList())
+                            if (items.isNotEmpty()) shelves.add(YouTubeShelf(interest, items))
+                        }
+                        shelves.distinctBy { it.title + (it.items.firstOrNull()?.stableKey ?: "") }
+                            .filter { it.items.isNotEmpty() }
                     }
                 }
                 if (result.isNotEmpty()) {
                     state.shelves = result
                     state.homeLoaded = true
                     state.message = null
-                    state.homeContinuation = null
+                    // Se conserva el token: antes se ponia a null justo aqui y el
+                    // scroll infinito del inicio pedia paginas vacias.
+                    state.homeContinuation = nextToken
+                    homeQuery = feedQuery
                     cachePrefs.edit().putString(cacheKey, com.google.gson.Gson().toJson(result)).apply()
                 } else if (state.shelves.isEmpty()) {
                     state.message = "No se pudo cargar el inicio. Pulsa reintentar."
@@ -402,8 +421,14 @@ fun YouTubeScreen(
 
     var homePage by remember { mutableStateOf(0) }
 
+    /** Consulta que alimenta el feed principal; debe coincidir con su token. */
+    var homeQuery by remember { mutableStateOf("tendencias") }
+
+    /** Busca mas contenido para el inicio. Antes pedia query=null (0 resultados). */
     fun loadMoreHome() {
         if (state.isLoading || state.isLoadingMore) return
+        val token = state.homeContinuation
+        if (token == null) return
         state.isLoadingMore = true
         scope.launch {
             try {
@@ -419,11 +444,15 @@ fun YouTubeScreen(
                     }
                 } else {
                     val page = withContext(Dispatchers.IO) {
-                        InnerTubeClient.searchVideosPage(null, state.homeContinuation)
+                        InnerTubeClient.searchVideosPage(homeQuery, token)
                     }
                     state.homeContinuation = page.continuation
                     if (page.items.isNotEmpty()) {
-                        state.shelves = state.shelves + YouTubeShelf("Para ti", page.items)
+                        val known = state.shelves.flatMap { shelf -> shelf.items.map { it.stableKey } }.toSet()
+                        val fresh = page.items.filterNot { it.stableKey in known }
+                        if (fresh.isNotEmpty()) {
+                            state.shelves = state.shelves + YouTubeShelf("Para ti", fresh)
+                        }
                     }
                 }
                 homePage++
@@ -463,6 +492,8 @@ fun YouTubeScreen(
     }
 
     var loadingShorts by remember { mutableStateOf(false) }
+    /** Rota la semilla del feed de Shorts cuando el token se agota. */
+    var shortsSeed by remember { mutableStateOf(0) }
 
     fun loadMoreShorts(force: Boolean = false) {
         if (loadingShorts) return
@@ -472,7 +503,13 @@ fun YouTubeScreen(
         scope.launch {
             try {
                 val page = withContext(Dispatchers.IO) {
-                    InnerTubeClient.browseShortsPage(if (force) null else state.shortsContinuation)
+                    if (force) {
+                        // Reintento: siguiente semilla, para no repetir el feed agotado.
+                        shortsSeed += 1
+                        InnerTubeClient.browseShortsPage(null, shortsSeed)
+                    } else {
+                        InnerTubeClient.browseShortsPage(state.shortsContinuation, shortsSeed)
+                    }
                 }
                 val added = page.items
                     .filter { it.videoId.isNotBlank() }

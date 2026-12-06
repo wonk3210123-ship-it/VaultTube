@@ -11,16 +11,22 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 
 /**
- * Dispara [onLoadMore] una sola vez cada vez que el usuario llega al final de
- * la lista. A diferencia de un `LaunchedEffect(Unit)` dentro de un `item`, no
- * se recompone en bucle: solo reacciona cuando la condición pasa de falso a
- * verdadero.
+ * Precarga la siguiente página cuando el usuario ha recorrido el [triggerAt]
+ * por ciento de la lista, para que la transición sea invisible.
+ *
+ * Antes se disparaba al llegar al último elemento menos tres: con elementos
+ * altos eso solo ocurría al final y la lista se sentía cortada. El criterio
+ * ahora es la fracción recorrida, no el índice del último visible.
+ *
+ * Solo reacciona cuando la condición pasa de falso a verdadero, así que no se
+ * recompone en bucle. El llamador puede usar `isLoadingMore` en [enabled] para
+ * bloquear peticiones duplicadas.
  */
 @Composable
 fun InfiniteScrollEffect(
     listState: LazyListState,
     enabled: Boolean = true,
-    threshold: Int = 3,
+    triggerAt: Float = 0.75f,
     onLoadMore: () -> Unit,
 ) {
     val currentEnabled by rememberUpdatedState(enabled)
@@ -28,8 +34,9 @@ fun InfiniteScrollEffect(
     LaunchedEffect(listState) {
         snapshotFlow {
             val info = listState.layoutInfo
+            val total = info.totalItemsCount
             val last = info.visibleItemsInfo.lastOrNull()?.index ?: -1
-            info.totalItemsCount > 0 && last >= info.totalItemsCount - 1 - threshold
+            total > 0 && last >= 0 && (last + 1).toFloat() / total.toFloat() >= triggerAt
         }
             .distinctUntilChanged()
             .filter { it }
@@ -37,12 +44,12 @@ fun InfiniteScrollEffect(
     }
 }
 
-/** Variante para cuadrículas. */
+/** Variante para cuadrículas, con el mismo criterio de porcentaje. */
 @Composable
 fun InfiniteGridScrollEffect(
     gridState: LazyGridState,
     enabled: Boolean = true,
-    threshold: Int = 6,
+    triggerAt: Float = 0.75f,
     onLoadMore: () -> Unit,
 ) {
     val currentEnabled by rememberUpdatedState(enabled)
@@ -50,8 +57,9 @@ fun InfiniteGridScrollEffect(
     LaunchedEffect(gridState) {
         snapshotFlow {
             val info = gridState.layoutInfo
+            val total = info.totalItemsCount
             val last = info.visibleItemsInfo.lastOrNull()?.index ?: -1
-            info.totalItemsCount > 0 && last >= info.totalItemsCount - 1 - threshold
+            total > 0 && last >= 0 && (last + 1).toFloat() / total.toFloat() >= triggerAt
         }
             .distinctUntilChanged()
             .filter { it }
