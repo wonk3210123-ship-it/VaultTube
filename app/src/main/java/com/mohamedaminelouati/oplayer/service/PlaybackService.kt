@@ -129,6 +129,36 @@ class PlaybackService : MediaSessionService() {
             }
         }
 
+        // Fundido cruzado: Media3 no lo trae nativo, así que bajamos el volumen
+        // en el tramo final de cada pista y lo devolvemos al empezar la siguiente.
+        val crossfadeState = java.util.concurrent.atomic.AtomicLong(0L)
+        serviceScope.launch {
+            themePreferences.crossfadeSeconds.collect { seconds ->
+                crossfadeState.set(seconds.coerceIn(0, 12) * 1000L)
+            }
+        }
+        serviceScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(250)
+                val fade = crossfadeState.get()
+                if (fade <= 0L || !player.isPlaying) {
+                    if (player.volume != 1f) player.volume = 1f
+                    continue
+                }
+                val duration = player.duration
+                if (duration > fade) {
+                    val remaining = duration - player.currentPosition
+                    player.volume = when {
+                        remaining > fade -> 1f
+                        remaining <= 0L -> 1f
+                        else -> (remaining.toFloat() / fade).coerceIn(0f, 1f)
+                    }
+                } else {
+                    player.volume = 1f
+                }
+            }
+        }
+
         player.addAnalyticsListener(object : AnalyticsListener {
             override fun onAudioSessionIdChanged(eventTime: EventTime, audioSessionId: Int) {
                 super.onAudioSessionIdChanged(eventTime, audioSessionId)

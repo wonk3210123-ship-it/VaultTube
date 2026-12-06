@@ -40,7 +40,7 @@
 | ID | Mejora | Estado |
 |---|---|---|
 | VT-71 | Cola con arrastrar y menú "Reproducir a continuación" | Hecha (ya existía: DragHandle + onItemMove + SelectionFooterBar) |
-| VT-72 | Crossfade 0-12 s configurable | Nueva |
+| VT-72 | Crossfade 0-12 s configurable | Hecha (`VT-72`; fundido por volumen, Media3 no tiene crossfade nativo) |
 | VT-73 | Velocidad y tono separados | Nueva |
 | VT-74 | Bookmarks con nombre por pista | Nueva |
 | VT-75 | Bucle A-B desde el menú de tres puntos | Nueva |

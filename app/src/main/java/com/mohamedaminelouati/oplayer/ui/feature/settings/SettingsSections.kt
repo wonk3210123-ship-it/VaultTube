@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import com.mohamedaminelouati.oplayer.data.AppIconStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohamedaminelouati.oplayer.R
@@ -1315,6 +1316,10 @@ fun SettingsPlaybackSection(themeViewModel: ThemeViewModel, videoViewModel: Vide
 
             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
+            CrossfadeSetting()
+
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+
             ListItem(
                 headlineContent = { Text(stringResource(R.string.setting_keep_screen_on_when_paused), fontWeight = FontWeight.Medium) },
                 supportingContent = { Text(stringResource(R.string.setting_keep_screen_on_when_paused_sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
@@ -1861,6 +1866,38 @@ fun SettingsAppIconSection(themeViewModel: ThemeViewModel) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.app_icon_save))
             }
+        }
+    }
+}
+
+@Composable
+private fun CrossfadeSetting() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { com.mohamedaminelouati.oplayer.data.ThemePreferences(context) }
+    val scope = rememberCoroutineScope()
+    val current by prefs.crossfadeSeconds.collectAsStateWithLifecycle(initialValue = 0)
+    ListItem(
+        headlineContent = { Text("Fundido entre canciones", fontWeight = FontWeight.Medium) },
+        supportingContent = {
+            Text(
+                if (current == 0) "Desactivado" else "Baja el volumen los últimos ${current} s",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        leadingContent = { SettingIcon(Icons.Default.Timer) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
+    Row(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        listOf(0, 3, 6, 9, 12).forEach { seconds ->
+            androidx.compose.material3.FilterChip(
+                selected = current == seconds,
+                onClick = { scope.launch { prefs.saveCrossfadeSeconds(seconds) } },
+                label = { Text(if (seconds == 0) "Off" else "${seconds}s") },
+            )
         }
     }
 }

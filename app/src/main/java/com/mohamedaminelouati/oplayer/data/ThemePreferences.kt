@@ -47,6 +47,7 @@ class ThemePreferences(private val context: Context) {
     private val SHOW_HISTORY_DATE_KEY = booleanPreferencesKey("show_history_date")
     private val SEEK_BAR_STYLE_KEY = stringPreferencesKey("seek_bar_style")
     private val HAPTICS_KEY = booleanPreferencesKey("haptics_enabled")
+    private val CROSSFADE_KEY = intPreferencesKey("crossfade_seconds")
     private val SPEED_SCOPE_KEY = stringPreferencesKey("speed_scope")
     private val GLOBAL_SPEED_KEY = floatPreferencesKey("global_playback_speed")
     private val HISTORY_SPEED_KEY = floatPreferencesKey("history_playback_speed")
@@ -229,6 +230,16 @@ class ThemePreferences(private val context: Context) {
 
     val hapticsEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[HAPTICS_KEY] ?: true
+    }
+
+    val crossfadeSeconds: Flow<Int> = context.dataStore.data.map { preferences ->
+        preferences[CROSSFADE_KEY] ?: 0
+    }
+
+    suspend fun saveCrossfadeSeconds(seconds: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[CROSSFADE_KEY] = seconds.coerceIn(0, 12)
+        }
     }
 
     suspend fun saveHapticsEnabled(enabled: Boolean) {
