@@ -58,6 +58,9 @@ class PlaybackConnection @Inject constructor(
     private val _repeatMode = MutableStateFlow(PlayerRepeatMode.OFF)
     val repeatMode = _repeatMode.asStateFlow()
 
+    private val _shuffleEnabled = MutableStateFlow(false)
+    val shuffleEnabled = _shuffleEnabled.asStateFlow()
+
     private val _livePlaybackProgress = MutableStateFlow<Map<String, Float>>(emptyMap())
     val livePlaybackProgress = _livePlaybackProgress.asStateFlow()
 
@@ -262,6 +265,11 @@ class PlaybackConnection @Inject constructor(
             PlayerRepeatMode.THREE -> controller.repeatMode = Player.REPEAT_MODE_ONE
             PlayerRepeatMode.ALL -> controller.repeatMode = Player.REPEAT_MODE_ALL
         }
+    }
+
+    fun setShuffleEnabled(enabled: Boolean) {
+        _shuffleEnabled.value = enabled
+        _mediaController.value?.shuffleModeEnabled = enabled
     }
 
     fun cycleRepeatMode() {

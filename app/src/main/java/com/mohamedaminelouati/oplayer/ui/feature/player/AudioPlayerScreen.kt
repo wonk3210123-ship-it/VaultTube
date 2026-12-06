@@ -24,6 +24,7 @@ import com.mohamedaminelouati.oplayer.util.MediaUtils
 import com.mohamedaminelouati.oplayer.util.findActivity
 import com.mohamedaminelouati.oplayer.viewmodel.AudioViewModel
 import com.mohamedaminelouati.oplayer.media.PlaybackSource
+import com.mohamedaminelouati.oplayer.media.PlayerRepeatMode
 import java.io.File
 import com.mohamedaminelouati.oplayer.ui.common.SystemVolumeSyncEffect
 import com.mohamedaminelouati.oplayer.ui.common.applySystemMusicVolume
@@ -789,10 +790,29 @@ fun AudioPlayerScreen(
                         controller?.play()
                     }
                 },
-                onCycleRepeatClick = { viewModel.cycleRepeatMode() },
-                onToggleShuffleClick = {
-                    isShuffle = !isShuffle
-                    controller?.shuffleModeEnabled = isShuffle
+                onCyclePlaybackMode = {
+                    when (PlaybackMode.of(isShuffle, repeatMode).next()) {
+                        PlaybackMode.SHUFFLE -> {
+                            isShuffle = true
+                            controller?.shuffleModeEnabled = true
+                            viewModel.setRepeatMode(PlayerRepeatMode.OFF)
+                        }
+                        PlaybackMode.REPEAT_ALL -> {
+                            isShuffle = false
+                            controller?.shuffleModeEnabled = false
+                            viewModel.setRepeatMode(PlayerRepeatMode.ALL)
+                        }
+                        PlaybackMode.REPEAT_ONE -> {
+                            isShuffle = false
+                            controller?.shuffleModeEnabled = false
+                            viewModel.setRepeatMode(PlayerRepeatMode.ONE)
+                        }
+                        PlaybackMode.OFF -> {
+                            isShuffle = false
+                            controller?.shuffleModeEnabled = false
+                            viewModel.setRepeatMode(PlayerRepeatMode.OFF)
+                        }
+                    }
                 },
                 activeCenterAction = activeCenterAction,
                 playPausePulse = playPausePulse,

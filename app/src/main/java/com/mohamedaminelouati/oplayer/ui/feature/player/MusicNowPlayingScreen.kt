@@ -211,6 +211,10 @@ fun MusicNowPlayingScreen(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                PlaybackModeButton(
+                    mode = controller.currentPlaybackMode(),
+                    onClick = controller?.let { it.cyclePlaybackMode() },
+                )
                 IconButton(onClick = { controller?.seekToPreviousMediaItem() }) {
                     Icon(Icons.Default.SkipPrevious, contentDescription = "Anterior")
                 }
@@ -228,6 +232,37 @@ fun MusicNowPlayingScreen(
                     Icon(Icons.Default.SkipNext, contentDescription = "Siguiente")
                 }
             }
+        }
+    }
+}
+
+private fun androidx.media3.common.Player?.currentPlaybackMode(): PlaybackMode {
+    val shuffle = this?.shuffleModeEnabled == true
+    val repeat = when (this?.repeatMode) {
+        androidx.media3.common.Player.REPEAT_MODE_ONE -> com.mohamedaminelouati.oplayer.media.PlayerRepeatMode.ONE
+        androidx.media3.common.Player.REPEAT_MODE_ALL -> com.mohamedaminelouati.oplayer.media.PlayerRepeatMode.ALL
+        else -> com.mohamedaminelouati.oplayer.media.PlayerRepeatMode.OFF
+    }
+    return PlaybackMode.of(shuffle = shuffle, repeatMode = repeat)
+}
+
+private fun androidx.media3.common.Player.cyclePlaybackMode() {
+    when (currentPlaybackMode().next()) {
+        PlaybackMode.SHUFFLE -> {
+            shuffleModeEnabled = true
+            repeatMode = androidx.media3.common.Player.REPEAT_MODE_OFF
+        }
+        PlaybackMode.REPEAT_ALL -> {
+            shuffleModeEnabled = false
+            repeatMode = androidx.media3.common.Player.REPEAT_MODE_ALL
+        }
+        PlaybackMode.REPEAT_ONE -> {
+            shuffleModeEnabled = false
+            repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
+        }
+        PlaybackMode.OFF -> {
+            shuffleModeEnabled = false
+            repeatMode = androidx.media3.common.Player.REPEAT_MODE_OFF
         }
     }
 }

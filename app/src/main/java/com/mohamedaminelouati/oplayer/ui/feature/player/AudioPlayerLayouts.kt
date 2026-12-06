@@ -157,8 +157,7 @@ fun AudioPlayerContent(
     onSeekPreview: (Float) -> Unit,
     onSeekFinished: () -> Unit,
     onPlayPauseClick: () -> Unit,
-    onCycleRepeatClick: () -> Unit,
-    onToggleShuffleClick: () -> Unit,
+    onCyclePlaybackMode: () -> Unit,
     activeCenterAction: CenterActionType = CenterActionType.NONE,
     playPausePulse: Int = 0,
     seekBackwardPulse: Int = 0,
@@ -346,9 +345,9 @@ fun AudioPlayerContent(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RepeatControlButton(
-                    repeatMode = repeatMode,
-                    onClick = onCycleRepeatClick
+                PlaybackModeButton(
+                    mode = PlaybackMode.of(isShuffle, repeatMode),
+                    onClick = onCyclePlaybackMode,
                 )
 
                 IconButton(onClick = { player.seekToPrevious() }, enabled = hasPrevious) {
@@ -382,14 +381,6 @@ fun AudioPlayerContent(
                         contentDescription = stringResource(R.string.action_next),
                         modifier = Modifier.size(36.dp),
                         tint = if (hasNext) Color.White else Color.White.copy(alpha = 0.3f)
-                    )
-                }
-
-                IconButton(onClick = onToggleShuffleClick) {
-                    Icon(
-                        Icons.Default.Shuffle,
-                        contentDescription = stringResource(R.string.action_shuffle),
-                        tint = if (isShuffle) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.5f)
                     )
                 }
             }

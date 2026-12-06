@@ -22,6 +22,7 @@ import java.util.Date
 import com.mohamedaminelouati.oplayer.data.PlaybackSpeedScope
 import com.mohamedaminelouati.oplayer.data.BrightnessScope
 import com.mohamedaminelouati.oplayer.media.PlaybackSource
+import com.mohamedaminelouati.oplayer.media.PlayerRepeatMode
 import kotlinx.coroutines.flow.flowOf
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -1471,25 +1472,34 @@ fun VideoPlayerScreen(
                                 modifier = Modifier.align(Alignment.CenterStart),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                RepeatControlButton(
-                                    repeatMode = repeatMode,
+                                PlaybackModeButton(
+                                    mode = PlaybackMode.of(isShuffle, repeatMode),
                                     onClick = {
-                                        viewModel.cycleRepeatMode()
+                                        when (PlaybackMode.of(isShuffle, repeatMode).next()) {
+                                            PlaybackMode.SHUFFLE -> {
+                                                isShuffle = true
+                                                mediaController?.shuffleModeEnabled = true
+                                                viewModel.setRepeatMode(PlayerRepeatMode.OFF)
+                                            }
+                                            PlaybackMode.REPEAT_ALL -> {
+                                                isShuffle = false
+                                                mediaController?.shuffleModeEnabled = false
+                                                viewModel.setRepeatMode(PlayerRepeatMode.ALL)
+                                            }
+                                            PlaybackMode.REPEAT_ONE -> {
+                                                isShuffle = false
+                                                mediaController?.shuffleModeEnabled = false
+                                                viewModel.setRepeatMode(PlayerRepeatMode.ONE)
+                                            }
+                                            PlaybackMode.OFF -> {
+                                                isShuffle = false
+                                                mediaController?.shuffleModeEnabled = false
+                                                viewModel.setRepeatMode(PlayerRepeatMode.OFF)
+                                            }
+                                        }
                                         controlsLastInteraction = System.currentTimeMillis()
                                     }
                                 )
-                                IconButton(onClick = {
-                                    val nextShuffle = !(mediaController?.shuffleModeEnabled ?: false)
-                                    mediaController?.shuffleModeEnabled = nextShuffle
-                                    isShuffle = nextShuffle
-                                    controlsLastInteraction = System.currentTimeMillis()
-                                }) {
-                                    Icon(
-                                        Icons.Default.Shuffle,
-                                        contentDescription = stringResource(R.string.action_shuffle),
-                                        tint = if (isShuffle) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.5f)
-                                    )
-                                }
                             }
 
                             Row(
@@ -1574,10 +1584,31 @@ fun VideoPlayerScreen(
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RepeatControlButton(
-                                repeatMode = repeatMode,
+                            PlaybackModeButton(
+                                mode = PlaybackMode.of(isShuffle, repeatMode),
                                 onClick = {
-                                    viewModel.cycleRepeatMode()
+                                    when (PlaybackMode.of(isShuffle, repeatMode).next()) {
+                                        PlaybackMode.SHUFFLE -> {
+                                            isShuffle = true
+                                            mediaController?.shuffleModeEnabled = true
+                                            viewModel.setRepeatMode(PlayerRepeatMode.OFF)
+                                        }
+                                        PlaybackMode.REPEAT_ALL -> {
+                                            isShuffle = false
+                                            mediaController?.shuffleModeEnabled = false
+                                            viewModel.setRepeatMode(PlayerRepeatMode.ALL)
+                                        }
+                                        PlaybackMode.REPEAT_ONE -> {
+                                            isShuffle = false
+                                            mediaController?.shuffleModeEnabled = false
+                                            viewModel.setRepeatMode(PlayerRepeatMode.ONE)
+                                        }
+                                        PlaybackMode.OFF -> {
+                                            isShuffle = false
+                                            mediaController?.shuffleModeEnabled = false
+                                            viewModel.setRepeatMode(PlayerRepeatMode.OFF)
+                                        }
+                                    }
                                     controlsLastInteraction = System.currentTimeMillis()
                                 }
                             )
@@ -1620,19 +1651,6 @@ fun VideoPlayerScreen(
                                 controlsLastInteraction = System.currentTimeMillis()
                             }, enabled = hasNext) {
                                 Icon(Icons.Default.SkipNext, contentDescription = stringResource(R.string.action_next), modifier = Modifier.size(36.dp), tint = if (hasNext) Color.White else Color.White.copy(alpha = 0.3f))
-                            }
-
-                            IconButton(onClick = {
-                                val nextShuffle = !(mediaController?.shuffleModeEnabled ?: false)
-                                mediaController?.shuffleModeEnabled = nextShuffle
-                                isShuffle = nextShuffle
-                                controlsLastInteraction = System.currentTimeMillis()
-                            }) {
-                                Icon(
-                                    Icons.Default.Shuffle,
-                                    contentDescription = stringResource(R.string.action_shuffle),
-                                    tint = if (isShuffle) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.5f)
-                                )
                             }
                         }
 

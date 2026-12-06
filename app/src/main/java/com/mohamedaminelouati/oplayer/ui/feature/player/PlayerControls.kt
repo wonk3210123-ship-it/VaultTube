@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -30,6 +33,62 @@ enum class CenterActionType {
     REWIND,
     PLAY_PAUSE,
     FORWARD
+}
+
+/**
+ * Un solo boton que recorre aleatorio, repetir todo, repetir una y apagado.
+ * Reemplaza los dos botones sueltos de aleatorio y repetir.
+ */
+enum class PlaybackMode {
+    SHUFFLE,
+    REPEAT_ALL,
+    REPEAT_ONE,
+    OFF;
+
+    fun next(): PlaybackMode = when (this) {
+        SHUFFLE -> REPEAT_ALL
+        REPEAT_ALL -> REPEAT_ONE
+        REPEAT_ONE -> OFF
+        OFF -> SHUFFLE
+    }
+
+    companion object {
+        fun of(shuffle: Boolean, repeatMode: PlayerRepeatMode): PlaybackMode = when {
+            shuffle -> SHUFFLE
+            repeatMode == PlayerRepeatMode.ALL -> REPEAT_ALL
+            repeatMode.isActive -> REPEAT_ONE
+            else -> OFF
+        }
+    }
+}
+
+@Composable
+fun PlaybackModeButton(
+    mode: PlaybackMode,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val icon = when (mode) {
+        PlaybackMode.SHUFFLE -> Icons.Default.Shuffle
+        PlaybackMode.REPEAT_ALL -> Icons.Default.Repeat
+        PlaybackMode.REPEAT_ONE -> Icons.Default.RepeatOne
+        PlaybackMode.OFF -> Icons.Default.Repeat
+    }
+    val label = when (mode) {
+        PlaybackMode.SHUFFLE -> stringResource(R.string.action_shuffle)
+        PlaybackMode.REPEAT_ALL -> stringResource(R.string.action_repeat)
+        PlaybackMode.REPEAT_ONE -> stringResource(R.string.action_repeat)
+        PlaybackMode.OFF -> stringResource(R.string.action_repeat)
+    }
+    val active = mode != PlaybackMode.OFF
+    IconButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (active) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.5f),
+            modifier = Modifier.size(26.dp),
+        )
+    }
 }
 
 @Composable

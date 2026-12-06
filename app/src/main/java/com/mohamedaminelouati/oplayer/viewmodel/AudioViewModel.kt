@@ -76,6 +76,7 @@ class AudioViewModel @Inject constructor(
     val playbackSource: StateFlow<PlaybackSource> = playbackConnection.playbackSource
 
     fun cycleRepeatMode() = playbackConnection.cycleRepeatMode()
+    fun setRepeatMode(mode: PlayerRepeatMode) = playbackConnection.setRepeatMode(mode)
 
     private val _audioError = MutableStateFlow<String?>(null)
     val audioError: StateFlow<String?> = _audioError.asStateFlow()

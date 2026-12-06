@@ -13,7 +13,7 @@
 | VT-52 | Scroll infinito sin token real y con bucle del `LaunchedEffect` | Hecha (`75b6a74`) |
 | VT-53 | Selector de calidad inusable (AlertDialog no desplazable) | Hecha (`96c2fcb`) |
 | VT-54 | Descarga sin cola ni progreso real; falta pantalla con pestañas Música/Vídeos | Hecha (`1fc5362`) |
-| VT-55 | Animación de envío a descargas y chip de progreso | Hecha (`VT-55`) |
+| VT-55 | Animación de envío a descargas y chip de progreso | Hecha (`41b78f1`) |
 
 ## Bloque A — Diseño (mejoras 1-15)
 
@@ -96,7 +96,7 @@
 
 | ID | Mejora | Estado |
 |---|---|---|
-| VT-108 | Botón cíclico único: aleatorio → repetir todo → repetir una → off, en todos los reproductores | Nueva |
+| VT-108 | Botón cíclico único: aleatorio → repetir todo → repetir una → off, en todos los reproductores | Hecha (`VT-108`) |
 | VT-109 | Inicio del Reproductor: música primero y carril de vídeos arriba | Nueva |
 | VT-110 | Pantalla de vídeo tipo YouTube (watch page) para YouTube y YouTube Music | Nueva |
 | VT-111 | Motor de gustos (`TasteEngine`): artistas, géneros y mezclas según lo escuchado | Nueva |
