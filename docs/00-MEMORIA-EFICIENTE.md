@@ -14,8 +14,8 @@
 | Build local | `C:\vt` (ruta corta obligatoria en Windows) |
 | Firma | Keystore en `~/.vaulttube/vaulttube-release.jks` vía `~/.gradle/gradle.properties` (`VAULT_*`) |
 | Teléfono | Xiaomi 12 (`cupid`, Android 13, 1080x2400) por depuración inalámbrica |
-| Estado | **1.4.0 preparada y sin compilar**: la ronda de las 52 mejoras (`VT-50…VT-82`, `VT-108…VT-113`) está commiteada y documentada; falta compilar el APK y publicar el release. La cola remota (VT-113) quedó conectada de punta a punta |
-| Calidad | Último verde conocido: `6d8c0e5` con 71 tests. Desde entonces solo `74471d1` (cola remota) y el arreglo del respaldo de solo audio, **ninguno compilado todavía** |
+| Estado | **1.4.0 compilada**: la ronda de las 52 mejoras (`VT-50…VT-82`, `VT-108…VT-113`) con la cola remota de punta a punta. APK release firmado |
+| Calidad | `:app:compileFastDebugKotlin`, `:app:test` (71 tests, 0 fallos) y `:app:assembleRelease` en verde. **Falta validar en teléfono** |
 
 ## 2. Decisiones vigentes
 

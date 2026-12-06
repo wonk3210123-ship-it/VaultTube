@@ -21,10 +21,18 @@ Bitácora de sesiones. La ficha compacta es `docs/00-MEMORIA-EFICIENTE.md`.
   `v1.3.0` y por el APK debug de 52mejoras.
 - **Documentado:** `CHANGELOG.md` con la entrada 1.4.0 (antes la ronda no estaba
   listada), ficha compacta y esta bitácora.
-- **Verificación:** **pendiente**, por indicación expresa de Hernán de no compilar en
-  esta sesión. Riesgos a mirar primero al compilar: la resolución de 12 streams antes
-  de navegar (arranque perceptiblemente más lento) y las migraciones Room 14→16.
-- **Pendiente:** compilar, probar en el teléfono y publicar el release `v1.4.0`.
+- **Verificación:** `:app:compileFastDebugKotlin` en verde; `:app:test` con **71
+  tests, 0 fallos**; `:app:assembleRelease` en verde. APK release de 6 112 749 B,
+  sha256 `FDBDC3C7…89329F`, firmado con la release key (`CN=VaultTube`),
+  `versionCode 6` / `versionName 1.4.0` verificado con `aapt2` y `apksigner`.
+- **Tropiezo de herramienta:** el primer intento con `--no-daemon` y salida
+  canalizada quedó bloqueado 20 min en un deadlock del renderizador de consola de
+  Gradle (`ThrottlingOutputEventListener`). Se resolvió redirigiendo a un archivo
+  con un `.cmd` propio y `JAVA_HOME` al JDK 21 (el 25 de `JAVA_HOME` no sirve).
+- **No probado en teléfono:** `adb devices` salió vacío al compilar, así que la
+  validación en dispositivo queda pendiente.
+- **Pendiente:** instalar en el teléfono y validar YouTube, YouTube Music, la cola
+  remota y el respaldo de solo audio.
 
 ## 2026-12-05 — 1.3.0: vídeo con audio, Shorts, YT Music, perfil y ADN musical
 
