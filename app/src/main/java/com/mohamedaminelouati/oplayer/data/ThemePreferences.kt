@@ -46,6 +46,7 @@ class ThemePreferences(private val context: Context) {
     private val SHOW_HISTORY_TAB_KEY = booleanPreferencesKey("show_history_tab")
     private val SHOW_HISTORY_DATE_KEY = booleanPreferencesKey("show_history_date")
     private val SEEK_BAR_STYLE_KEY = stringPreferencesKey("seek_bar_style")
+    private val HAPTICS_KEY = booleanPreferencesKey("haptics_enabled")
     private val SPEED_SCOPE_KEY = stringPreferencesKey("speed_scope")
     private val GLOBAL_SPEED_KEY = floatPreferencesKey("global_playback_speed")
     private val HISTORY_SPEED_KEY = floatPreferencesKey("history_playback_speed")
@@ -224,6 +225,16 @@ class ThemePreferences(private val context: Context) {
 
     val seekBarStyle: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[SEEK_BAR_STYLE_KEY] ?: "line"
+    }
+
+    val hapticsEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[HAPTICS_KEY] ?: true
+    }
+
+    suspend fun saveHapticsEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[HAPTICS_KEY] = enabled
+        }
     }
 
     suspend fun saveSeekBarStyle(style: String) {

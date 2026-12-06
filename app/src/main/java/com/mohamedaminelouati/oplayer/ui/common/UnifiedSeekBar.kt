@@ -25,8 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -50,7 +48,7 @@ fun UnifiedSeekBar(
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableStateOf(0f) }
-    val haptics = LocalHapticFeedback.current
+    val hapticGate = rememberHaptics()
     val currentOnSeek by rememberUpdatedState(onSeek)
 
     val fraction = when {
@@ -71,7 +69,7 @@ fun UnifiedSeekBar(
                     dragFraction = value
                     onSeeking(true)
                     val target = (value * durationMs).toLong()
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    hapticGate.tap()
                     currentOnSeek(target)
                     dragging = false
                     onSeeking(false)
@@ -84,7 +82,7 @@ fun UnifiedSeekBar(
                 inactiveColor = inactiveColor,
                 onSeekFraction = { value ->
                     val target = (value * durationMs).toLong()
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    hapticGate.tap()
                     currentOnSeek(target)
                 },
             )
@@ -98,7 +96,7 @@ fun UnifiedSeekBar(
             },
             onValueChangeFinished = {
                 val target = (dragFraction * durationMs).toLong()
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                hapticGate.tap()
                 currentOnSeek(target)
                 dragging = false
                 onSeeking(false)
