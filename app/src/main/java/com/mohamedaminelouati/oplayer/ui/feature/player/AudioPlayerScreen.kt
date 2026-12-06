@@ -82,6 +82,9 @@ fun AudioPlayerScreen(
     var showEqualizerDialog by remember { mutableStateOf(false) }
     var showBookmarksDialog by remember { mutableStateOf(false) }
     var showAbLoopDialog by remember { mutableStateOf(false) }
+    var showLyricsDialog by remember { mutableStateOf(false) }
+    var lyrics by remember { mutableStateOf<com.mohamedaminelouati.oplayer.data.lyrics.Lyrics?>(null) }
+    var lyricsLoading by remember { mutableStateOf(false) }
     var abLoopStart by remember { mutableStateOf<Long?>(null) }
     var abLoopEnd by remember { mutableStateOf<Long?>(null) }
     val bookmarkDao = remember { com.mohamedaminelouati.oplayer.data.AppDatabase.getDatabase(context).appDao() }
@@ -597,6 +600,26 @@ fun AudioPlayerScreen(
         )
     }
 
+    if (showLyricsDialog) {
+        androidx.compose.runtime.LaunchedEffect(currentAudio?.name, currentAudio?.artist) {
+            val audio = currentAudio ?: return@LaunchedEffect
+            lyricsLoading = true
+            lyrics = com.mohamedaminelouati.oplayer.data.lyrics.LyricsClient.fetch(
+                context = context,
+                title = com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(audio.name, ""),
+                artist = audio.artist,
+                durationSeconds = (duration / 1000L).toInt(),
+            )
+            lyricsLoading = false
+        }
+        LyricsDialog(
+            lyrics = lyrics,
+            currentPositionMs = currentPosition,
+            loading = lyricsLoading,
+            onDismiss = { showLyricsDialog = false },
+        )
+    }
+
     if (showAbLoopDialog) {
         AbLoopDialog(
             loopStartMs = abLoopStart,
@@ -762,6 +785,7 @@ fun AudioPlayerScreen(
                         onEqualizer = { showEqualizerDialog = true },
                         onBookmarks = { showBookmarksDialog = true },
                         onAbLoop = { showAbLoopDialog = true },
+                        onLyrics = { showLyricsDialog = true },
                         onInfo = { showInfoDialog = true },
                         onDeleteRequested = {
                             if (currentAudio != null) {

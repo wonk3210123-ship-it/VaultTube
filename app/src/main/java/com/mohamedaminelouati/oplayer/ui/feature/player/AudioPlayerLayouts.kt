@@ -59,6 +59,7 @@ fun AudioPlayerTopBar(
     onEqualizer: () -> Unit,
     onBookmarks: () -> Unit = {},
     onAbLoop: () -> Unit = {},
+    onLyrics: () -> Unit = {},
     onInfo: () -> Unit,
     onDeleteRequested: () -> Unit
 ) {
@@ -132,6 +133,14 @@ fun AudioPlayerTopBar(
                         onAbLoop()
                     },
                     leadingIcon = { Icon(Icons.Default.RepeatOne, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                )
+                DropdownMenuItem(
+                    text = { Text("Letras") },
+                    onClick = {
+                        onMoreOptionsChange(false)
+                        onLyrics()
+                    },
+                    leadingIcon = { Icon(Icons.Default.Lyrics, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.menu_information)) },
