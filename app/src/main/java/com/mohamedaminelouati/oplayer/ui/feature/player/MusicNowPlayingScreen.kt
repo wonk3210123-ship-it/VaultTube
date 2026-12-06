@@ -72,6 +72,15 @@ fun MusicNowPlayingScreen(
     }
 
     val artwork = currentItem?.mediaMetadata?.artworkUri
+    val artworkColors = com.mohamedaminelouati.oplayer.ui.theme.ArtworkColors
+        .rememberArtworkColors(artwork?.toString())
+    val tintPrimary = artworkColors?.first ?: MaterialTheme.colorScheme.primary
+    val tintSecondary = artworkColors?.second ?: MaterialTheme.colorScheme.secondary
+    val animatedTint by androidx.compose.animation.animateColorAsState(
+        targetValue = tintPrimary,
+        animationSpec = androidx.compose.animation.core.tween(700),
+        label = "artTint",
+    )
     val title = com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(
         currentItem?.mediaMetadata?.title?.toString(),
         "Reproduciendo",
@@ -96,8 +105,9 @@ fun MusicNowPlayingScreen(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color.Black.copy(alpha = 0.35f),
-                            MaterialTheme.colorScheme.background.copy(alpha = 0.94f),
+                            animatedTint.copy(alpha = 0.55f),
+                            tintSecondary.copy(alpha = 0.35f),
+                            MaterialTheme.colorScheme.background.copy(alpha = 0.96f),
                             MaterialTheme.colorScheme.background,
                         ),
                     ),
@@ -190,6 +200,7 @@ fun MusicNowPlayingScreen(
                     controller?.seekTo(target)
                     position = target.toFloat()
                 },
+                activeColor = animatedTint,
             )
 
             Spacer(Modifier.height(12.dp))

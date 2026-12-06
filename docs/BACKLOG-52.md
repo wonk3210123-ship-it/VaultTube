@@ -19,7 +19,7 @@
 
 | ID | Mejora | Estado |
 |---|---|---|
-| VT-56 | Color dinámico por carátula en reproductor y mini-player | Nueva |
+| VT-56 | Color dinámico por carátula en reproductor y mini-player | Hecha (`VT-56`) |
 | VT-57 | Fondo mesh gradient animado y reactivo al ritmo | Nueva |
 | VT-58 | Modo OLED automático en pantallas AMOLED | Nueva |
 | VT-59 | Liquid Glass con haze en mini-player y barra inferior | Nueva |
@@ -99,7 +99,7 @@
 | VT-108 | Botón cíclico único: aleatorio → repetir todo → repetir una → off, en todos los reproductores | Hecha (`af94f9b`) |
 | VT-109 | Inicio del Reproductor: música primero y carril de vídeos arriba | Hecha (`61efc5c`) |
 | VT-110 | Pantalla de vídeo tipo YouTube (watch page) para YouTube y YouTube Music | Hecha (`24d8317`) |
-| VT-111 | Motor de gustos (`TasteEngine`): artistas, géneros y mezclas según lo escuchado | Hecha (`VT-111`) |
+| VT-111 | Motor de gustos (`TasteEngine`): artistas, géneros y mezclas según lo escuchado | Hecha (`6127de5`) |
 | VT-112 | Barra de progreso unificada en audio, YT Music y vídeo | Hecha (`021ab2d`) |
 
 ## Orden de ejecución acordado
