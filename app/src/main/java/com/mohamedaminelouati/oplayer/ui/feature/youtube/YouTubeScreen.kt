@@ -313,6 +313,9 @@ fun YouTubeScreen(
         }
     }
 
+    /** Consulta que alimenta el feed principal; debe coincidir con su token. */
+    var homeQuery by remember { mutableStateOf("tendencias") }
+
     fun loadHome(force: Boolean = false) {
         if (state.isLoading) return
         if (!force && state.homeLoaded && state.shelves.isNotEmpty()) return
@@ -420,9 +423,6 @@ fun YouTubeScreen(
     }
 
     var homePage by remember { mutableStateOf(0) }
-
-    /** Consulta que alimenta el feed principal; debe coincidir con su token. */
-    var homeQuery by remember { mutableStateOf("tendencias") }
 
     /** Busca mas contenido para el inicio. Antes pedia query=null (0 resultados). */
     fun loadMoreHome() {
