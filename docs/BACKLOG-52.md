@@ -32,8 +32,8 @@
 | VT-66 | Bento Grid en Mi música | Hecha (`e0aae9e`) |
 | VT-67 | Ilustraciones propias de estados vacíos | Hecha (`b6797ca`) |
 | VT-68 | Háptica calibrada con ajuste | Hecha (`02d5854`) |
-| VT-69 | 5 paletas curadas añadidas a los 45 temas | Hecha (`VT-69`) |
-| VT-70 | Modo Focus/Zen | Nueva |
+| VT-69 | 5 paletas curadas añadidas a los 45 temas | Hecha (`53e8bb8`) |
+| VT-70 | Modo Focus/Zen | Hecha (`VT-70`) |
 
 ## Bloque B — Audio (mejoras 16-26)
 
