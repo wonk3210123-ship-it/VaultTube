@@ -734,6 +734,7 @@ fun YouTubeScreen(
         }
         FlyingDownloadThumb(thumb = flyingThumb)
     }
+    }
 
     if (state.searchExpanded) {
         YouTubeSearchDialog(
