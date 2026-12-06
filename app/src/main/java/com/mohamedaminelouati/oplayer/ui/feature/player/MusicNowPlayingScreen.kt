@@ -1,6 +1,7 @@
 package com.mohamedaminelouati.oplayer.ui.feature.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,7 @@ import coil.compose.AsyncImage
 import com.mohamedaminelouati.oplayer.media.PlaybackConnection
 import kotlinx.coroutines.delay
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun MusicNowPlayingScreen(
     playbackConnection: PlaybackConnection,
@@ -91,6 +93,7 @@ fun MusicNowPlayingScreen(
 
     var appeared by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) { appeared = true }
+    var showCoverFlow by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
         if (artwork != null) {
@@ -146,6 +149,10 @@ fun MusicNowPlayingScreen(
                         scaleY = coverScale
                         alpha = coverScale
                     }
+                    .combinedClickable(
+                        onClick = {},
+                        onLongClick = { showCoverFlow = true },
+                    )
                     .clip(RoundedCornerShape(24.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
@@ -237,6 +244,21 @@ fun MusicNowPlayingScreen(
                 }
             }
         }
+    }
+
+    if (showCoverFlow) {
+        CoverFlowDialog(
+            items = listOf(
+                CoverFlowItem(
+                    title = title,
+                    subtitle = artist,
+                    artworkUrl = artwork?.toString(),
+                ),
+            ),
+            startIndex = 0,
+            onDismiss = { showCoverFlow = false },
+            onSelect = { showCoverFlow = false },
+        )
     }
 }
 
