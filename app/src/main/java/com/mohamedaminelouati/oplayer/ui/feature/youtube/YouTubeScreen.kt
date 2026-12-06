@@ -203,76 +203,80 @@ fun YouTubeScreen(
                 val result = withContext(Dispatchers.IO) {
                     InnerTubeClient.resolveStream(item.videoId, audioOnly = musicMode || audioOnlyVideos)
                 }
-                when (result) {
+                val firstUrl = when (result) {
                     is StreamResult.Merged -> {
                         com.mohamedaminelouati.oplayer.data.youtube.MergeUri
                             .encode(result.videoUrl, result.audioUrl)
                     }
                     is StreamResult.Success -> result.url
                     is StreamResult.Failure -> null
-                }?.let { firstUrl ->
-                    // Prepara hasta 12 entradas de cola para que anterior/siguiente
-                    // y el paso automatico funcionen de verdad.
-                    val queue = withContext(Dispatchers.IO) {
-                        queueCandidates.take(12)
-                            .map { candidate ->
-                                async(Dispatchers.IO) {
-                                    if (candidate.videoId == item.videoId) {
-                                        com.mohamedaminelouati.oplayer.media.RemoteItem(
-                                            url = firstUrl,
-                                            title = item.title,
-                                            artist = item.channel,
-                                            artworkUrl = item.thumbnailUrl,
-                                            mediaId = "vaulttube://youtube/${item.videoId}",
+                }
+                if (firstUrl == null) {
+                    state.message = (result as? StreamResult.Failure)?.message
+                    return@launch
+                }
+                // Un video sin stream progresivo solo trae audio: se abre el
+                // reproductor de musica en vez de una superficie de video vacia.
+                val asMusic = musicMode || (result as? StreamResult.Success)?.audioOnlyFallback == true
+                // Prepara hasta 12 entradas de cola para que anterior/siguiente
+                // y el paso automatico funcionen de verdad.
+                val queue = withContext(Dispatchers.IO) {
+                    queueCandidates.take(12)
+                        .map { candidate ->
+                            async(Dispatchers.IO) {
+                                if (candidate.videoId == item.videoId) {
+                                    com.mohamedaminelouati.oplayer.media.RemoteItem(
+                                        url = firstUrl,
+                                        title = item.title,
+                                        artist = item.channel,
+                                        artworkUrl = item.thumbnailUrl,
+                                        mediaId = "vaulttube://youtube/${item.videoId}",
+                                    )
+                                } else {
+                                    runCatching {
+                                        val resolved = InnerTubeClient.resolveStream(
+                                            candidate.videoId,
+                                            audioOnly = musicMode || audioOnlyVideos,
                                         )
-                                    } else {
-                                        runCatching {
-                                            val resolved = InnerTubeClient.resolveStream(
-                                                candidate.videoId,
-                                                audioOnly = musicMode || audioOnlyVideos,
+                                        val url = when (resolved) {
+                                            is StreamResult.Merged -> com.mohamedaminelouati.oplayer.data.youtube
+                                                .MergeUri.encode(resolved.videoUrl, resolved.audioUrl)
+                                            is StreamResult.Success -> resolved.url
+                                            is StreamResult.Failure -> null
+                                        }
+                                        url?.let {
+                                            com.mohamedaminelouati.oplayer.media.RemoteItem(
+                                                url = it,
+                                                title = candidate.title,
+                                                artist = candidate.channel,
+                                                artworkUrl = candidate.thumbnailUrl,
+                                                mediaId = "vaulttube://youtube/${candidate.videoId}",
                                             )
-                                            val url = when (resolved) {
-                                                is StreamResult.Merged -> com.mohamedaminelouati.oplayer.data.youtube
-                                                    .MergeUri.encode(resolved.videoUrl, resolved.audioUrl)
-                                                is StreamResult.Success -> resolved.url
-                                                is StreamResult.Failure -> null
-                                            }
-                                            url?.let {
-                                                com.mohamedaminelouati.oplayer.media.RemoteItem(
-                                                    url = it,
-                                                    title = candidate.title,
-                                                    artist = candidate.channel,
-                                                    artworkUrl = candidate.thumbnailUrl,
-                                                    mediaId = "vaulttube://youtube/${candidate.videoId}",
-                                                )
-                                            }
-                                        }.getOrNull()
-                                    }
+                                        }
+                                    }.getOrNull()
                                 }
                             }
-                            .awaitAll()
-                            .filterNotNull()
-                    }
-                    val startIndex = queue.indexOfFirst { it.mediaId == "vaulttube://youtube/${item.videoId}" }
-                        .coerceAtLeast(0)
-                    val withQueue = queue.ifEmpty {
-                        listOf(
-                            com.mohamedaminelouati.oplayer.media.RemoteItem(
-                                url = firstUrl,
-                                title = item.title,
-                                artist = item.channel,
-                                artworkUrl = item.thumbnailUrl,
-                                mediaId = "vaulttube://youtube/${item.videoId}",
-                            ),
-                        )
-                    }
-                    if (musicMode) {
-                        onPlayMusic(item, firstUrl, withQueue, startIndex)
-                    } else {
-                        onPlay(item, firstUrl, withQueue, startIndex)
-                    }
-                } ?: run {
-                    state.message = (result as? StreamResult.Failure)?.message
+                        }
+                        .awaitAll()
+                        .filterNotNull()
+                }
+                val startIndex = queue.indexOfFirst { it.mediaId == "vaulttube://youtube/${item.videoId}" }
+                    .coerceAtLeast(0)
+                val withQueue = queue.ifEmpty {
+                    listOf(
+                        com.mohamedaminelouati.oplayer.media.RemoteItem(
+                            url = firstUrl,
+                            title = item.title,
+                            artist = item.channel,
+                            artworkUrl = item.thumbnailUrl,
+                            mediaId = "vaulttube://youtube/${item.videoId}",
+                        ),
+                    )
+                }
+                if (asMusic) {
+                    onPlayMusic(item, firstUrl, withQueue, startIndex)
+                } else {
+                    onPlay(item, firstUrl, withQueue, startIndex)
                 }
             } catch (t: Throwable) {
                 state.message = t.message ?: "No se pudo reproducir"

@@ -2,6 +2,49 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
+## [1.4.0] - 2026-12-06
+
+Primera versión que agrupa la ronda de las 52 mejoras (`VT-50…VT-82` y
+`VT-108…VT-113`) en un release estable. `versionCode = 6`.
+
+### Añadido
+- **Cola remota real (VT-113)**: al pulsar un vídeo se resuelven hasta 12 pistas
+  del mismo listado y se entregan al reproductor por `RemoteQueueHandoff`, así
+  que anterior/siguiente y el paso automático funcionan en YouTube y YouTube Music.
+- **Motor de gustos (VT-111)**: `TasteEngine` con decaimiento por recencia para
+  armar mezclas con artistas y géneros escuchados.
+- **Ficha de vídeo tipo watch page (VT-110)** para YouTube y YouTube Music.
+- **Cola de descargas persistente (VT-54)** con progreso real y pantalla dividida
+  Música/Vídeos; selector de calidad en hoja desplazable (VT-53); aviso accionable
+  y vuelo de miniatura al enviar a descargas (VT-55).
+- **Reproductor**: barra de progreso unificada y con estilos elegibles (VT-63,
+  VT-112), onda real de archivos locales con salto al tocar (VT-62), carrusel 3D
+  de carátulas opcional (VT-61), transición de portada compartida (VT-60), modo
+  Focus (VT-70), bucle A-B (VT-75), marcadores con nombre por pista (VT-74),
+  control de tono separado de la velocidad (VT-73) y botón cíclico único de
+  aleatorio/repetir (VT-108).
+- **Audio**: ecualizador de 5 bandas con presets de VaultTube (VT-76), sleep
+  timer con bajada progresiva (VT-78), fundido configurable entre canciones
+  (VT-72) y letras sincronizadas con caché local (VT-79).
+- **Interfaz**: color dinámico por carátula (VT-56), fondo mesh reactivo al ritmo
+  (VT-57), modo OLED en AMOLED (VT-58), vidrio esmerilado en el mini-player
+  (VT-59), cinco paletas curadas (VT-69), Bento Grid en Mi música (VT-66),
+  ilustraciones propias de estados vacíos (VT-67), háptica centralizada (VT-68),
+  marquesina condicional (VT-65) y números tabulares (VT-64).
+- **Inicio del Reproductor** con música primero y carril de vídeos (VT-109);
+  modo solo audio en vídeos de YouTube (VT-80); limpiador de nombres al mostrar
+  (VT-82).
+
+### Corregido
+- **Vídeo sin stream progresivo**: se recupera el respaldo de solo audio, que
+  abría el reproductor de música en vez de una superficie de vídeo vacía. La
+  regresión se introdujo al conectar la cola remota.
+- **Falso "sin espacio" al descargar (VT-50)**: se mide el volumen de destino
+  real con `StatFs`.
+- **Shorts (VT-51)**: parser con `reelItemRenderer` y `shortsLockupViewModel` y
+  feed real con paginación y reintento.
+- **Scroll infinito (VT-52)**: token real y sin bucle del `LaunchedEffect`.
+
 ## [1.3.0] - compilación en casa 2026-12-06
 
 ### Corregido

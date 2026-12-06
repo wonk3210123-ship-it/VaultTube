@@ -1,4 +1,4 @@
-# Memoria eficiente — VaultTube (2026-12-05)
+# Memoria eficiente — VaultTube (2026-12-06)
 
 > Ficha canónica. Léela primero en cada sesión y actualízala al terminar.
 
@@ -9,13 +9,13 @@
 | Proyecto | VaultTube — reproductor local + YouTube/YouTube Music |
 | Origen | Fork de O Media Player (GPL-3.0), basado en OmegaPlayer |
 | Stack | Kotlin 2.4 · Jetpack Compose (M3) · Media3 1.11 · Hilt · Room · OkHttp |
-| Versión | `1.3.0` (`versionCode = 5`), `applicationId = com.vaulttube.app` |
+| Versión | `1.4.0` (`versionCode = 6`), `applicationId = com.vaulttube.app` |
 | Repo | `wonk3210123-ship-it/VaultTube` (privado, `master`) |
 | Build local | `C:\vt` (ruta corta obligatoria en Windows) |
 | Firma | Keystore en `~/.vaulttube/vaulttube-release.jks` vía `~/.gradle/gradle.properties` (`VAULT_*`) |
 | Teléfono | Xiaomi 12 (`cupid`, Android 13, 1080x2400) por depuración inalámbrica |
-| Estado | **1.3.0 publicada** (release `v1.3.0` con `app-release.apk`): vídeo+audio unidos, reproductor de música, Shorts con acciones, YT Music con artista/álbum/mezcla, perfil/onboarding, ADN musical y línea de tiempo. Compila y 61 tests en verde |
-| Calidad | `:app:compileFastDebugKotlin` y `:app:test` en verde; **falta validación en teléfono de 1.3.0** |
+| Estado | **1.4.0 preparada y sin compilar**: la ronda de las 52 mejoras (`VT-50…VT-82`, `VT-108…VT-113`) está commiteada y documentada; falta compilar el APK y publicar el release. La cola remota (VT-113) quedó conectada de punta a punta |
+| Calidad | Último verde conocido: `6d8c0e5` con 71 tests. Desde entonces solo `74471d1` (cola remota) y el arreglo del respaldo de solo audio, **ninguno compilado todavía** |
 
 ## 2. Decisiones vigentes
 
@@ -57,6 +57,11 @@
 - **D-29**: el perfil vive en `UserProfilePreferences` (SharedPreferences); sus
   rasgos y la línea de tiempo se calculan en `MusicInsights` (puro y testeable).
 - **D-30**: un `day` inválido en `play_stats` se descarta, no rompe la pantalla.
+- **D-31 (1.4.0)**: la cola remota viaja por memoria (`RemoteQueueHandoff`), no por la
+  ruta de navegación, porque las URLs firmadas la inflarían a decenas de KB. Se
+  consume una sola vez y, si el reproductor abre con una sola pista, se revisa ahí.
+- **D-32 (1.4.0)**: un vídeo sin stream progresivo se reproduce con el respaldo de
+  solo audio y abre **el reproductor de música**, nunca una superficie de vídeo vacía.
 - **Regla**: no se publica un release si YouTube o YouTube Music no funcionan.
 
 ## 3. Pendientes ahora

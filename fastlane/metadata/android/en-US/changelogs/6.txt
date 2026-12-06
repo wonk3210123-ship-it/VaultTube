@@ -1,0 +1,1 @@
+VaultTube 1.4.0: remote queue for YouTube and YouTube Music, taste engine, watch page, persistent download queue, equalizer, sleep timer, synced lyrics, A-B loop, bookmarks, focus mode, dynamic artwork colors, mesh background, OLED mode and Bento profile. Fixes the single-audio fallback for videos without a progressive stream.

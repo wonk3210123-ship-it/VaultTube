@@ -6,8 +6,12 @@
 
 ## Estado para compilar en casa (2026-12-06)
 
-Hecho en esta ronda sin compilar: **VT-50 … VT-81 y VT-108 … VT-113**.
+Hecho en esta ronda sin compilar: **VT-50 … VT-82, VT-108 … VT-113**.
 Pendientes (sin tocar aún): VT-83 a VT-107.
+
+**Versión preparada: `1.4.0` (`versionCode = 6`).** `6d8c0e5` fue el último verde
+(71 tests); después solo hay `74471d1` (cola remota) y el restablecimiento del
+respaldo de solo audio, ambos sin compilar.
 
 ### Resultado de la compilación en casa (2026-12-06)
 

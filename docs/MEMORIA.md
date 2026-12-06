@@ -2,6 +2,30 @@
 
 Bitácora de sesiones. La ficha compacta es `docs/00-MEMORIA-EFICIENTE.md`.
 
+## 2026-12-06 — 1.4.0: revisión de lo no compilado y cierre de la cola remota
+
+- **Contexto:** Hernán pidió revisar en GitHub todas las actualizaciones de la ronda
+  que se subieron sin compilar y dar un reporte antes de compilar y publicar. La
+  release `v1.3.0-52mejoras` ya existía (APK debug desde `6d8c0e5`), pero quedaba un
+  commit posterior sin release.
+- **Revisado:** `74471d1` (+164/−34, 4 archivos) conecta la cola remota de VT-113:
+  `RemoteQueueHandoff` en memoria, `YouTubeScreen` resolviendo hasta 12 streams y
+  `MainActivity` consumiendo el traspaso en `Remote`/`MusicRemote`.
+- **Regresión encontrada y corregida:** al reescribir `play()` se perdió
+  `StreamResult.Success.audioOnlyFallback`. Un vídeo sin stream progresivo abría la
+  superficie de vídeo con solo audio; ahora vuelve a abrir el reproductor de música.
+- **Decisión D-31:** la cola remota viaja por memoria (`RemoteQueueHandoff`), no por
+  la ruta de navegación, porque las URLs firmadas la inflarían a decenas de KB. Se
+  consume una sola vez.
+- **Versión:** `versionCode = 6`, `versionName = "1.4.0"`. La `5` ya estaba usada por
+  `v1.3.0` y por el APK debug de 52mejoras.
+- **Documentado:** `CHANGELOG.md` con la entrada 1.4.0 (antes la ronda no estaba
+  listada), ficha compacta y esta bitácora.
+- **Verificación:** **pendiente**, por indicación expresa de Hernán de no compilar en
+  esta sesión. Riesgos a mirar primero al compilar: la resolución de 12 streams antes
+  de navegar (arranque perceptiblemente más lento) y las migraciones Room 14→16.
+- **Pendiente:** compilar, probar en el teléfono y publicar el release `v1.4.0`.
+
 ## 2026-12-05 — 1.3.0: vídeo con audio, Shorts, YT Music, perfil y ADN musical
 
 - **Contexto:** el trabajo de la sesión anterior quedó sin commitear y **no
