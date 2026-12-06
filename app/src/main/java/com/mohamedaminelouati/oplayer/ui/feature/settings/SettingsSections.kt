@@ -1320,6 +1320,8 @@ fun SettingsPlaybackSection(themeViewModel: ThemeViewModel, videoViewModel: Vide
 
             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
+            AudioOnlySetting()
+
             ListItem(
                 headlineContent = { Text(stringResource(R.string.setting_keep_screen_on_when_paused), fontWeight = FontWeight.Medium) },
                 supportingContent = { Text(stringResource(R.string.setting_keep_screen_on_when_paused_sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
@@ -1868,6 +1870,32 @@ fun SettingsAppIconSection(themeViewModel: ThemeViewModel) {
             }
         }
     }
+}
+
+@Composable
+private fun AudioOnlySetting() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { com.mohamedaminelouati.oplayer.data.ThemePreferences(context) }
+    val scope = rememberCoroutineScope()
+    val enabled by prefs.audioOnlyVideos.collectAsStateWithLifecycle(initialValue = false)
+    ListItem(
+        headlineContent = { Text("Reproducir vídeos de YouTube solo con audio", fontWeight = FontWeight.Medium) },
+        supportingContent = {
+            Text(
+                "Ahorra datos y permite escuchar con la pantalla apagada.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        leadingContent = { SettingIcon(Icons.Default.Headphones) },
+        trailingContent = {
+            Switch(
+                checked = enabled,
+                onCheckedChange = { value -> scope.launch { prefs.saveAudioOnlyVideos(value) } },
+            )
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
 }
 
 @Composable

@@ -162,6 +162,8 @@ fun YouTubeScreen(
             flyingThumb = null
         }
     }
+    val audioOnlyPrefs = remember(context) { com.mohamedaminelouati.oplayer.data.ThemePreferences(context) }
+    val audioOnlyVideos by audioOnlyPrefs.audioOnlyVideos.collectAsStateWithLifecycle(initialValue = false)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val cachePrefs = remember(context) { context.getSharedPreferences("yt_home_cache", android.content.Context.MODE_PRIVATE) }
     val cacheKey = if (musicMode) "music_home" else "youtube_home"
@@ -180,7 +182,7 @@ fun YouTubeScreen(
         scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
-                    InnerTubeClient.resolveStream(item.videoId, audioOnly = musicMode)
+                    InnerTubeClient.resolveStream(item.videoId, audioOnly = musicMode || audioOnlyVideos)
                 }
                 when (result) {
                     is StreamResult.Merged -> {
