@@ -247,24 +247,22 @@ fun YouTubeScreen(
                     if (musicMode) {
                         val base = runCatching { InnerTubeClient.browseMusicShelves() }.getOrDefault(emptyList())
                         val stats = dao.getPlayStatsSinceFlow(fromDay).first()
-                        val seeds = stats
-                            .filter { !it.artist.isNullOrBlank() }
-                            .groupBy { it.artist!! }
-                            .mapValues { (_, entries) -> entries.sumOf { it.playCount } }
-                            .entries
-                            .sortedByDescending { it.value }
-                            .take(3)
-                        val personal = seeds.mapNotNull { (artist, _) ->
-                            val songs = runCatching { InnerTubeClient.searchMusic(artist) }.getOrDefault(emptyList())
-                            if (songs.isEmpty()) null else YouTubeShelf("Porque escuchaste $artist", songs.take(12))
-                        }
                         val profile = com.mohamedaminelouati.oplayer.data.UserProfilePreferences.state.value
-                        val profileSeeds = (profile.genres.take(2) + profile.artists.take(3)).distinct()
-                        val profileShelves = profileSeeds.mapNotNull { seed ->
+                        val savedTitles = dao.getSavedVideosFlow().first().map { it.title }
+                        val taste = com.mohamedaminelouati.oplayer.domain.taste.TasteEngine.profile(
+                            stats = stats,
+                            userProfile = profile,
+                            savedTitles = savedTitles,
+                        )
+                        val personal = taste.topArtists.take(3).mapNotNull { seed ->
+                            val songs = runCatching { InnerTubeClient.searchMusic(seed.value) }.getOrDefault(emptyList())
+                            if (songs.isEmpty()) null else YouTubeShelf("Porque escuchaste ${seed.value}", songs.take(12))
+                        }
+                        val forYou = taste.seeds.take(4).mapNotNull { seed ->
                             val songs = runCatching { InnerTubeClient.searchMusic(seed) }.getOrDefault(emptyList())
                             if (songs.isEmpty()) null else YouTubeShelf("Para ti: $seed", songs.take(12))
                         }
-                        (profileShelves + personal + base).distinctBy { it.title }.ifEmpty {
+                        (forYou + personal + base).distinctBy { it.title }.ifEmpty {
                             listOf(YouTubeShelf("Música", runCatching { InnerTubeClient.searchMusic("música") }.getOrDefault(emptyList())))
                                 .filter { it.items.isNotEmpty() }
                         }
@@ -274,14 +272,12 @@ fun YouTubeScreen(
                             feed
                         } else {
                             val stats = dao.getPlayStatsSinceFlow(fromDay).first()
-                            val seed = stats
-                                .mapNotNull { it.artist?.takeIf { artist -> artist.isNotBlank() } }
-                                .groupingBy { it }
-                                .eachCount()
-                                .entries
-                                .maxByOrNull { it.value }
-                                ?.key
-                                ?: "música"
+                            val profile = com.mohamedaminelouati.oplayer.data.UserProfilePreferences.state.value
+                            val taste = com.mohamedaminelouati.oplayer.domain.taste.TasteEngine.profile(
+                                stats = stats,
+                                userProfile = profile,
+                            )
+                            val seed = taste.seeds.firstOrNull() ?: "música"
                             val shelves = mutableListOf<YouTubeShelf>()
                             val trending = runCatching { NewPipeResolver.trending() }.getOrDefault(emptyList())
                                 .ifEmpty { runCatching { InnerTubeClient.searchVideos("tendencias") }.getOrDefault(emptyList()) }
