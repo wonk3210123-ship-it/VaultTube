@@ -25,8 +25,8 @@
 | VT-59 | Liquid Glass con haze en mini-player y barra inferior | Hecha (`c600ae1`; vidrio por translucidez, haze no expone efecto en esta versión) |
 | VT-60 | Transición de portada compartida mini-player ↔ reproductor | Hecha (`1dfbf72`) |
 | VT-61 | Carrusel 3D de carátulas opcional | Hecha (`c89f6b5`) |
-| VT-62 | Onda real local con salto al tocar | Hecha (`VT-62`) |
-| VT-63 | Barra de progreso unificada con estilos elegibles | Nueva |
+| VT-62 | Onda real local con salto al tocar | Hecha (`a21df0c`) |
+| VT-63 | Barra de progreso unificada con estilos elegibles | Hecha (`VT-63`) |
 | VT-64 | Tipografía tabular y fuente nueva de títulos | Nueva |
 | VT-65 | Marquesina solo cuando el título no cabe | Nueva |
 | VT-66 | Bento Grid en Mi música | Nueva |

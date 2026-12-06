@@ -92,6 +92,8 @@ fun MusicNowPlayingScreen(
     val album = currentItem?.mediaMetadata?.albumTitle?.toString().orEmpty()
 
     val localContext = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { com.mohamedaminelouati.oplayer.data.ThemePreferences(localContext) }
+    val seekBarStyle by prefs.seekBarStyle.collectAsStateWithLifecycle(initialValue = "line")
     var waveform by remember { mutableStateOf<List<Float>>(emptyList()) }
     androidx.compose.runtime.LaunchedEffect(currentItem) {
         val local = currentItem?.localConfiguration?.uri?.toString()
@@ -227,6 +229,7 @@ fun MusicNowPlayingScreen(
                 },
                 activeColor = animatedTint,
                 waveform = waveform,
+                style = seekBarStyle,
             )
 
             Spacer(Modifier.height(12.dp))

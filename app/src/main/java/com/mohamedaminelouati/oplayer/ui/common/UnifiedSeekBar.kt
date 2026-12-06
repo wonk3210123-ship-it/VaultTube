@@ -46,6 +46,7 @@ fun UnifiedSeekBar(
     activeColor: Color = MaterialTheme.colorScheme.primary,
     inactiveColor: Color = Color.White.copy(alpha = 0.24f),
     waveform: List<Float> = emptyList(),
+    style: String = "line",
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableStateOf(0f) }
@@ -74,6 +75,17 @@ fun UnifiedSeekBar(
                     currentOnSeek(target)
                     dragging = false
                     onSeeking(false)
+                },
+            )
+        } else if (style == "dots") {
+            DotsSeekBar(
+                fraction = fraction,
+                activeColor = activeColor,
+                inactiveColor = inactiveColor,
+                onSeekFraction = { value ->
+                    val target = (value * durationMs).toLong()
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    currentOnSeek(target)
                 },
             )
         } else {
@@ -119,6 +131,42 @@ fun UnifiedSeekBar(
                 TimeLabel(formatTime(if (dragging) (dragFraction * durationMs).toLong() else positionMs))
                 TimeLabel(formatTime(durationMs))
             }
+        }
+    }
+}
+
+@Composable
+private fun DotsSeekBar(
+    fraction: Float,
+    activeColor: Color,
+    inactiveColor: Color,
+    onSeekFraction: (Float) -> Unit,
+) {
+    val dots = 28
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(32.dp)
+            .pointerInput(dots) {
+                detectTapGestures { offset ->
+                    onSeekFraction((offset.x / size.width.toFloat()).coerceIn(0f, 1f))
+                }
+            },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(dots) { index ->
+            val dotFraction = (index + 0.5f) / dots
+            val active = dotFraction <= fraction
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(if (active) 12.dp else 6.dp)
+                    .background(
+                        if (active) activeColor else inactiveColor,
+                        CircleShape,
+                    ),
+            )
         }
     }
 }
