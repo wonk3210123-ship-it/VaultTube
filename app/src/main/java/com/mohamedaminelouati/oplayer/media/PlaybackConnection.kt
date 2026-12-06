@@ -332,6 +332,45 @@ class PlaybackConnection @Inject constructor(
         }
     }
 
+    /**
+     * Reproduce una lista remota completa (YouTube / YouTube Music) con cola
+     * real: permite siguiente/anterior y al terminar pasa a la siguiente pista
+     * en lugar de repetir la misma.
+     */
+    @androidx.annotation.OptIn(UnstableApi::class)
+    fun playRemoteQueue(
+        items: List<RemoteItem>,
+        startIndex: Int,
+        isVideo: Boolean = false,
+    ) {
+        if (items.isEmpty()) return
+        initializeController {
+            val controller = _mediaController.value ?: return@initializeController
+            val mediaItems = items.map { entry ->
+                val metadata = MediaMetadata.Builder().apply {
+                    setTitle(entry.title)
+                    entry.artist?.let { setArtist(it) }
+                    entry.artworkUrl?.let { setArtworkUri(Uri.parse(it)) }
+                    setIsPlayable(true)
+                    setMediaType(if (isVideo) MediaMetadata.MEDIA_TYPE_VIDEO else MediaMetadata.MEDIA_TYPE_MUSIC)
+                }.build()
+                MediaItem.Builder()
+                    .setUri(entry.url)
+                    .setMimeType(if (isVideo) "video/*" else "audio/*")
+                    .setMediaId(entry.mediaId ?: entry.url)
+                    .setMediaMetadata(metadata)
+                    .build()
+            }
+            val safeIndex = startIndex.coerceIn(0, mediaItems.lastIndex)
+            controller.setMediaItems(mediaItems, safeIndex, 0L)
+            controller.repeatMode = Player.REPEAT_MODE_OFF
+            applyExoRepeatMode(controller, _repeatMode.value)
+            controller.shuffleModeEnabled = _shuffleEnabled.value
+            controller.prepare()
+            controller.play()
+        }
+    }
+
     fun setSkipSilenceEnabled(enabled: Boolean, persist: Boolean = true) {
         _skipSilenceEnabled.value = enabled
         val controller = _mediaController.value

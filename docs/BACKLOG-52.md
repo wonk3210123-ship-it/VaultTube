@@ -101,7 +101,7 @@
 | VT-110 | Pantalla de vídeo tipo YouTube (watch page) para YouTube y YouTube Music | Hecha (`24d8317`) |
 | VT-111 | Motor de gustos (`TasteEngine`): artistas, géneros y mezclas según lo escuchado | Hecha (`6127de5`) |
 | VT-112 | Barra de progreso unificada en audio, YT Music y vídeo | Hecha (`021ab2d`) |
-| VT-113 | YouTube Music: siguiente/anterior cambian de pista y al terminar pasa a la siguiente (cola + autoplay), nunca repite sola | Nueva |
+| VT-113 | YouTube Music: siguiente/anterior cambian de pista y al terminar pasa a la siguiente (cola + autoplay), nunca repite sola | Hecha (`VT-113`) |
 
 ## Orden de ejecución acordado
 

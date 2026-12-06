@@ -268,7 +268,13 @@ fun MusicNowPlayingScreen(
                     mode = controller.currentPlaybackMode(),
                     onClick = controller?.let { it.cyclePlaybackMode() },
                 )
-                IconButton(onClick = { controller?.seekToPreviousMediaItem() }) {
+                IconButton(onClick = {
+                    if ((controller?.mediaItemCount ?: 0) > 1) {
+                        controller?.seekToPreviousMediaItem()
+                    } else {
+                        controller?.seekToPrevious()
+                    }
+                }) {
                     Icon(Icons.Default.SkipPrevious, contentDescription = "Anterior")
                 }
                 FilledIconButton(
@@ -281,7 +287,13 @@ fun MusicNowPlayingScreen(
                         modifier = Modifier.size(36.dp),
                     )
                 }
-                IconButton(onClick = { controller?.seekToNextMediaItem() }) {
+                IconButton(onClick = {
+                    if ((controller?.mediaItemCount ?: 0) > 1) {
+                        controller?.seekToNextMediaItem()
+                    } else {
+                        controller?.seekToNext()
+                    }
+                }) {
                     Icon(Icons.Default.SkipNext, contentDescription = "Siguiente")
                 }
             }
