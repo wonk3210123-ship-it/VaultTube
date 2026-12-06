@@ -225,6 +225,10 @@ class MainActivity : FragmentActivity() {
                             )
                         }
                         SharedTransitionLayout {
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                com.mohamedaminelouati.oplayer.ui.common.LocalSharedTransitionScope
+                                    provides this@SharedTransitionLayout,
+                            ) {
                             NavHost(
                                 navController = navController,
                                 startDestination = Screen.Main.route
@@ -514,6 +518,7 @@ class MainActivity : FragmentActivity() {
                                     },
                                 )
                             }
+                        }
                         }
                     }
 

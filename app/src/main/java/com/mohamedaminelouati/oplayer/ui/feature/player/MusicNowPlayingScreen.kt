@@ -36,8 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,6 +89,9 @@ fun MusicNowPlayingScreen(
     val artist = currentItem?.mediaMetadata?.artist?.toString().orEmpty()
     val album = currentItem?.mediaMetadata?.albumTitle?.toString().orEmpty()
 
+    var appeared by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { appeared = true }
+
     Box(modifier = modifier.fillMaxSize()) {
         if (artwork != null) {
             AsyncImage(
@@ -129,10 +132,20 @@ fun MusicNowPlayingScreen(
 
             Spacer(Modifier.height(28.dp))
 
+            val coverScale by androidx.compose.animation.core.animateFloatAsState(
+                targetValue = if (appeared) 1f else 0.82f,
+                animationSpec = androidx.compose.animation.core.tween(420),
+                label = "coverIn",
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
+                    .graphicsLayer {
+                        scaleX = coverScale
+                        scaleY = coverScale
+                        alpha = coverScale
+                    }
                     .clip(RoundedCornerShape(24.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
