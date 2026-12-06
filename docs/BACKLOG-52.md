@@ -10,8 +10,8 @@
 |---|---|---|
 | VT-50 | Falso "sin espacio" al descargar (StatFs de `/` y total×2) | Hecha (`cf714bc`) |
 | VT-51 | Shorts no carga ninguno; parser sin `reelItemRenderer`/`shortsLockupViewModel` | Hecha (`e1a1357`) |
-| VT-52 | Scroll infinito sin token real y con bucle del `LaunchedEffect` | Hecha (`VT-52`) |
-| VT-53 | Selector de calidad inusable (AlertDialog no desplazable) | Nueva |
+| VT-52 | Scroll infinito sin token real y con bucle del `LaunchedEffect` | Hecha (`75b6a74`) |
+| VT-53 | Selector de calidad inusable (AlertDialog no desplazable) | Hecha (`VT-53`) |
 | VT-54 | Descarga sin cola ni progreso real; falta pantalla con pestañas Música/Vídeos | Nueva |
 | VT-55 | Animación de envío a descargas y chip de progreso | Nueva |
 

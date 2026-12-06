@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,6 +52,7 @@ import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -802,52 +804,87 @@ fun YouTubeScreen(
     }
 
     downloadTarget?.let { item ->
-        AlertDialog(
+        ModalBottomSheet(
             onDismissRequest = { if (!optionsLoading) downloadTarget = null },
-            title = { Text("Descargar") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (optionsLoading) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Buscando calidades…", style = MaterialTheme.typography.bodySmall)
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                Text("Descargar", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .width(96.dp)
+                            .height(56.dp)
+                            .clip(RoundedCornerShape(10.dp)),
+                    ) {
+                        AsyncImage(
+                            model = item.thumbnailUrl,
+                            contentDescription = item.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = item.title,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        item.duration?.let {
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
-                    optionsError?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    }
-                    val videos = downloadOptions.filter { it.kind == DownloadKind.VIDEO }
-                    val audios = downloadOptions.filter { it.kind == DownloadKind.AUDIO }
-                    if (videos.isNotEmpty()) Text("Vídeo", style = MaterialTheme.typography.labelLarge)
-                    videos.forEach { option ->
-                        DownloadOptionRow(option, selectedOption == option) { selectedOption = option }
-                    }
-                    if (audios.isNotEmpty()) Text("Audio", style = MaterialTheme.typography.labelLarge)
-                    audios.forEach { option ->
-                        DownloadOptionRow(option, selectedOption == option) { selectedOption = option }
+                }
+                Spacer(Modifier.height(12.dp))
+                if (optionsLoading) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Buscando calidades…", style = MaterialTheme.typography.bodySmall)
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = selectedOption != null && !optionsLoading,
+                optionsError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+                val videos = downloadOptions.filter { it.kind == DownloadKind.VIDEO }
+                val audios = downloadOptions.filter { it.kind == DownloadKind.AUDIO }
+                LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 380.dp)) {
+                    if (videos.isNotEmpty()) {
+                        item(key = "hdr_video") {
+                            Text("Vídeo", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(vertical = 6.dp))
+                        }
+                        items(videos, key = { "v_${it.height}_${it.suffix}" }) { option ->
+                            DownloadOptionRow(option, selectedOption == option) { selectedOption = option }
+                        }
+                    }
+                    if (audios.isNotEmpty()) {
+                        item(key = "hdr_audio") {
+                            Text("Audio", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(vertical = 6.dp))
+                        }
+                        items(audios, key = { "a_${it.label}" }) { option ->
+                            DownloadOptionRow(option, selectedOption == option) { selectedOption = option }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Button(
                     onClick = {
                         selectedOption?.let { YouTubeDownloader.start(context, item, it, musicMode) }
                         downloadTarget = null
                     },
+                    enabled = selectedOption != null && !optionsLoading,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 ) { Text("Descargar") }
-            },
-            dismissButton = {
-                TextButton(onClick = { downloadTarget = null }) { Text("Cancelar") }
-            },
-        )
+            }
+        }
     }
 }
 
@@ -1610,7 +1647,29 @@ private fun DownloadOptionRow(option: DownloadOption, selected: Boolean, onClick
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = onClick)
-        Text(option.label, style = MaterialTheme.typography.bodyMedium)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(option.label, style = MaterialTheme.typography.bodyMedium)
+            val detail = buildList {
+                option.codec?.takeIf { it.isNotBlank() }?.let { add(it.uppercase()) }
+                if (option.estimatedBytes > 0) add(formatSize(option.estimatedBytes))
+            }.joinToString(" · ")
+            if (detail.isNotBlank()) {
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+private fun formatSize(bytes: Long): String {
+    val mb = bytes / (1024.0 * 1024.0)
+    return when {
+        mb >= 1024 -> String.format("%.1f GB", mb / 1024.0)
+        mb >= 10 -> "${mb.toInt()} MB"
+        else -> String.format("%.1f MB", mb)
     }
 }
 

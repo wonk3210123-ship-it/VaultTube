@@ -42,6 +42,7 @@ data class DownloadOption(
     val audioSuffix: String? = null,
     val height: Int = 0,
     val codec: String? = null,
+    val estimatedBytes: Long = 0L,
 )
 
 /**

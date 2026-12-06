@@ -127,6 +127,7 @@ object NewPipeResolver {
         extractor.fetchPage()
 
         val audioStreams = extractor.audioStreams.filter { it.content.isNotBlank() }
+        val durationSeconds = extractor.length.coerceAtLeast(0L)
         val muxAudioMp4 = audioStreams
             .filter { isMp4(it.format?.suffix, it.format?.mimeType) }
             .maxByOrNull { it.averageBitrate }
@@ -149,6 +150,7 @@ object NewPipeResolver {
                     mime = stream.format?.mimeType ?: "video/mp4",
                     height = height,
                     codec = stream.format?.suffix,
+                    estimatedBytes = estimateBytes(stream.averageBitrate, durationSeconds),
                 )
             }
         }
@@ -175,6 +177,8 @@ object NewPipeResolver {
                     audioSuffix = audio.format?.suffix ?: if (isMp4(suffix, mime)) "m4a" else "webm",
                     height = height,
                     codec = suffix,
+                    estimatedBytes = estimateBytes(stream.averageBitrate, durationSeconds) +
+                        estimateBytes(audio.averageBitrate, durationSeconds),
                 )
             }
 
@@ -189,6 +193,7 @@ object NewPipeResolver {
                     url = stream.content,
                     suffix = stream.format?.suffix ?: "m4a",
                     mime = stream.format?.mimeType ?: "audio/mp4",
+                    estimatedBytes = estimateBytes(stream.averageBitrate, durationSeconds),
                 )
             }
 
@@ -223,6 +228,12 @@ object NewPipeResolver {
 
     private fun heightOf(resolution: String): Int =
         resolution.filter { it.isDigit() }.toIntOrNull() ?: 0
+
+    /** Peso aproximado: bitrate medio (kbps) por la duración. */
+    private fun estimateBytes(bitrateKbps: Int, durationSeconds: Long): Long {
+        if (bitrateKbps <= 0 || durationSeconds <= 0) return 0L
+        return bitrateKbps.toLong() * 1000L / 8L * durationSeconds
+    }
 
     private class OkHttpDownloader(private val client: OkHttpClient) : Downloader() {
         override fun execute(request: ExtractorRequest): ExtractorResponse {
