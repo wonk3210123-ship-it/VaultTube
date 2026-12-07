@@ -94,12 +94,16 @@ private data class ArtistStat(
     val name: String,
     val plays: Int,
     val topTitle: String,
+    /** Caratula de su pista mas escuchada, si se guardo al reproducir. */
+    val artworkUri: String? = null,
 )
 
 private data class TrackStat(
     val title: String,
     val artist: String,
     val plays: Int,
+    /** Caratula real de la pista, si se guardo al reproducir. */
+    val artworkUri: String? = null,
 )
 
 @Composable
@@ -685,12 +689,22 @@ private fun StoryDialog(
                                                 .background(Brush.linearGradient(colorsFor(current.artist.name))),
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            Text(
-                                                current.artist.name.take(1).uppercase(),
-                                                style = MaterialTheme.typography.displayMedium,
-                                                fontWeight = FontWeight.Black,
-                                                color = Color.White,
-                                            )
+                                            val art = current.artist.artworkUri
+                                            if (!art.isNullOrBlank()) {
+                                                coil.compose.AsyncImage(
+                                                    model = art,
+                                                    contentDescription = current.artist.name,
+                                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                            } else {
+                                                Text(
+                                                    current.artist.name.take(1).uppercase(),
+                                                    style = MaterialTheme.typography.displayMedium,
+                                                    fontWeight = FontWeight.Black,
+                                                    color = Color.White,
+                                                )
+                                            }
                                         }
                                         Spacer(Modifier.height(18.dp))
                                         Text(
@@ -709,7 +723,19 @@ private fun StoryDialog(
                                     is StoryPage.TopTrack -> {
                                         Text("TU CANCIÓN", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.75f))
                                         Spacer(Modifier.height(14.dp))
-                                        Icon(Icons.Default.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(80.dp))
+                                        val trackArt = current.track.artworkUri
+                                        if (!trackArt.isNullOrBlank()) {
+                                            coil.compose.AsyncImage(
+                                                model = trackArt,
+                                                contentDescription = current.track.title,
+                                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .size(150.dp)
+                                                    .clip(RoundedCornerShape(18.dp)),
+                                            )
+                                        } else {
+                                            Icon(Icons.Default.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(80.dp))
+                                        }
                                         Spacer(Modifier.height(14.dp))
                                         Text(
                                             current.track.title,
@@ -800,10 +826,13 @@ private fun aggregateArtists(stats: List<PlayStat>): List<ArtistStat> {
     return stats
         .groupBy { it.artist?.takeIf { artist -> artist.isNotBlank() } ?: "Desconocido" }
         .map { (name, entries) ->
+            val top = entries.maxByOrNull { it.playCount }
             ArtistStat(
                 name = name,
                 plays = entries.sumOf { it.playCount },
-                topTitle = entries.maxByOrNull { it.playCount }?.title.orEmpty(),
+                topTitle = top?.title.orEmpty(),
+                artworkUri = top?.artworkUri?.takeIf { it.isNotBlank() }
+                    ?: entries.firstOrNull { !it.artworkUri.isNullOrBlank() }?.artworkUri,
             )
         }
         .sortedByDescending { it.plays }
@@ -818,6 +847,7 @@ private fun aggregateTracks(stats: List<PlayStat>): List<TrackStat> {
                 title = latest?.title ?: entries.first().title,
                 artist = latest?.artist.orEmpty(),
                 plays = entries.sumOf { it.playCount },
+                artworkUri = entries.firstOrNull { !it.artworkUri.isNullOrBlank() }?.artworkUri,
             )
         }
         .sortedByDescending { it.plays }

@@ -25,6 +25,11 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 - **Orden "más reproducido"** (VT-207): nueva opción de orden que usa las veces
   reproducidas de `play_stats`. A-Z y duración ya existían; se verificó y no se
   duplicaron.
+- **Las historias ya pueden mostrar carátulas reales** (VT-206): `play_stats` guarda
+  `artworkUri` y `albumId`, con migración Room 16→17 no destructiva (columnas
+  anulables). Al registrar una reproducción se resuelve la carátula del álbum si es
+  audio local, o la del item si es vídeo o remoto. Las páginas de artista y canción
+  pintan la imagen y caen a la inicial o al icono cuando no hay.
 - Permisos nuevos en el manifiesto: `WAKE_LOCK` y `ACCESS_WIFI_STATE`.
 
 ## [1.5.0] - 2026-12-06

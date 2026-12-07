@@ -49,7 +49,7 @@ Correspondencia entre las fases temáticas de abajo y el orden real:
 | VT-203 | Guardar/restaurar cola completa al morir el proceso | Diagnóstico propio | **Hecha** |
 | VT-204 | Componente único `MusicPlayerControls` (play centrado ±2 px, insets) | M-09 | Nueva |
 | VT-205 | `SeekBarStyle` tipado en vez de `String`; selector en Ajustes | M-04 | Nueva |
-| VT-206 | `PlayStat` guarda `artworkUri` y `albumId` (migración Room) | M-16 | Nueva |
+| VT-206 | `PlayStat` guarda `artworkUri` y `albumId` (migración Room 16→17) | M-16 | **Hecha** |
 | VT-207 | `MediaSortOrder`: A-Z y duración ya existían; añadido "más reproducido" | M-12 | **Hecha** |
 | VT-208 | Foco de audio configurable + gapless (`setPauseAtEndOfMediaItems(false)`) | M-12 | **Hecha** |
 | VT-209 | Guía de batería del fabricante ("Evitar que se detenga") | M-17 | Nueva |

@@ -117,6 +117,10 @@ data class PlayStat(
     val playCount: Int,
     val lastPlayed: Long = System.currentTimeMillis(),
     val durationMs: Long = 0L,
+    /** Caratula resuelta al registrar la reproduccion; null si no habia. */
+    val artworkUri: String? = null,
+    /** Album local, para resolver la caratula con albumArtUri cuando falta la anterior. */
+    val albumId: Long? = null,
 )
 
 @Immutable
@@ -355,7 +359,7 @@ data class CachedTree(
 )
 
 @TypeConverters(Converters::class)
-@Database(entities = [Playlist::class, PlaylistItem::class, RecentPlayback::class, VideoModel::class, AudioModel::class, CachedTree::class, DownloadedMedia::class, PlayStat::class, YtSubscription::class, YtSavedVideo::class, YtChannelUpdate::class, DownloadTask::class, TrackBookmark::class], version = 16, exportSchema = false)
+@Database(entities = [Playlist::class, PlaylistItem::class, RecentPlayback::class, VideoModel::class, AudioModel::class, CachedTree::class, DownloadedMedia::class, PlayStat::class, YtSubscription::class, YtSavedVideo::class, YtChannelUpdate::class, DownloadTask::class, TrackBookmark::class], version = 17, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun appDao(): AppDao
 
@@ -457,6 +461,15 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Columnas anulables: las filas ya existentes quedan en NULL y la
+                // caratula se resuelve al vuelo cuando falta.
+                database.execSQL("ALTER TABLE `play_stats` ADD COLUMN `artworkUri` TEXT")
+                database.execSQL("ALTER TABLE `play_stats` ADD COLUMN `albumId` INTEGER")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -464,7 +477,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "app_database"
                 )
-                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16)
+                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17)
                     .build()
                 INSTANCE = instance
                 instance

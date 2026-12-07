@@ -481,6 +481,13 @@ class PlaybackConnection @Inject constructor(
                 lastStatAt = now
                 val day = java.time.LocalDate.now().toString()
                 val previous = appDao.getPlayStat(day, uri)
+                // Caratula para las historias: la del album si es audio local,
+                // la del propio item si es video o contenido remoto.
+                val albumId = queueItem?.albumId
+                val artworkUri = when {
+                    albumId != null && albumId > 0L -> MediaUtils.albumArtUri(albumId).toString()
+                    else -> _mediaController.value?.currentMediaItem?.mediaMetadata?.artworkUri?.toString()
+                } ?: previous?.artworkUri
                 appDao.upsertPlayStat(
                     com.mohamedaminelouati.oplayer.data.PlayStat(
                         day = day,
@@ -490,6 +497,8 @@ class PlaybackConnection @Inject constructor(
                         isVideo = resolvedIsVideo,
                         playCount = (previous?.playCount ?: 0) + 1,
                         durationMs = if (finalDuration > 0L) finalDuration else (previous?.durationMs ?: 0L),
+                        artworkUri = artworkUri,
+                        albumId = albumId ?: previous?.albumId,
                     )
                 )
             }
