@@ -1050,7 +1050,7 @@ fun YouTubeScreen(
 }
 
 @Composable
-private fun FlyingDownloadThumb(thumb: String?) {
+internal fun FlyingDownloadThumb(thumb: String?) {
     androidx.compose.animation.AnimatedVisibility(
         visible = thumb != null,
         enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120)) +
@@ -1083,7 +1083,7 @@ private fun FlyingDownloadThumb(thumb: String?) {
 }
 
 @Composable
-private fun DownloadChip(onOpenDownloads: () -> Unit) {
+internal fun DownloadChip(onOpenDownloads: () -> Unit) {
     val ds = YouTubeDownloader.state.collectAsStateWithLifecycle().value ?: return
     val active = !ds.done
     Card(
@@ -1152,7 +1152,7 @@ private fun DownloadChip(onOpenDownloads: () -> Unit) {
 }
 
 @Composable
-private fun HomeFeed(
+internal fun HomeFeed(
     state: YouTubeSectionState,
     subscriptions: List<YtSubscription>,
     watchHistory: List<com.mohamedaminelouati.oplayer.data.PlayStat>,
@@ -1291,7 +1291,7 @@ private fun HomeFeed(
 }
 
 @Composable
-private fun Shelf(
+internal fun Shelf(
     title: String,
     items: List<YouTubeItem>,
     savedIds: Set<String>,
@@ -1329,7 +1329,7 @@ private fun Shelf(
 }
 
 @Composable
-private fun VideoCard(
+internal fun VideoCard(
     item: YouTubeItem,
     saved: Boolean,
     subscribed: Boolean,
@@ -1428,7 +1428,7 @@ private fun VideoCard(
 }
 
 @Composable
-private fun ResultsList(
+internal fun ResultsList(
     state: YouTubeSectionState,
     savedIds: Set<String>,
     subscriptions: List<YtSubscription>,
@@ -1491,7 +1491,7 @@ private fun ResultsList(
 }
 
 @Composable
-private fun ShortsPager(
+internal fun ShortsPager(
     items: List<YouTubeItem>,
     playbackConnection: com.mohamedaminelouati.oplayer.media.PlaybackConnection?,
     savedIds: Set<String>,
@@ -1684,7 +1684,7 @@ private fun ShortsPager(
 }
 
 @Composable
-private fun ShortsActionRail(
+internal fun ShortsActionRail(
     modifier: Modifier = Modifier,
     item: YouTubeItem?,
     saved: Boolean,
@@ -1725,7 +1725,7 @@ private fun ShortsActionRail(
 }
 
 @Composable
-private fun RailAction(
+internal fun RailAction(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     onClick: () -> Unit,
@@ -1753,7 +1753,7 @@ private fun RailAction(
 }
 
 @Composable
-private fun ShortsActions(
+internal fun ShortsActions(
     modifier: Modifier = Modifier,
     item: YouTubeItem?,
     saved: Boolean,
@@ -1817,7 +1817,7 @@ private fun ShortsActions(
 }
 
 @Composable
-private fun ShortAction(
+internal fun ShortAction(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     onClick: () -> Unit,
@@ -1842,7 +1842,7 @@ private fun ShortAction(
 }
 
 @Composable
-private fun FollowedArtistsList(
+internal fun FollowedArtistsList(
     artists: List<YouTubeItem>,
     onOpen: (YouTubeItem) -> Unit,
     onUnfollow: (YouTubeItem) -> Unit,
@@ -1917,7 +1917,7 @@ private fun FollowedArtistsList(
 }
 
 @Composable
-private fun SubscriptionsList(
+internal fun SubscriptionsList(
     subscriptions: List<YtSubscription>,
     onOpenChannel: (String, String) -> Unit,
     onUnsubscribe: (String) -> Unit,
@@ -1974,7 +1974,7 @@ private fun SubscriptionsList(
 }
 
 @Composable
-private fun WatchHistoryList(
+internal fun WatchHistoryList(
     history: List<com.mohamedaminelouati.oplayer.data.PlayStat>,
     onPlay: (YouTubeItem) -> Unit,
 ) {
@@ -2022,7 +2022,7 @@ private fun WatchHistoryList(
 }
 
 @Composable
-private fun UpdateRow(update: YtChannelUpdate, onClick: () -> Unit) {
+internal fun UpdateRow(update: YtChannelUpdate, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2045,7 +2045,7 @@ private fun UpdateRow(update: YtChannelUpdate, onClick: () -> Unit) {
 }
 
 @Composable
-private fun LoadingSkeleton() {
+internal fun LoadingSkeleton() {
     Column(modifier = Modifier.fillMaxSize().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         repeat(3) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2064,7 +2064,7 @@ private fun LoadingSkeleton() {
 }
 
 @Composable
-private fun DownloadOptionRow(option: DownloadOption, selected: Boolean, onClick: () -> Unit) {
+internal fun DownloadOptionRow(option: DownloadOption, selected: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2087,7 +2087,7 @@ private fun DownloadOptionRow(option: DownloadOption, selected: Boolean, onClick
     }
 }
 
-private fun formatSize(bytes: Long): String {
+internal fun formatSize(bytes: Long): String {
     val mb = bytes / (1024.0 * 1024.0)
     return when {
         mb >= 1024 -> String.format("%.1f GB", mb / 1024.0)
@@ -2097,7 +2097,7 @@ private fun formatSize(bytes: Long): String {
 }
 
 @Composable
-private fun YouTubeRow(
+internal fun YouTubeRow(
     item: YouTubeItem,
     resolving: Boolean,
     musicMode: Boolean,
@@ -2182,7 +2182,7 @@ private fun YouTubeRow(
 }
 
 @Composable
-private fun MusicExplore(
+internal fun MusicExplore(
     state: YouTubeSectionState,
     savedIds: Set<String>,
     subscriptions: List<YtSubscription>,
@@ -2256,7 +2256,7 @@ private fun MusicExplore(
 }
 
 @Composable
-private fun ExploreHeader(title: String) {
+internal fun ExploreHeader(title: String) {
     Text(
         title,
         style = MaterialTheme.typography.titleMedium,
@@ -2266,7 +2266,7 @@ private fun ExploreHeader(title: String) {
 }
 
 @Composable
-private fun MusicCard(
+internal fun MusicCard(
     item: YouTubeItem,
     circular: Boolean = false,
     onClick: () -> Unit,
@@ -2303,7 +2303,7 @@ private fun MusicCard(
 }
 
 @Composable
-private fun YouTubeSearchDialog(
+internal fun YouTubeSearchDialog(
     state: YouTubeSectionState,
     musicMode: Boolean,
     savedIds: Set<String>,

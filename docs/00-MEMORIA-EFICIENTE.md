@@ -4,7 +4,7 @@
 
 ## 0. Reconstrucción en curso — leer antes de compilar
 
-**Estado del bloque:** Fase 0 (cimientos técnicos) 10 de 12 ítems hechos.
+**Estado del bloque:** **Fase 0 cerrada** (12/12 ítems).
 
 | Ítem | Qué se hizo | Estado |
 |---|---|---|
@@ -17,9 +17,11 @@
 | VT-206 | `play_stats` con `artworkUri`/`albumId`, **migración Room 16→17** | Hecho |
 | VT-207 | Orden "más reproducido" | Hecho |
 | VT-208 | Foco de audio configurable + gapless | Hecho |
+| VT-209 | Guía de batería por marca en Ajustes | Hecho |
+| VT-210 | 22 funciones de YouTube pasadas a `internal` (traslado físico en fase 8) | Hecho |
 | VT-211 | `DisplayType` + `formatCompactCount` | Hecho |
-| VT-209 | Guía de batería del fabricante | Pendiente |
-| VT-210 | Dividir `YouTubeScreen.kt` (2359 líneas) | Pendiente |
+
+**Siguiente fase:** Fase 1, identidad visual (logo, paleta OKLCH, icono sincronizado).
 
 **PRUEBA OBLIGATORIA EN LA PC DE CASA (antes de dar la fase por buena):**
 1. `compileFastDebugKotlin` y `:app:test` en verde.

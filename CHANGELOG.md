@@ -47,6 +47,11 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 - **Guía de batería y segundo plano** (VT-209): sección nueva en Ajustes con los pasos
   por marca (Xiaomi, Samsung, Huawei, OPPO, Vivo y Android puro) para que el sistema no
   mate el servicio, más un botón que abre los ajustes de optimización de batería.
+- **Componentes de YouTube preparados para dividirse** (VT-210, parcial): las 22
+  funciones de presentación de `YouTubeScreen` pasan de `private` a `internal`, así que
+  ya se pueden mover a archivos propios sin romper referencias. La pantalla principal
+  sigue en su archivo y no hubo cambio de comportamiento. El traslado físico de cada
+  bloque se hará en la fase 8, compilando entre cada extracción.
 - Permisos nuevos en el manifiesto: `WAKE_LOCK` y `ACCESS_WIFI_STATE`.
 
 ## [1.5.0] - 2026-12-06
