@@ -462,4 +462,6 @@
     <string name="sort_duration_asc">Duration (Shortest)</string>
     <string name="sort_duration_desc">Duration (Longest)</string>
     <string name="sort_most_played">Most Played</string>
+    <string name="section_battery_guide">Battery and background</string>
+    <string name="settings_battery_desc">Stop the system from cutting playback</string>
 </resources>

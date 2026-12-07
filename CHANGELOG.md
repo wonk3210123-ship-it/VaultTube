@@ -44,6 +44,9 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 - **Tokens tipográficos expresivos** (VT-211): `DisplayType` con `heroNumber`,
   `posterTitle`, `chapterTag` y `creditsLine`, más `formatCompactCount` para mostrar
   "1,2 mil" en vez de "1234". Se usarán en las historias de Mi música.
+- **Guía de batería y segundo plano** (VT-209): sección nueva en Ajustes con los pasos
+  por marca (Xiaomi, Samsung, Huawei, OPPO, Vivo y Android puro) para que el sistema no
+  mate el servicio, más un botón que abre los ajustes de optimización de batería.
 - Permisos nuevos en el manifiesto: `WAKE_LOCK` y `ACCESS_WIFI_STATE`.
 
 ## [1.5.0] - 2026-12-06

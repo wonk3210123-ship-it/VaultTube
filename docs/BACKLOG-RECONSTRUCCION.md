@@ -52,7 +52,7 @@ Correspondencia entre las fases temáticas de abajo y el orden real:
 | VT-206 | `PlayStat` guarda `artworkUri` y `albumId` (migración Room 16→17) | M-16 | **Hecha** |
 | VT-207 | `MediaSortOrder`: A-Z y duración ya existían; añadido "más reproducido" | M-12 | **Hecha** |
 | VT-208 | Foco de audio configurable + gapless (`setPauseAtEndOfMediaItems(false)`) | M-12 | **Hecha** |
-| VT-209 | Guía de batería del fabricante ("Evitar que se detenga") | M-17 | Nueva |
+| VT-209 | Guía de batería del fabricante ("Evitar que se detenga") | M-17 | **Hecha** |
 | VT-210 | Dividir `YouTubeScreen.kt` (2359 líneas) antes de crecer | M-07 | Nueva |
 | VT-211 | Tokens de diseño: `heroNumber`, `posterTitle`, `chapterTag`; tríada en fase 11 | M-14/M-15 | **Hecha** |
 

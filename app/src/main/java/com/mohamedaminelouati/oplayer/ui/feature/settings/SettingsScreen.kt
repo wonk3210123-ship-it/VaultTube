@@ -55,6 +55,7 @@ enum class SettingsPage(
     SECURITY(R.string.section_security, R.string.settings_security_desc, Icons.Default.Lock),
     EXCLUDED_FOLDERS(R.string.section_excluded_folders, R.string.settings_excluded_desc, Icons.Default.FolderOff),
     NOTIFICATIONS(R.string.section_notification_controls, R.string.settings_notifications_desc, Icons.Default.Notifications),
+    BATTERY(R.string.section_battery_guide, R.string.settings_battery_desc, Icons.Default.BatteryAlert),
     ABOUT(R.string.section_about, R.string.settings_about_desc, Icons.Default.Info)
 }
 
@@ -114,6 +115,7 @@ private val allSearchableSettings = listOf(
     SearchableSettingItem(R.string.manage_locked_items, R.string.manage_locked_items_sub, SettingsPage.SECURITY),
     SearchableSettingItem(R.string.section_excluded_folders, R.string.settings_excluded_desc, SettingsPage.EXCLUDED_FOLDERS),
     SearchableSettingItem(R.string.section_notification_controls, R.string.settings_notifications_desc, SettingsPage.NOTIFICATIONS),
+    SearchableSettingItem(R.string.section_battery_guide, R.string.settings_battery_desc, SettingsPage.BATTERY),
     SearchableSettingItem(R.string.about_developer, R.string.about_dev_sub, SettingsPage.ABOUT),
     SearchableSettingItem(R.string.view_source_code, R.string.view_source_sub, SettingsPage.ABOUT)
 )
@@ -441,6 +443,7 @@ fun SettingsScreen(
                         SettingsPage.SECURITY -> SettingsSecuritySection(videoViewModel)
                         SettingsPage.EXCLUDED_FOLDERS -> SettingsExcludedFoldersSection(videoViewModel)
                         SettingsPage.NOTIFICATIONS -> SettingsNotificationSection(videoViewModel)
+                        SettingsPage.BATTERY -> SettingsBatteryGuideSection(context)
                         SettingsPage.ABOUT -> SettingsAboutSection(
                             onShowDeveloper = { showAboutDeveloperDialog = true },
                             versionName = versionName,

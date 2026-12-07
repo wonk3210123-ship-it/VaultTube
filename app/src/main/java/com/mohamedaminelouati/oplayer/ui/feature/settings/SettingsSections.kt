@@ -1929,3 +1929,96 @@ private fun CrossfadeSetting() {
         }
     }
 }
+
+/**
+ * Guia para que el sistema no mate el servicio de reproduccion en segundo plano.
+ * MIUI y otras capas cierran procesos de forma agresiva, y sin el ajuste manual la
+ * musica se corta aunque el foreground service este activo (VT-209).
+ */
+@Composable
+fun SettingsBatteryGuideSection(context: android.content.Context) {
+    val brands = listOf(
+        "Xiaomi / Redmi / POCO" to
+            "Ajustes > Bateria y rendimiento > Ahorro de bateria > Sin restricciones. " +
+            "Ademas activa Inicio automatico para VaultTube.",
+        "Samsung" to
+            "Ajustes > Bateria > Limites de uso en segundo plano. " +
+            "Quita VaultTube de las apps que el sistema suspende.",
+        "Huawei / Honor" to
+            "Ajustes > Bateria > Inicio de aplicaciones > VaultTube > " +
+            "Administrar manualmente: activa todos los permisos.",
+        "OPPO / Realme / OnePlus" to
+            "Ajustes > Bateria > Optimizacion de bateria > VaultTube > No optimizar.",
+        "Vivo / iQOO" to
+            "Ajustes > Bateria > Consumo elevado en segundo plano. " +
+            "Permite que VaultTube siga activo.",
+        "Android puro" to
+            "Ajustes > Apps > VaultTube > Bateria > Sin restricciones.",
+    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        ),
+    ) {
+        Column {
+            ListItem(
+                headlineContent = {
+                    Text("Si la musica se corta sola", fontWeight = FontWeight.Medium)
+                },
+                supportingContent = {
+                    Text(
+                        "Muchos telefonos cierran la reproduccion en segundo plano. " +
+                            "Estos ajustes lo evitan y van por marca.",
+                    )
+                },
+                leadingContent = { SettingIcon(Icons.Default.BatteryAlert) },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            )
+
+            brands.forEach { (brand, steps) ->
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+                )
+                ListItem(
+                    headlineContent = { Text(brand, fontWeight = FontWeight.Medium) },
+                    supportingContent = { Text(steps) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                )
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+            )
+            ListItem(
+                headlineContent = {
+                    Text("Abrir los ajustes de bateria", fontWeight = FontWeight.Medium)
+                },
+                supportingContent = {
+                    Text("Abre la pantalla del sistema para quitar la restriccion.")
+                },
+                leadingContent = { SettingIcon(Icons.Default.Settings) },
+                modifier = Modifier.clickable {
+                    val intent = android.content.Intent(
+                        android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
+                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { context.startActivity(intent) }
+                        .onFailure {
+                            runCatching {
+                                context.startActivity(
+                                    android.content.Intent(
+                                        android.provider.Settings.ACTION_SETTINGS,
+                                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }
+                        }
+                },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            )
+        }
+    }
+}

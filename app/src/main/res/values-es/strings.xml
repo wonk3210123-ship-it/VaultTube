@@ -459,4 +459,7 @@
     <string name="sort_size_desc">Tamaño (Más grande)</string>
     <string name="sort_duration_asc">Duración (Más corta)</string>
     <string name="sort_duration_desc">Duración (Más larga)</string>
+    <string name="sort_most_played">Más reproducido</string>
+    <string name="section_battery_guide">Batería y segundo plano</string>
+    <string name="settings_battery_desc">Evita que el sistema corte la reproducción</string>
 </resources>
