@@ -30,6 +30,12 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
   anulables). Al registrar una reproducción se resuelve la carátula del álbum si es
   audio local, o la del item si es vídeo o remoto. Las páginas de artista y canción
   pintan la imagen y caen a la inicial o al icono cuando no hay.
+- **El botón de reproducir queda centrado de verdad** (VT-204): nuevo componente
+  `MusicPlayerControls` compartido por el reproductor local y el de YouTube Music.
+  Antes la fila usaba `SpaceEvenly` con cuatro o cinco elementos y el play aparecía
+  unos 100 px a la derecha en el Xiaomi 12. Ahora va anclado en un `Box` al centro
+  geométrico, con laterales de igual peso, y el reproductor de YouTube Music respeta
+  el inset de la barra de navegación.
 - Permisos nuevos en el manifiesto: `WAKE_LOCK` y `ACCESS_WIFI_STATE`.
 
 ## [1.5.0] - 2026-12-06

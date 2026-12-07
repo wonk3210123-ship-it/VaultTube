@@ -373,50 +373,17 @@ fun AudioPlayerContent(
         }
 
         val controls: @Composable () -> Unit = {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = if (isLandscape) 8.dp else 32.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                PlaybackModeButton(
-                    mode = PlaybackMode.of(isShuffle, repeatMode),
-                    onClick = onCyclePlaybackMode,
-                )
-
-                IconButton(onClick = { player.seekToPrevious() }, enabled = hasPrevious) {
-                    Icon(
-                        Icons.Default.SkipPrevious,
-                        contentDescription = stringResource(R.string.action_previous),
-                        modifier = Modifier.size(36.dp),
-                        tint = if (hasPrevious) Color.White else Color.White.copy(alpha = 0.3f)
-                    )
-                }
-
-                FilledIconButton(
-                    onClick = onPlayPauseClick,
-                    modifier = Modifier.size(84.dp),
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = Color.White,
-                        contentColor = Color.Black
-                    )
-                ) {
-                    Icon(
-                        if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = stringResource(R.string.action_play_pause),
-                        modifier = Modifier.size(44.dp)
-                    )
-                }
-
-                IconButton(onClick = { player.seekToNext() }, enabled = hasNext) {
-                    Icon(
-                        Icons.Default.SkipNext,
-                        contentDescription = stringResource(R.string.action_next),
-                        modifier = Modifier.size(36.dp),
-                        tint = if (hasNext) Color.White else Color.White.copy(alpha = 0.3f)
-                    )
-                }
-            }
+            MusicPlayerControls(
+                isPlaying = isPlaying,
+                hasPrevious = hasPrevious,
+                hasNext = hasNext,
+                onPlayPauseClick = onPlayPauseClick,
+                onPreviousClick = { player.seekToPrevious() },
+                onNextClick = { player.seekToNext() },
+                playbackMode = PlaybackMode.of(isShuffle, repeatMode),
+                onCyclePlaybackMode = onCyclePlaybackMode,
+                modifier = Modifier.padding(bottom = if (isLandscape) 8.dp else 32.dp),
+            )
         }
 
         if (isLandscape) {

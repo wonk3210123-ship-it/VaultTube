@@ -67,6 +67,7 @@ fun PlaybackModeButton(
     mode: PlaybackMode,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    activeColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     val icon = when (mode) {
         PlaybackMode.SHUFFLE -> Icons.Default.Shuffle
@@ -85,7 +86,7 @@ fun PlaybackModeButton(
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = if (active) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.5f),
+            tint = if (active) activeColor else Color.White.copy(alpha = 0.5f),
             modifier = Modifier.size(26.dp),
         )
     }

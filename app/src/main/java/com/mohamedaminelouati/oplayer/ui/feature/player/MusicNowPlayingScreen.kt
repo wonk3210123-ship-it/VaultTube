@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,7 +24,6 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -260,44 +258,32 @@ fun MusicNowPlayingScreen(
 
             Spacer(Modifier.height(12.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PlaybackModeButton(
-                    mode = controller.currentPlaybackMode(),
-                    onClick = { controller?.cyclePlaybackMode() },
-                )
-                IconButton(onClick = {
+            MusicPlayerControls(
+                isPlaying = isPlaying,
+                hasPrevious = (controller?.mediaItemCount ?: 0) > 1 ||
+                    (controller?.hasPreviousMediaItem() ?: false),
+                hasNext = (controller?.mediaItemCount ?: 0) > 1 ||
+                    (controller?.hasNextMediaItem() ?: false),
+                onPlayPauseClick = { if (isPlaying) controller?.pause() else controller?.play() },
+                onPreviousClick = {
                     if ((controller?.mediaItemCount ?: 0) > 1) {
                         controller?.seekToPreviousMediaItem()
                     } else {
                         controller?.seekToPrevious()
                     }
-                }) {
-                    Icon(Icons.Default.SkipPrevious, contentDescription = "Anterior")
-                }
-                FilledIconButton(
-                    onClick = { if (isPlaying) controller?.pause() else controller?.play() },
-                    modifier = Modifier.size(72.dp),
-                ) {
-                    Icon(
-                        if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlaying) "Pausar" else "Reproducir",
-                        modifier = Modifier.size(36.dp),
-                    )
-                }
-                IconButton(onClick = {
+                },
+                onNextClick = {
                     if ((controller?.mediaItemCount ?: 0) > 1) {
                         controller?.seekToNextMediaItem()
                     } else {
                         controller?.seekToNext()
                     }
-                }) {
-                    Icon(Icons.Default.SkipNext, contentDescription = "Siguiente")
-                }
-            }
+                },
+                playbackMode = controller.currentPlaybackMode(),
+                onCyclePlaybackMode = { controller?.cyclePlaybackMode() },
+                activeColor = animatedTint,
+                showNavigationBarPadding = true,
+            )
         }
     }
 

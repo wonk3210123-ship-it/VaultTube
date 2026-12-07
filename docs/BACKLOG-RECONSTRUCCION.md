@@ -47,7 +47,7 @@ Correspondencia entre las fases temáticas de abajo y el orden real:
 | VT-201 | `player.setWakeMode(C.WAKE_MODE_NETWORK)` + permiso `WAKE_LOCK` | Diagnóstico propio | **Hecha** |
 | VT-202 | `WifiLock` para streams de YouTube con pantalla apagada | Diagnóstico propio | **Hecha** (cubierto por `WAKE_MODE_NETWORK`) |
 | VT-203 | Guardar/restaurar cola completa al morir el proceso | Diagnóstico propio | **Hecha** |
-| VT-204 | Componente único `MusicPlayerControls` (play centrado ±2 px, insets) | M-09 | Nueva |
+| VT-204 | Componente único `MusicPlayerControls` (play centrado ±2 px, insets) | M-09 | **Hecha** |
 | VT-205 | `SeekBarStyle` tipado en vez de `String`; selector en Ajustes | M-04 | Nueva |
 | VT-206 | `PlayStat` guarda `artworkUri` y `albumId` (migración Room 16→17) | M-16 | **Hecha** |
 | VT-207 | `MediaSortOrder`: A-Z y duración ya existían; añadido "más reproducido" | M-12 | **Hecha** |
