@@ -254,6 +254,7 @@ fun MusicNowPlayingScreen(
                 activeColor = animatedTint,
                 waveform = waveform,
                 style = seekBarStyle,
+                seekBarStyle = com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle.fromKey(seekBarStyle),
             )
 
             Spacer(Modifier.height(12.dp))

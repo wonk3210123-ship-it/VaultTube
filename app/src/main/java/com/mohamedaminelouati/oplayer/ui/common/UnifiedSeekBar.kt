@@ -46,7 +46,9 @@ fun UnifiedSeekBar(
     inactiveColor: Color = Color.White.copy(alpha = 0.24f),
     waveform: List<Float> = emptyList(),
     style: String = "line",
+    seekBarStyle: SeekBarStyle? = null,
 ) {
+    val resolvedStyle = seekBarStyle ?: SeekBarStyle.fromKey(style)
     var dragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableStateOf(0f) }
     val hapticGate = rememberHaptics()
@@ -76,7 +78,7 @@ fun UnifiedSeekBar(
                     onSeeking(false)
                 },
             )
-        } else if (style == "dots") {
+        } else if (resolvedStyle == SeekBarStyle.DOTS) {
             DotsSeekBar(
                 fraction = fraction,
                 activeColor = activeColor,

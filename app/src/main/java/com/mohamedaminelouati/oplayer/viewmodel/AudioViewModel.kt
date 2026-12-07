@@ -615,6 +615,13 @@ class AudioViewModel @Inject constructor(
         playbackConnection.setSkipSilenceEnabled(enabled, persist)
     }
 
+    val seekBarStyle: StateFlow<String> = themePreferences.seekBarStyle
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "line")
+
+    fun setSeekBarStyle(style: com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle) {
+        viewModelScope.launch { themePreferences.saveSeekBarStyle(style.key) }
+    }
+
     fun setBrightnessScope(scope: BrightnessScope) {
         viewModelScope.launch { themePreferences.saveBrightnessScope(scope) }
     }

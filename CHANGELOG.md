@@ -36,6 +36,11 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
   unos 100 px a la derecha en el Xiaomi 12. Ahora va anclado en un `Box` al centro
   geométrico, con laterales de igual peso, y el reproductor de YouTube Music respeta
   el inset de la barra de navegación.
+- **Estilo de barra de progreso tipado** (VT-205): nuevo enum `SeekBarStyle` con
+  claves estables (`line`, `dots`, `wave`, `water`, `fire`, `electric`, `gas`,
+  `smoke`). `UnifiedSeekBar` acepta el enum además del texto, y `AudioViewModel`
+  expone `seekBarStyle` y `setSeekBarStyle`, que antes no tenía quién los llamara.
+  Los cinco efectos animados quedan declarados y se implementan en la fase 9.
 - Permisos nuevos en el manifiesto: `WAKE_LOCK` y `ACCESS_WIFI_STATE`.
 
 ## [1.5.0] - 2026-12-06
