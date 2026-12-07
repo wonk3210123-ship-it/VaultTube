@@ -12,7 +12,13 @@ enum class MediaSortOrder(val label: String, @StringRes val labelRes: Int) {
     SIZE_ASC("Size (Smallest)", R.string.sort_size_asc),
     SIZE_DESC("Size (Largest)", R.string.sort_size_desc),
     DURATION_ASC("Duration (Shortest)", R.string.sort_duration_asc),
-    DURATION_DESC("Duration (Longest)", R.string.sort_duration_desc)
+    DURATION_DESC("Duration (Longest)", R.string.sort_duration_desc),
+
+    /**
+     * Ordena por veces reproducidas. Requiere el mapa de reproducciones de
+     * `play_stats`; sin el, se comporta como el orden por fecha.
+     */
+    MOST_PLAYED("Most Played", R.string.sort_most_played)
 }
 
 fun String?.toMediaSortOrder(): MediaSortOrder {
@@ -20,7 +26,10 @@ fun String?.toMediaSortOrder(): MediaSortOrder {
 }
 
 @JvmName("sortVideos")
-fun List<VideoModel>.sortedWithOrder(order: MediaSortOrder): List<VideoModel> {
+fun List<VideoModel>.sortedWithOrder(
+    order: MediaSortOrder,
+    playCounts: Map<String, Int> = emptyMap(),
+): List<VideoModel> {
     return when (order) {
         MediaSortOrder.DATE_DESC -> sortedByDescending { it.id }
         MediaSortOrder.DATE_ASC -> sortedBy { it.id }
@@ -30,11 +39,15 @@ fun List<VideoModel>.sortedWithOrder(order: MediaSortOrder): List<VideoModel> {
         MediaSortOrder.SIZE_DESC -> sortedByDescending { it.size }
         MediaSortOrder.DURATION_ASC -> sortedBy { it.duration }
         MediaSortOrder.DURATION_DESC -> sortedByDescending { it.duration }
+        MediaSortOrder.MOST_PLAYED -> sortedByDescending { playCounts[it.uri.toString()] ?: 0 }
     }
 }
 
 @JvmName("sortAudios")
-fun List<AudioModel>.sortedWithOrder(order: MediaSortOrder): List<AudioModel> {
+fun List<AudioModel>.sortedWithOrder(
+    order: MediaSortOrder,
+    playCounts: Map<String, Int> = emptyMap(),
+): List<AudioModel> {
     return when (order) {
         MediaSortOrder.DATE_DESC -> sortedByDescending { it.id }
         MediaSortOrder.DATE_ASC -> sortedBy { it.id }
@@ -44,6 +57,7 @@ fun List<AudioModel>.sortedWithOrder(order: MediaSortOrder): List<AudioModel> {
         MediaSortOrder.SIZE_DESC -> sortedByDescending { it.size }
         MediaSortOrder.DURATION_ASC -> sortedBy { it.duration }
         MediaSortOrder.DURATION_DESC -> sortedByDescending { it.duration }
+        MediaSortOrder.MOST_PLAYED -> sortedByDescending { playCounts[it.uri.toString()] ?: 0 }
     }
 }
 
@@ -58,5 +72,6 @@ fun List<FolderNode>.sortedWithOrder(order: MediaSortOrder): List<FolderNode> {
         MediaSortOrder.DURATION_ASC -> sortedBy { it.videoCount }
         MediaSortOrder.DATE_DESC -> this
         MediaSortOrder.DATE_ASC -> reversed()
+        MediaSortOrder.MOST_PLAYED -> this
     }
 }

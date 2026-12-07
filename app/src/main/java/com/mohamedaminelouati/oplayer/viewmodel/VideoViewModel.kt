@@ -361,6 +361,24 @@ class VideoViewModel @Inject constructor(
         }
         .map { resource -> if (resource is Resource.Success) resource.data ?: emptyList() else emptyList() }
 
+    /**
+     * Reproducciones por URI, sumando todos los dias registrados en `play_stats`.
+     * Alimenta el orden "mas reproducido" de la biblioteca.
+     */
+    val playCountsByUri: StateFlow<Map<String, Int>> = run {
+        val dao = com.mohamedaminelouati.oplayer.data.AppDatabase
+            .getDatabase(getApplication())
+            .appDao()
+        dao.getPlayStatsSinceFlow("0000-00-00")
+            .map { stats ->
+                stats.groupBy { it.mediaUri }.mapValues { (_, rows) ->
+                    rows.sumOf { it.playCount }
+                }
+            }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+    }
+
     val videos: StateFlow<List<VideoModel>> = combine(rawVideos, excludedFolders) { videoList, excluded ->
         if (excluded.isEmpty()) videoList
         else videoList.filter {

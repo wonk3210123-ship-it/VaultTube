@@ -326,6 +326,7 @@ fun HomeScreen(
                 MediaSortOrder.SIZE_ASC -> combined.sortedBy { it.size }
                 MediaSortOrder.DURATION_DESC -> combined.sortedByDescending { it.duration }
                 MediaSortOrder.DURATION_ASC -> combined.sortedBy { it.duration }
+                MediaSortOrder.MOST_PLAYED -> combined
             }
         }
     }
@@ -337,7 +338,7 @@ fun HomeScreen(
             MediaSortOrder.NAME_ASC -> list.sortedBy { it.name.lowercase() }
             MediaSortOrder.NAME_DESC -> list.sortedByDescending { it.name.lowercase() }
             MediaSortOrder.DATE_ASC -> list.sortedBy { it.createdAt }
-            MediaSortOrder.DATE_DESC, MediaSortOrder.SIZE_DESC, MediaSortOrder.SIZE_ASC, MediaSortOrder.DURATION_DESC, MediaSortOrder.DURATION_ASC -> list.sortedByDescending { it.createdAt }
+            MediaSortOrder.DATE_DESC, MediaSortOrder.SIZE_DESC, MediaSortOrder.SIZE_ASC, MediaSortOrder.DURATION_DESC, MediaSortOrder.DURATION_ASC, MediaSortOrder.MOST_PLAYED -> list.sortedByDescending { it.createdAt }
         }
     }
 
@@ -353,6 +354,7 @@ fun HomeScreen(
             MediaSortOrder.DATE_DESC -> list.sortedWith(compareByDescending<RecentPlayback> { it.lastPlayed }.thenByDescending { it.uri })
             MediaSortOrder.DURATION_DESC, MediaSortOrder.SIZE_DESC -> list.sortedWith(compareByDescending<RecentPlayback> { it.duration }.thenByDescending { it.lastPlayed })
             MediaSortOrder.DURATION_ASC, MediaSortOrder.SIZE_ASC -> list.sortedWith(compareBy<RecentPlayback> { it.duration }.thenByDescending { it.lastPlayed })
+            MediaSortOrder.MOST_PLAYED -> list.sortedWith(compareByDescending<RecentPlayback> { it.lastPlayed }.thenByDescending { it.uri })
         }
     }
 

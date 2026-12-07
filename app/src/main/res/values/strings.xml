@@ -461,4 +461,5 @@
     <string name="sort_size_desc">Size (Largest)</string>
     <string name="sort_duration_asc">Duration (Shortest)</string>
     <string name="sort_duration_desc">Duration (Longest)</string>
+    <string name="sort_most_played">Most Played</string>
 </resources>
