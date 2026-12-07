@@ -4,6 +4,27 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
 ## [Sin publicar]
 
+### Navegación (fase 2, parcial)
+- **`AppSection` con orden de pager** (VT-500): nuevo `paged`, `fromIndex` e
+  `indexOf`. Sin `@Parcelize`: el proyecto no aplica el plugin `kotlin-parcelize`, así
+  que para `rememberSaveable` se guarda el índice como `Int`.
+- **`SectionScrollGate`** (VT-501): puerta que decide si el swipe global puede cambiar
+  de sección. Regla: solo en la raíz de cada sección, para no chocar con los pagers
+  internos (pestañas de la biblioteca, Shorts, historias, cover flow). El `onDispose`
+  siempre devuelve el gesto.
+- **`SectionBottomBar`** (VT-503): barra inferior propia de cada sección con sus cuatro
+  apartados reales, y long-press que abre el selector.
+- **`SectionSwitcherSheet`** (VT-504): hoja con las cuatro secciones y el aviso
+  «Estás aquí».
+- **`SectionPager`** (VT-500): pager de cuatro páginas con
+  `beyondViewportPageCount = 0` y `userScrollEnabled` gobernado por la puerta.
+
+> **Pendiente para cerrar la fase:** conectar `SectionPager`, `SectionBottomBar` y
+> `SectionScrollGate` dentro de `MainActivity` (sustituir el `when (section)` y el
+> `NavigationBar` actual). No se hizo en esta sesión porque exige reescribir más de 100
+> líneas del archivo y no hay compilación disponible aquí: se hará con la PC de casa
+> delante, compilando entre pasos.
+
 ### Identidad visual (fase 1)
 - **Paleta base nueva** (VT-521): se sustituye el naranja `#FF5500` sobre azul
   `#38BDF8` del fork por una armonía calculada: violeta índigo `#6D5AE6`, cian
