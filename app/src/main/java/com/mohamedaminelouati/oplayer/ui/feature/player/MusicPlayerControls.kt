@@ -81,7 +81,13 @@ fun MusicPlayerControls(
                         activeColor = activeColor,
                     )
                 }
-                IconButton(onClick = onPreviousClick, enabled = hasPrevious) {
+                // VT-436: el icono mide 36 dp pero el boton conserva las 48 dp
+                // minimas de area tactil que pide la guia de accesibilidad.
+                IconButton(
+                    onClick = onPreviousClick,
+                    enabled = hasPrevious,
+                    modifier = Modifier.size(48.dp),
+                ) {
                     Icon(
                         Icons.Default.SkipPrevious,
                         contentDescription = stringResource(R.string.action_previous),
@@ -98,7 +104,11 @@ fun MusicPlayerControls(
                 horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onNextClick, enabled = hasNext) {
+                IconButton(
+                    onClick = onNextClick,
+                    enabled = hasNext,
+                    modifier = Modifier.size(48.dp),
+                ) {
                     Icon(
                         Icons.Default.SkipNext,
                         contentDescription = stringResource(R.string.action_next),

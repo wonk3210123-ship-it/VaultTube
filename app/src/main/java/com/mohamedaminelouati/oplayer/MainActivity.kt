@@ -54,6 +54,7 @@ import com.mohamedaminelouati.oplayer.viewmodel.ThemeViewModel
 import com.mohamedaminelouati.oplayer.ui.feature.player.AudioPlayerScreen
 import com.mohamedaminelouati.oplayer.media.PlaybackConnection
 import com.mohamedaminelouati.oplayer.ui.common.NowPlayingBar
+import com.mohamedaminelouati.oplayer.ui.common.rememberReduceMotion
 import com.mohamedaminelouati.oplayer.util.findActivity
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -649,14 +650,18 @@ fun MainScreen(
     var section by rememberSaveable { mutableStateOf(AppSection.PLAYER) }
     val youtubeState = remember { YouTubeSectionState() }
     val youtubeMusicState = remember { YouTubeSectionState() }
+    val reduceMotion = rememberReduceMotion()
 
     Scaffold(
         bottomBar = {
             Column {
+                // VT-435: con "reducir movimiento" no se anima el mini reproductor.
                 AnimatedVisibility(
                     visible = currentMediaItem != null && !isSelectionActive,
-                    enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                    exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+                    enter = if (reduceMotion) EnterTransition.None
+                    else slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                    exit = if (reduceMotion) ExitTransition.None
+                    else slideOutVertically(targetOffsetY = { it }) + fadeOut()
                 ) {
                     NowPlayingBar(
                         playbackConnection = playbackConnection,

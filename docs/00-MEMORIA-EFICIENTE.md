@@ -5,7 +5,8 @@
 ## 0. Reconstrucción en curso — leer antes de compilar
 
 **Estado del bloque:** **Fase 0 cerrada** (12/12 ítems) · **Fase 1 cerrada** ·
-**Fase 2 parcial** (piezas creadas, sin conectar en `MainActivity`).
+**Fase 2 parcial** (piezas creadas, sin conectar en `MainActivity`) · **Fase 14
+iniciada**: VT-435 y VT-436 hechas y compiladas.
 
 **Compilación verificada (2026-12-07, PC de trabajo):** `:app:compileFastDebugKotlin`
 en verde y `:app:test` con **75/75**. Antes de eso, `origin/master` (`e19e913`) **no

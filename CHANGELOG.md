@@ -4,6 +4,18 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
 ## [Sin publicar]
 
+### Accesibilidad (fase 14, inicio)
+
+- **VT-435 · reducir movimiento**: nuevo `ui/common/ReduceMotion.kt`.
+  `rememberReduceMotion()` lee `Settings.Global.ANIMATOR_DURATION_SCALE`; con la
+  escala a 0 el mini reproductor entra y sale sin animación
+  (`EnterTransition.None` / `ExitTransition.None`). Se expone también
+  `reducedDuration()` para las animaciones que se conecten en las fases
+  siguientes.
+- **VT-436 · área táctil de 48 dp**: en `MusicPlayerControls` los botones de
+  anterior y siguiente envuelven el icono de 36 dp en un `IconButton` de 48 dp.
+  El tamaño visual no cambia; el área que se puede pulsar sí.
+
 ### Corregido — compilación rota en `origin/master` (`e19e913`)
 
 El traspaso a la PC de casa avisó que había que compilar primero; al hacerlo,

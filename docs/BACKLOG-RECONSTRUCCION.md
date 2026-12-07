@@ -320,8 +320,8 @@ Ver M-04.
 | VT-432 | Modo coche con botones grandes y voz | Propio | Nueva |
 | VT-433 | Respetar escalado de texto del sistema | Accesibilidad | Nueva |
 | VT-434 | Modo alto contraste y variante para daltonismo | Accesibilidad | Nueva |
-| VT-435 | Respetar "reducir movimiento" del sistema | Accesibilidad | Nueva |
-| VT-436 | Área táctil mínima de 48 dp en todos los controles | Accesibilidad | Nueva |
+| VT-435 | Respetar "reducir movimiento" del sistema | Accesibilidad | **Hecha** (`ui/common/ReduceMotion.kt`; mini reproductor ya no anima) |
+| VT-436 | Área táctil mínima de 48 dp en todos los controles | Accesibilidad | **Hecha** (botones anteriores/siguiente del reproductor) |
 | VT-437 | Descripciones de accesibilidad en carátulas e iconos | Accesibilidad | Nueva |
 | VT-438 | Aviso de consumo de datos por calidad | Propio | Nueva |
 
