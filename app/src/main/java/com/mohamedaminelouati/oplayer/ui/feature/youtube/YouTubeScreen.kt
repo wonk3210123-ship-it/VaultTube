@@ -173,13 +173,20 @@ fun YouTubeScreen(
     var showFilterSheet by remember { mutableStateOf(false) }
 
     val visibleTabs = if (musicMode) {
-        listOf("Inicio", "Explorar", "Suscripciones", "Historial")
+        // Sin "Suscripciones": en musica se siguen artistas, no canales de video.
+        listOf("Inicio", "Explorar", "Artistas", "Historial")
     } else {
         listOf("Inicio", "Shorts", "Suscripciones", "Historial")
     }
 
     /** Lista visible de la que salió la pulsación, para armar la cola real. */
     fun buildQueueCandidates(item: YouTubeItem): List<YouTubeItem> {
+        // Si venimos de una ficha (artista, álbum, lista) esa es la cola real:
+        // antes se ignoraba y al pulsar una canción suelta la cola quedaba con
+        // una sola pista, que es la razón de que "repitiera la misma canción".
+        channelVideos?.let { (_, songs) ->
+            if (songs.any { it.videoId == item.videoId }) return songs
+        }
         val shelvesFlat = state.shelves.flatMap { it.items }
         val fromShelves = shelvesFlat.firstOrNull { it.videoId == item.videoId }
             ?.let { shelvesFlat }
@@ -620,6 +627,11 @@ fun YouTubeScreen(
             if (songs.isEmpty()) {
                 state.message = "No se pudo abrir ${item.title}"
             } else {
+                // Si el artista abierto no esta seguido, se recuerda como candidato
+                // para poder seguirlo desde su ficha.
+                if (musicMode && item.kind == YouTubeKind.ARTIST) {
+                    state.lastOpenedArtist = item
+                }
                 channelVideos = item.title to songs
             }
         }
@@ -818,6 +830,13 @@ fun YouTubeScreen(
                     onDownload = { openDownload(it) },
                 )
             }
+            state.selectedTab == 2 && musicMode -> {
+                FollowedArtistsList(
+                    artists = state.followedArtists,
+                    onOpen = ::openMusicCollection,
+                    onUnfollow = { state.toggleFollowedArtist(it) },
+                )
+            }
             state.selectedTab == 2 -> {
                 SubscriptionsList(subscriptions, ::openChannel) { channelId ->
                     scope.launch(Dispatchers.IO) { dao.deleteSubscription(channelId) }
@@ -924,6 +943,12 @@ fun YouTubeScreen(
                 }
             },
             confirmButton = {
+                val opened = state.lastOpenedArtist
+                if (musicMode && opened != null && opened.title == name) {
+                    TextButton(onClick = { state.toggleFollowedArtist(opened) }) {
+                        Text(if (state.isFollowing(opened)) "Siguiendo" else "Seguir")
+                    }
+                }
                 val seed = videos.firstOrNull { it.isPlayable }
                 if (seed != null) {
                     TextButton(onClick = {
@@ -1491,6 +1516,7 @@ private fun ShortsPager(
     val resolved = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
     val context = LocalContext.current
     var muted by rememberSaveable { mutableStateOf(false) }
+    var pendingAdvance by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(pagerState.currentPage, items.isEmpty()) {
         if (items.isEmpty()) return@LaunchedEffect
@@ -1521,6 +1547,28 @@ private fun ShortsPager(
     }
 
     LaunchedEffect(muted) { controller?.volume = if (muted) 0f else 1f }
+
+    // Avance automatico: al terminar el clip pasa al siguiente por si solo.
+    // Antes habia que deslizar a mano porque nada escuchaba el final del medio.
+    LaunchedEffect(controller, items.size) {
+        val c = controller ?: return@LaunchedEffect
+        val listener = object : androidx.media3.common.Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == androidx.media3.common.Player.STATE_ENDED) {
+                    val next = pagerState.currentPage + 1
+                    if (next <= items.lastIndex) pendingAdvance = next
+                }
+            }
+        }
+        c.addListener(listener)
+        awaitDispose { c.removeListener(listener) }
+    }
+
+    LaunchedEffect(pendingAdvance) {
+        val target = pendingAdvance ?: return@LaunchedEffect
+        if (target in 0..items.lastIndex) pagerState.animateScrollToPage(target)
+        pendingAdvance = null
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -1578,6 +1626,34 @@ private fun ShortsPager(
             }
 
             val current = items.getOrNull(pagerState.currentPage)
+            // Acciones flotantes a la derecha, como Shorts/TikTok. Antes era una
+            // fila pegada abajo y no habia gesto lateral de ninguna clase.
+            ShortsActionRail(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 8.dp, bottom = 120.dp),
+                item = current,
+                saved = current != null && savedIds.contains(current.videoId),
+                subscribed = current?.channelId != null && subscribedIds.contains(current.channelId),
+                muted = muted,
+                onToggleMute = { muted = !muted },
+                onToggleSaved = { current?.let(onToggleSaved) },
+                onToggleSubscribe = { current?.let(onToggleSubscribe) },
+                onDownload = { current?.let(onDownload) },
+                onShare = {
+                    current?.let { target ->
+                        context.startActivity(
+                            Intent.createChooser(
+                                Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, "https://youtu.be/${target.videoId}")
+                                },
+                                "Compartir",
+                            ),
+                        )
+                    }
+                },
+            )
             ShortsActions(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 item = current,
@@ -1603,6 +1679,75 @@ private fun ShortsPager(
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun ShortsActionRail(
+    modifier: Modifier = Modifier,
+    item: YouTubeItem?,
+    saved: Boolean,
+    subscribed: Boolean,
+    muted: Boolean,
+    onToggleMute: () -> Unit,
+    onToggleSaved: () -> Unit,
+    onToggleSubscribe: () -> Unit,
+    onDownload: () -> Unit,
+    onShare: () -> Unit,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        RailAction(
+            icon = if (subscribed) Icons.Default.NotificationsActive else Icons.Default.Person,
+            label = if (subscribed) "Siguiendo" else "Seguir",
+            active = subscribed,
+            onClick = onToggleSubscribe,
+        )
+        RailAction(
+            icon = if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+            label = if (saved) "Guardado" else "Guardar",
+            active = saved,
+            onClick = onToggleSaved,
+        )
+        RailAction(Icons.Default.Share, "Compartir", onClick = onShare)
+        RailAction(Icons.Default.Download, "Descargar", onClick = onDownload)
+        RailAction(
+            icon = if (muted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+            label = if (muted) "Mudo" else "Sonido",
+            active = muted,
+            onClick = onToggleMute,
+        )
+    }
+}
+
+@Composable
+private fun RailAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    active: Boolean = false,
+) {
+    val tint = if (active) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.White
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .clip(CircleShape)
+                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f))
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(26.dp))
+        }
+        Spacer(Modifier.height(3.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f),
+        )
     }
 }
 
@@ -1692,6 +1837,81 @@ private fun ShortAction(
             style = MaterialTheme.typography.labelSmall,
             color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f),
         )
+    }
+}
+
+@Composable
+private fun FollowedArtistsList(
+    artists: List<YouTubeItem>,
+    onOpen: (YouTubeItem) -> Unit,
+    onUnfollow: (YouTubeItem) -> Unit,
+) {
+    if (artists.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    "Aún no sigues artistas",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Abre un artista en YouTube Music y pulsa Seguir para tenerlo aquí.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 32.dp),
+                )
+            }
+        }
+        return
+    }
+    androidx.compose.foundation.lazy.LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(vertical = 8.dp),
+    ) {
+        items(artists, key = { it.stableKey }) { artist ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpen(artist) }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (artist.thumbnailUrl != null) {
+                    AsyncImage(
+                        model = artist.thumbnailUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape),
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Default.Person, contentDescription = null)
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(artist.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        "Artista",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(onClick = { onUnfollow(artist) }) {
+                    Text("Siguiendo")
+                }
+            }
+        }
     }
 }
 

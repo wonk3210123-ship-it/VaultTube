@@ -486,6 +486,30 @@ fun VideoPlayerScreen(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentBackgroundPlay = rememberUpdatedState(isBackgroundPlayEnabled)
+
+    // Modo del reproductor derivado del medio real, no de una preferencia suelta.
+    // En modo audio la superficie de video no debe existir: antes el PlayerView
+    // se inflaba siempre y se veia el video (o negro) donde debia ir la portada.
+    val currentMediaItem by produceState<androidx.media3.common.MediaItem?>(
+        initialValue = mediaController?.currentMediaItem,
+        mediaController,
+    ) {
+        val controller = mediaController ?: return@produceState
+        val listener = object : androidx.media3.common.Player.Listener {
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                value = mediaItem
+            }
+            override fun onMediaMetadataChanged(mediaMetadata: androidx.media3.common.MediaMetadata) {
+                value = controller.currentMediaItem
+            }
+        }
+        controller.addListener(listener)
+        value = controller.currentMediaItem
+        awaitDispose { controller.removeListener(listener) }
+    }
+    val isAudioOnly = currentMediaItem
+        ?.mediaMetadata
+        ?.mediaType == androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC
     val coroutineScope = rememberCoroutineScope()
     var lastTapTime by remember { mutableLongStateOf(0L) }
     var lastTapPos by remember { mutableStateOf(Offset.Zero) }
@@ -864,7 +888,67 @@ fun VideoPlayerScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        with(sharedTransitionScope) {
+        if (isAudioOnly) {
+            // Modo audio: portada, metadatos y nada de superficie de video.
+            val artwork = currentMediaItem?.mediaMetadata?.artworkUri
+            val audioTitle = currentMediaItem?.mediaMetadata?.title?.toString().orEmpty()
+            val audioArtist = currentMediaItem?.mediaMetadata?.artist?.toString().orEmpty()
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                if (artwork != null) {
+                    androidx.compose.foundation.Image(
+                        painter = coil3.compose.rememberAsyncImagePainter(artwork),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth(0.72f)
+                            .aspectRatio(1f)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)),
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.72f)
+                            .aspectRatio(1f)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Default.MusicNote,
+                            contentDescription = null,
+                            modifier = Modifier.size(72.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
+                Text(
+                    audioTitle,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                if (audioArtist.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        audioArtist,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        if (!isAudioOnly) with(sharedTransitionScope) {
             AndroidView(
                 factory = { ctx ->
                     val view = LayoutInflater.from(ctx).inflate(R.layout.player_view, null) as PlayerView

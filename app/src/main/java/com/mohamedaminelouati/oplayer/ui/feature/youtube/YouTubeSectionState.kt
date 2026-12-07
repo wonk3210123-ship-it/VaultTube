@@ -30,4 +30,25 @@ class YouTubeSectionState {
     var searchExpanded by mutableStateOf(false)
     var homeLoaded by mutableStateOf(false)
     var lastUpdatesCheck by mutableStateOf(0L)
+
+    /**
+     * Solo se usa en YouTube Music. La seccion musical no comparte el concepto
+     * de suscripciones de YouTube: aqui solo se siguen artistas.
+     */
+    var followedArtists by mutableStateOf<List<YouTubeItem>>(emptyList())
+    var artistsLoaded by mutableStateOf(false)
+
+    /** Artista abierto en el momento, para poder seguirlo desde su ficha. */
+    var lastOpenedArtist by mutableStateOf<YouTubeItem?>(null)
+
+    fun toggleFollowedArtist(artist: YouTubeItem) {
+        followedArtists = if (followedArtists.any { it.stableKey == artist.stableKey }) {
+            followedArtists.filterNot { it.stableKey == artist.stableKey }
+        } else {
+            followedArtists + artist
+        }
+    }
+
+    fun isFollowing(artist: YouTubeItem): Boolean =
+        followedArtists.any { it.stableKey == artist.stableKey }
 }
