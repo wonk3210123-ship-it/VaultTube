@@ -4,6 +4,27 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
 ## [Sin publicar]
 
+### Corregido — compilación rota en `origin/master` (`e19e913`)
+
+El traspaso a la PC de casa avisó que había que compilar primero; al hacerlo,
+`compileFastDebugKotlin` falló. Tres causas independientes:
+
+- **`ThemePreferences.kt`**: faltaba el import
+  `androidx.datastore.preferences.core.longPreferencesKey` usado por
+  `RESTORE_QUEUE_POSITION_KEY` (VT-203).
+- **`HomeScreen.kt`**: el `when (currentSortOrder)` de `sortedPlaylistItems` no
+  cubría `MediaSortOrder.MOST_PLAYED` (VT-207). Al no ser exhaustivo devolvía
+  `Unit` y arrastraba 31 errores en cascada (`map`, `filter`, `mediaUri`,
+  `mediaType`, `size`, el argumento `sortedPlaylistItems`). Se añade la rama
+  agrupada con los demás órdenes de fecha, igual que en playlists e historial.
+- **`MusicPlayerControls.kt`**: `Modifier.weight` se aplicaba fuera de un
+  `RowScope`. Ahora hay un `Row` externo con dos laterales `weight(1f)` y un
+  `Spacer` central del ancho del play, de modo que el centro geométrico coincide
+  con el botón (objetivo de VT-204).
+
+**Verificación en esta PC (JDK 21, Gradle 9.8.2):** `:app:compileFastDebugKotlin`
+en verde y `:app:test` con **75 tests, 0 fallos, 0 errores**.
+
 ### Navegación (fase 2, parcial)
 - **`AppSection` con orden de pager** (VT-500): nuevo `paged`, `fromIndex` e
   `indexOf`. Sin `@Parcelize`: el proyecto no aplica el plugin `kotlin-parcelize`, así

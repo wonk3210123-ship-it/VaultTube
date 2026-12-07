@@ -3,6 +3,7 @@ package com.mohamedaminelouati.oplayer.ui.feature.player
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -55,40 +56,56 @@ fun MusicPlayerControls(
     onPrimaryColor: Color = Color.Black,
     showNavigationBarPadding: Boolean = false,
 ) {
-    val leftModifier = Modifier.weight(1f)
-    val rightModifier = Modifier.weight(1f)
-
     Box(
         modifier = modifier
             .fillMaxWidth()
             .then(if (showNavigationBarPadding) Modifier.navigationBarsPadding() else Modifier)
             .padding(horizontal = 8.dp, vertical = 12.dp),
     ) {
-        Row(
-            modifier = leftModifier,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (onCyclePlaybackMode != null) {
-                PlaybackModeButton(
-                    mode = playbackMode,
-                    onClick = onCyclePlaybackMode,
-                    activeColor = activeColor,
-                )
-            } else if (onCycleRepeatMode != null) {
-                RepeatModeButton(
-                    repeatMode = repeatMode,
-                    onClick = onCycleRepeatMode,
-                    activeColor = activeColor,
-                )
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (onCyclePlaybackMode != null) {
+                    PlaybackModeButton(
+                        mode = playbackMode,
+                        onClick = onCyclePlaybackMode,
+                        activeColor = activeColor,
+                    )
+                } else if (onCycleRepeatMode != null) {
+                    RepeatModeButton(
+                        repeatMode = repeatMode,
+                        onClick = onCycleRepeatMode,
+                        activeColor = activeColor,
+                    )
+                }
+                IconButton(onClick = onPreviousClick, enabled = hasPrevious) {
+                    Icon(
+                        Icons.Default.SkipPrevious,
+                        contentDescription = stringResource(R.string.action_previous),
+                        modifier = Modifier.size(36.dp),
+                        tint = if (hasPrevious) Color.White else Color.White.copy(alpha = 0.3f),
+                    )
+                }
             }
-            IconButton(onClick = onPreviousClick, enabled = hasPrevious) {
-                Icon(
-                    Icons.Default.SkipPrevious,
-                    contentDescription = stringResource(R.string.action_previous),
-                    modifier = Modifier.size(36.dp),
-                    tint = if (hasPrevious) Color.White else Color.White.copy(alpha = 0.3f),
-                )
+
+            Spacer(modifier = Modifier.size(84.dp))
+
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onNextClick, enabled = hasNext) {
+                    Icon(
+                        Icons.Default.SkipNext,
+                        contentDescription = stringResource(R.string.action_next),
+                        modifier = Modifier.size(36.dp),
+                        tint = if (hasNext) Color.White else Color.White.copy(alpha = 0.3f),
+                    )
+                }
             }
         }
 
@@ -110,20 +127,6 @@ fun MusicPlayerControls(
             )
         }
 
-        Row(
-            modifier = rightModifier,
-            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onNextClick, enabled = hasNext) {
-                Icon(
-                    Icons.Default.SkipNext,
-                    contentDescription = stringResource(R.string.action_next),
-                    modifier = Modifier.size(36.dp),
-                    tint = if (hasNext) Color.White else Color.White.copy(alpha = 0.3f),
-                )
-            }
-        }
     }
 }
 

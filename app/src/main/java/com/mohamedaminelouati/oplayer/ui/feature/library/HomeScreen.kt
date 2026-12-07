@@ -380,7 +380,7 @@ fun HomeScreen(
             MediaSortOrder.NAME_ASC -> list.sortedBy { getItemName(it).lowercase() }
             MediaSortOrder.NAME_DESC -> list.sortedByDescending { getItemName(it).lowercase() }
             MediaSortOrder.DATE_ASC -> list.sortedBy { it.addedAt }
-            MediaSortOrder.DATE_DESC, MediaSortOrder.SIZE_DESC, MediaSortOrder.SIZE_ASC, MediaSortOrder.DURATION_DESC, MediaSortOrder.DURATION_ASC -> list.sortedByDescending { it.addedAt }
+            MediaSortOrder.DATE_DESC, MediaSortOrder.SIZE_DESC, MediaSortOrder.SIZE_ASC, MediaSortOrder.DURATION_DESC, MediaSortOrder.DURATION_ASC, MediaSortOrder.MOST_PLAYED -> list.sortedByDescending { it.addedAt }
         }
     }
 

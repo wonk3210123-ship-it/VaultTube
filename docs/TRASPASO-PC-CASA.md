@@ -3,6 +3,13 @@
 > Estado al cerrar la sesión del 7 de diciembre de 2026.
 > HEAD en `origin/master`: `17637fc`. Todo commiteado y pusheado, sin divergencia.
 
+> **Actualización 2026-12-07 (PC de trabajo):** el primer paso (`compileFastDebugKotlin`)
+> **fallaba** en `e19e913`. Ya está corregido: import de `longPreferencesKey`, rama
+> `MOST_PLAYED` en `HomeScreen`, y `weight` fuera de `Row` en `MusicPlayerControls`.
+> En esta PC —con JDK 21 y Gradle 9.8.2— compilación en verde y **75/75 tests**.
+> Queda pendiente en la PC de casa solo la prueba en teléfono (instalar `-r` encima y
+> comprobar historial/estadísticas por la migración Room 16→17).
+
 ## 1. Primer paso obligatorio: compilar
 
 ```powershell

@@ -4,7 +4,14 @@
 
 ## 0. Reconstrucción en curso — leer antes de compilar
 
-**Estado del bloque:** **Fase 0 cerrada** (12/12 ítems).
+**Estado del bloque:** **Fase 0 cerrada** (12/12 ítems) · **Fase 1 cerrada** ·
+**Fase 2 parcial** (piezas creadas, sin conectar en `MainActivity`).
+
+**Compilación verificada (2026-12-07, PC de trabajo):** `:app:compileFastDebugKotlin`
+en verde y `:app:test` con **75/75**. Antes de eso, `origin/master` (`e19e913`) **no
+compilaba**: faltaba el import de `longPreferencesKey`, el `when` de
+`sortedPlaylistItems` no cubría `MOST_PLAYED` y `MusicPlayerControls` usaba `weight`
+fuera de un `Row`. Corregido y documentado en el `CHANGELOG`.
 
 | Ítem | Qué se hizo | Estado |
 |---|---|---|
