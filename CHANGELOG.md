@@ -41,6 +41,9 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
   `smoke`). `UnifiedSeekBar` acepta el enum además del texto, y `AudioViewModel`
   expone `seekBarStyle` y `setSeekBarStyle`, que antes no tenía quién los llamara.
   Los cinco efectos animados quedan declarados y se implementan en la fase 9.
+- **Tokens tipográficos expresivos** (VT-211): `DisplayType` con `heroNumber`,
+  `posterTitle`, `chapterTag` y `creditsLine`, más `formatCompactCount` para mostrar
+  "1,2 mil" en vez de "1234". Se usarán en las historias de Mi música.
 - Permisos nuevos en el manifiesto: `WAKE_LOCK` y `ACCESS_WIFI_STATE`.
 
 ## [1.5.0] - 2026-12-06

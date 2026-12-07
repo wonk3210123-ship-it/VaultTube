@@ -1,21 +1,53 @@
-# Memoria eficiente — VaultTube (2026-12-06)
+# Memoria eficiente — VaultTube (2026-12-07)
 
 > Ficha canónica. Léela primero en cada sesión y actualízala al terminar.
 
-## 1. Estado actual
+## 0. Reconstrucción en curso — leer antes de compilar
+
+**Estado del bloque:** Fase 0 (cimientos técnicos) 10 de 12 ítems hechos.
+
+| Ítem | Qué se hizo | Estado |
+|---|---|---|
+| VT-200 | `onTaskRemoved` ya no mata el servicio con reproducción; `START_STICKY` | Hecho |
+| VT-201 | `setWakeMode(WAKE_MODE_NETWORK)` + permiso `WAKE_LOCK` | Hecho |
+| VT-202 | Wi-Fi lock redundante eliminado (lo cubre el wake mode) | Hecho |
+| VT-203 | Cola completa + índice + posición persistidos y restaurados | Hecho |
+| VT-204 | `MusicPlayerControls` único, play centrado real | Hecho |
+| VT-205 | `SeekBarStyle` tipado + setter que faltaba | Hecho |
+| VT-206 | `play_stats` con `artworkUri`/`albumId`, **migración Room 16→17** | Hecho |
+| VT-207 | Orden "más reproducido" | Hecho |
+| VT-208 | Foco de audio configurable + gapless | Hecho |
+| VT-211 | `DisplayType` + `formatCompactCount` | Hecho |
+| VT-209 | Guía de batería del fabricante | Pendiente |
+| VT-210 | Dividir `YouTubeScreen.kt` (2359 líneas) | Pendiente |
+
+**PRUEBA OBLIGATORIA EN LA PC DE CASA (antes de dar la fase por buena):**
+1. `compileFastDebugKotlin` y `:app:test` en verde.
+2. **Actualizar la app instalada**, no instalación limpia, y comprobar que el historial y
+   las estadísticas anteriores siguen ahí. Es el único punto que puede romper datos
+   (migración Room 16→17).
+3. Reproducir, sacar la app de recientes y confirmar que sigue sonando.
+4. Pantalla apagada 10 minutos y comprobar que no se corta.
+
+**Decisiones cerradas (2026-12-07):** búsqueda por sonido **eliminada** del alcance; se
+**actualiza VaultTube** (no proyecto nuevo); se trabaja en **`master`** con un commit por
+ítem; este archivo se actualiza en cada commit de fase.
+
+**Estado actual**
 
 | Campo | Valor |
 |---|---|
 | Proyecto | VaultTube — reproductor local + YouTube/YouTube Music |
 | Origen | Fork de O Media Player (GPL-3.0), basado en OmegaPlayer |
 | Stack | Kotlin 2.4 · Jetpack Compose (M3) · Media3 1.11 · Hilt · Room · OkHttp |
-| Versión | `1.4.0` (`versionCode = 6`), `applicationId = com.vaulttube.app` |
+| Versión | `1.5.0` (`versionCode = 7`), `applicationId = com.vaulttube.app` |
+| Base de datos | Room **versión 17** (migración 16→17 añade carátula a `play_stats`) |
 | Repo | `wonk3210123-ship-it/VaultTube` (privado, `master`) |
 | Build local | `C:\vt` (ruta corta obligatoria en Windows) |
 | Firma | Keystore en `~/.vaulttube/vaulttube-release.jks` vía `~/.gradle/gradle.properties` (`VAULT_*`) |
 | Teléfono | Xiaomi 12 (`cupid`, Android 13, 1080x2400) por depuración inalámbrica |
-| Estado | **1.4.0 publicada** + **ronda 1 del reporte** aplicada: Shorts por búsqueda filtrada (el 400 de `FEshorts` era un endpoint retirado), feed del inicio paginable de verdad y precarga al 75 % |
-| Calidad | `compileFastDebugKotlin` en verde y **75 tests, 0 fallos** (4 nuevos de Shorts y feed). **Falta validar en teléfono** |
+| Estado | Reconstrucción en curso: **Fase 0 casi cerrada** (10/12). Falta VT-209 y VT-210 |
+| Calidad | 75 tests antes de la reconstrucción. **Compilación pendiente en la PC de casa** |
 
 ## 2. Decisiones vigentes
 

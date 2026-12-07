@@ -54,7 +54,7 @@ Correspondencia entre las fases temáticas de abajo y el orden real:
 | VT-208 | Foco de audio configurable + gapless (`setPauseAtEndOfMediaItems(false)`) | M-12 | **Hecha** |
 | VT-209 | Guía de batería del fabricante ("Evitar que se detenga") | M-17 | Nueva |
 | VT-210 | Dividir `YouTubeScreen.kt` (2359 líneas) antes de crecer | M-07 | Nueva |
-| VT-211 | Tokens de diseño: `heroNumber`, `posterTitle`, `chapterTag`, tríada de color | M-14/M-15 | Nueva |
+| VT-211 | Tokens de diseño: `heroNumber`, `posterTitle`, `chapterTag`; tríada en fase 11 | M-14/M-15 | **Hecha** |
 
 ---
 
@@ -231,7 +231,7 @@ Ver M-08 y M-18.
 |---|---|---|---|
 | VT-370 | Historial con flecha para reutilizar el término | YT Music | Nueva |
 | VT-371 | Búsqueda por voz (micrófono) | YT Music | Nueva |
-| VT-372 | Búsqueda por sonido (tarareo), aunque quede deshabilitada | YT Music | Nueva |
+| VT-372 | Búsqueda por sonido | — | **Eliminada** (decisión de Hernán) |
 | VT-373 | Tarjetas de acceso: Nuevos · Rankings · Estados de ánimo | YT Music | Nueva |
 | VT-374 | Sugerencias en vivo mientras se escribe | Propio | Nueva |
 | VT-375 | Filtros por tipo: canción, vídeo, playlist, álbum, artista | Propio | Nueva |

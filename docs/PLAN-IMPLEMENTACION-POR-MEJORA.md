@@ -12,8 +12,18 @@
 
 ## 0. Reglas de ejecución (aplican a todos los ítems)
 
+**Decisiones cerradas con Hernán (2026-12-07)**
+
+| Tema | Decisión |
+|---|---|
+| Búsqueda por sonido (tarareo) | **Eliminada**. Ni botón ni promesa: se quita de VT-372 y del alcance. |
+| Base del proyecto | **Se actualiza VaultTube**, no se crea proyecto nuevo. Se conservan identidad, tablas y el historial del usuario. |
+| Rama de trabajo | **master**, un commit por ítem, push al terminar cada uno. |
+| Memoria | `docs/00-MEMORIA-EFICIENTE.md` se actualiza en cada commit de fase, no solo el CHANGELOG. |
+
 **Rama y commits**
-- Rama de trabajo: `feat/reconstruccion` (se abre desde `master` actualizado).
+- Rama de trabajo: **`master`** (decidido). Se actualiza desde `origin` antes de empezar cada
+  sesión.
 - **Un commit por ítem** cuando el ítem es autónomo; commits agrupados por fase cuando el
   ítem depende de otro y no compila solo.
 - Mensaje conventional en español: `feat(reproductor): VT-221 controles en tres botones`.

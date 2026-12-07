@@ -87,3 +87,63 @@ val TabularNumbers = TextStyle(
     fontFeatureSettings = "tnum",
     fontWeight = FontWeight.Medium,
 )
+
+/**
+ * Escalera tipográfica expresiva, para las historias de Mi música (fase 11).
+ * Se separa de MaterialTheme.Typography a propósito: estos estilos rompen la
+ * escala normal y solo deben usarse en pantallas a sangre.
+ */
+object DisplayType {
+    /** Cifras gigantes: "1.284", "42 000". */
+    val heroNumber = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Black,
+        fontSize = 150.sp,
+        lineHeight = 128.sp,
+        letterSpacing = (-6).sp,
+        fontFeatureSettings = "tnum",
+    )
+
+    /** Una palabra a tamaño póster: "RECUERDOS". */
+    val posterTitle = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Black,
+        fontSize = 96.sp,
+        lineHeight = 88.sp,
+        letterSpacing = (-4).sp,
+    )
+
+    /** Etiqueta de capítulo en caja alta: "TU ARTISTA #1". */
+    val chapterTag = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 2.sp,
+    )
+
+    /** Línea de créditos del cierre. */
+    val creditsLine = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 13.sp,
+        lineHeight = 20.sp,
+        letterSpacing = 0.5.sp,
+    )
+}
+
+/** Formatea cifras grandes como "1,2 mil" o "42 000", nunca "1234". */
+fun formatCompactCount(value: Int): String = when {
+    value < 1_000 -> value.toString()
+    value < 1_000_000 -> {
+        val thousands = value / 1000.0
+        val rounded = kotlin.math.round(thousands * 10) / 10
+        if (rounded % 1.0 == 0.0) "${rounded.toInt()} mil"
+        else "${rounded.toString().replace('.', ',')} mil"
+    }
+    else -> {
+        val millions = value / 1_000_000.0
+        val rounded = kotlin.math.round(millions * 10) / 10
+        "${rounded.toString().replace('.', ',')} M"
+    }
+}
