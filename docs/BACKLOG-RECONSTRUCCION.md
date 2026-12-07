@@ -274,7 +274,7 @@ Ver M-06 y M-17.
 |---|---|---|---|
 | VT-400 | Nueva paleta base moderna (sustituir el naranja Omega) | M-06 | Nueva |
 | VT-401 | Esquema completo: primary, secondary, tertiary, containers, outline | M-06 | Nueva |
-| VT-402 | Color de error real (dejar de reutilizar primary) | M-06 | Nueva |
+| VT-402 | Color de error real (dejar de reutilizar primary) | M-06 | **Hecha** |
 | VT-403 | Decidir Material You por defecto | M-06 | Nueva |
 | VT-404 | Vista previa EN VIVO del tema con la app real | Lark | Nueva |
 | VT-405 | Carrusel de temas con la siguiente tarjeta asomando | Lark | Nueva |

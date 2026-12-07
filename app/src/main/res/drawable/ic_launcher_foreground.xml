@@ -1,15 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Logo VaultTube: una boveda que tambien es disco de vinilo.
+
+  Tres lecturas en un solo simbolo:
+    - circulo con surcos concentricos  -> disco
+    - corte en V                       -> la V de Vault
+    - punto central                    -> el eje del disco / la cerradura
+
+  Los circulos se construyen con dos arcos de media vuelta (de arriba abajo y de
+  vuelta). Un solo arco con inicio y fin casi iguales puede degenerar segun el
+  renderizador, asi que se evita.
+
+  Todo cabe dentro del circulo seguro de 66 dp (radio 33 desde 54,54) para que el
+  mask adaptativo circular y el squircle no lo recorten.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
+    <!-- Surco exterior (radio 25) -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M 54,30 C 67.25,30 78,40.75 78,54 C 78,67.25 67.25,78 54,78 C 40.75,78 30,67.25 30,54 C 30,40.75 40.75,30 54,30 Z M 54,37.5 C 44.89,37.5 37.5,44.89 37.5,54 C 37.5,63.11 44.89,70.5 54,70.5 C 63.11,70.5 70.5,63.11 70.5,54 C 70.5,44.89 63.11,37.5 54,37.5 Z" />
+        android:pathData="M54,29 A25,25 0 0,1 54,79 A25,25 0 0,1 54,29 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeAlpha="0.40"
+        android:fillColor="@android:color/transparent" />
 
+    <!-- Surco interior (radio 18) -->
+    <path
+        android:pathData="M54,36 A18,18 0 0,1 54,72 A18,18 0 0,1 54,36 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeAlpha="0.26"
+        android:fillColor="@android:color/transparent" />
+
+    <!-- Brazo izquierdo de la V -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M 48.7,46.8 L 48.7,61.2 C 48.7,62.2 49.8,62.8 50.7,62.3 L 62.3,55.2 C 63.2,54.7 63.2,53.3 62.3,52.8 L 50.7,45.7 C 49.8,45.2 48.7,45.8 48.7,46.8 Z" />
+        android:pathData="M37.5,43 L46.2,43 L58.4,67 L51.4,67 Z" />
+
+    <!-- Brazo derecho de la V -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M70.5,43 L61.8,43 L49.6,67 L56.6,67 Z" />
+
+    <!-- Punto central: eje del vinilo, con un hueco del color del fondo -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,52 A5,5 0 0,1 54,62 A5,5 0 0,1 54,52 Z" />
+    <path
+        android:fillColor="#1E4A63"
+        android:pathData="M54,55.2 A1.8,1.8 0 0,1 54,58.8 A1.8,1.8 0 0,1 54,55.2 Z" />
 
 </vector>

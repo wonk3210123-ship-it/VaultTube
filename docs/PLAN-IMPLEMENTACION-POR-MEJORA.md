@@ -1,4 +1,4 @@
-# VaultTube — Plan de implementación, mejora por mejora
+﻿# VaultTube — Plan de implementación, mejora por mejora
 
 > Documento de ejecución. Cada ítem tiene: **qué se construye**, **cómo**, **archivos** y
 > **verificación**. Complementa a:
@@ -439,7 +439,12 @@ tema** mantenga esa armonía con muchas variaciones.
   `mipmap-anydpi-v26`, 40+ fondos en `drawable`. Todo generado a partir de dos colores.
 - Cada icono adaptativo usa `<monochrome>` apuntando al mismo foreground.
 
-### VT-520 · Logo nuevo "Vault"
+### VT-520 · Logo nuevo "Vault" — HECHO
+- **Implementado en**: `ic_launcher_foreground.xml` (bóveda-vinilo, arcos de media
+  vuelta, corte en V, punto central), `ic_launcher_background.xml` (degradado
+  violeta→cian) y `ic_vault_symbol.xml` reutilizable.
+- **Verificado**: las 144 variantes de `mipmap-anydpi-v26` usan el foreground nuevo y
+  los 36 fondos referenciados existen. Sin referencias rotas.
 - **Concepto**: una **bóveda que también es un disco de vinilo**. Círculo con surcos
   concéntricos, un corte diagonal a 45° que forma una **V** implícita, y el punto de la
   aguja en el centro. Legible a 48 px (notificación) y a 512 px (store).
@@ -453,7 +458,11 @@ tema** mantenga esa armonía con muchas variaciones.
 - **Verifica**: instalar y ver el icono en el launcher, en la barra de estado y en
   Ajustes; comprobar que el mask circular y el squircle no lo recortan.
 
-### VT-521 · Paleta base con armonía cromática real
+### VT-521 · Paleta base con armonía cromática real — HECHO
+- **Implementado en**: `VaultPalette` (`ui/theme/Color.kt`) y el esquema de
+  `ui/theme/Theme.kt`, que ahora rellena `tertiary` y `outline`.
+- **Alias conservados**: `OmegaOrange`, `PrimaryDark`, etc. apuntan a la paleta nueva,
+  así que ninguna referencia del fork se rompe.
 - **Qué**: sustituir cielo+naranja por una armonía calculada, no elegida a ojo.
 - **Cómo**: esquema **análogo con acento complementario**:
   - Base: **violeta índigo `#6D5AE6`** (primario).

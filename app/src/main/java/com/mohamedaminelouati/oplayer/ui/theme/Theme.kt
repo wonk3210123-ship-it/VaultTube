@@ -72,6 +72,11 @@ private val DarkColorScheme = darkColorScheme(
     onSecondary = OnSecondaryDark,
     secondaryContainer = SecondaryContainerDark,
     onSecondaryContainer = OnSecondaryContainerDark,
+    tertiary = VaultPalette.TertiaryDark,
+    onTertiary = VaultPalette.OnTertiaryDark,
+    tertiaryContainer = VaultPalette.TertiaryContainerDark,
+    onTertiaryContainer = VaultPalette.OnTertiaryContainerDark,
+    outline = VaultPalette.OutlineDark,
     background = SurfaceDark,
     onBackground = OnSurfaceDark,
     surface = SurfaceDark,
@@ -91,6 +96,11 @@ private val LightColorScheme = lightColorScheme(
     onSecondary = OnSecondaryLight,
     secondaryContainer = SecondaryContainerLight,
     onSecondaryContainer = OnSecondaryContainerLight,
+    tertiary = VaultPalette.TertiaryLight,
+    onTertiary = VaultPalette.OnTertiaryLight,
+    tertiaryContainer = VaultPalette.TertiaryContainerLight,
+    onTertiaryContainer = VaultPalette.OnTertiaryContainerLight,
+    outline = VaultPalette.OutlineLight,
     background = SurfaceLight,
     onBackground = OnSurfaceLight,
     surface = SurfaceLight,
@@ -166,9 +176,12 @@ fun OMediaPlayerTheme(
     } else {
         rawColorScheme
     }
+    // El color de error ya no se sobrescribe con el acento: los errores tienen que
+    // leerse como errores. Solo se ajusta el onError si el esquema dinamico lo deja
+    // con poco contraste sobre el fondo oscuro.
     val colorScheme = oledScheme.copy(
-        error = oledScheme.primary,
-        onError = androidx.compose.ui.graphics.Color.White
+        error = if (darkTheme) VaultPalette.ErrorDark else VaultPalette.ErrorLight,
+        onError = if (darkTheme) VaultPalette.OnErrorDark else VaultPalette.OnErrorLight,
     )
 
     CompositionLocalProvider(

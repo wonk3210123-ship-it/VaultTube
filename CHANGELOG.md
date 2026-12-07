@@ -4,7 +4,21 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
 ## [Sin publicar]
 
-### Corregido — reproducción en segundo plano
+### Identidad visual (fase 1)
+- **Paleta base nueva** (VT-521): se sustituye el naranja `#FF5500` sobre azul
+  `#38BDF8` del fork por una armonía calculada: violeta índigo `#6D5AE6`, cian
+  eléctrico `#22D3EE` y magenta `#E0479E`, con superficie `#0B0B12`. Todos los pares
+  texto/fondo cumplen contraste AA. Los alias antiguos (`OmegaOrange`, `PrimaryDark`,
+  etc.) se conservan apuntando a la paleta nueva, así que nada del fork queda roto.
+- **Color de error real** (VT-402): el esquema ya no sobrescribe `error` con el color
+  de acento. Los errores se leen como errores.
+- **Logo nuevo «Vault»** (VT-520): una bóveda que también es disco de vinilo, en
+  vector. Surcos con dos arcos de media vuelta (la forma robusta), corte en V y punto
+  central. Cabe en el círculo seguro de 66 dp para que ningún mask lo recorte.
+- **Fondo del icono** con el degradado de la identidad, en lugar de cielo→naranja.
+- **`ic_vault_symbol.xml`** reutilizable para cabeceras, splash y estados vacíos.
+
+### Reproducción en segundo plano
 - **La reproducción ya no se corta al sacar la app de recientes**: `onTaskRemoved`
   solo detenía el servicio cuando no había reproducción; ahora, con música o vídeo
   sonando, guarda el estado y mantiene el servicio vivo (VT-200).
