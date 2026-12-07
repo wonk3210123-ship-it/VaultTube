@@ -414,6 +414,68 @@
 
 ---
 
+## FASE 12 — Identidad visual: logo y armonía cromática (3 ítems)
+
+**Pedido:** crear un logo nuevo, con buenos colores y armonía cromática, y que **cada
+tema** mantenga esa armonía con muchas variaciones.
+
+### Diagnóstico del icono actual
+- `drawable/ic_launcher_foreground.xml`: **anillo blanco + triángulo de play** genérico.
+  No dice nada de "vault" ni de la app.
+- `drawable/ic_launcher_background.xml`: degradado lineal **cielo `#87CEEB` → naranja
+  `#FF6600`**. Esa pareja no tiene armonía: son casi complementarios con la misma
+  luminosidad, lo que produce vibración visual y se lee como desactualizado.
+- Infraestructura ya montada: **70 iconos** en `mipmap-*`, **72** adaptativos en
+  `mipmap-anydpi-v26`, 40+ fondos en `drawable`. Todo generado a partir de dos colores.
+- Cada icono adaptativo usa `<monochrome>` apuntando al mismo foreground.
+
+### VT-520 · Logo nuevo "Vault"
+- **Concepto**: una **bóveda que también es un disco de vinilo**. Círculo con surcos
+  concéntricos, un corte diagonal a 45° que forma una **V** implícita, y el punto de la
+  aguja en el centro. Legible a 48 px (notificación) y a 512 px (store).
+- **Geometría**: todo en vector, viewport 108×108, símbolo dentro del círculo seguro de
+  66 dp (para que no lo recorte el mask adaptativo).
+- **Construcción**: 3 capas —fondo degradado, símbolo claro, brillo especular suave—
+  con `<monochrome>` propio usando solo la silueta.
+- **Archivos**: `drawable/ic_launcher_foreground.xml` (nuevo símbolo),
+  `drawable/ic_launcher_background.xml` (degradado armónico), nuevo
+  `drawable/ic_vault_symbol.xml` reutilizable en cabeceras y splash.
+- **Verifica**: instalar y ver el icono en el launcher, en la barra de estado y en
+  Ajustes; comprobar que el mask circular y el squircle no lo recortan.
+
+### VT-521 · Paleta base con armonía cromática real
+- **Qué**: sustituir cielo+naranja por una armonía calculada, no elegida a ojo.
+- **Cómo**: esquema **análogo con acento complementario**:
+  - Base: **violeta índigo `#6D5AE6`** (primario).
+  - Análogo: **cian eléctrico `#22D3EE`** (secundario) — 60° de separación.
+  - Análogo profundo: **magenta `#E0479E`** (terciario).
+  - Fondo oscuro: **`#0B0B12`** con tinte violeta, no negro puro (salvo OLED).
+  - Error real: **`#F05252`**, separado del primario (hoy `error = primary`).
+  - Todos los pares texto/fondo verificados a **contraste ≥ 4.5:1** (AA) y ≥ 3:1 en
+    elementos grandes.
+- **Regla de generación**: cada paleta se produce en espacio **HSLuv/OKLCH** rotando el
+  matiz en pasos armónicos (análogo ±30°, complementario +180°, tríada +120°) y fijando
+  saturación y luminosidad. Así las 56 paletas dejan de ser colores sueltos y pasan a ser
+  **variaciones armónicas** de una misma familia.
+- **Archivos**: `ui/theme/Color.kt`, `ui/theme/Theme.kt:66-172`,
+  `ui/feature/settings/ThemeGallery.kt:65-136`.
+
+### VT-522 · Icono y tema sincronizados
+- **Qué**: que al cambiar de tema **cambie también el icono** y mantenga la armonía.
+- **Cómo**: regenerar los iconos por paleta a partir de la misma función de armonía;
+  el `Activity` alias ya existe (`MainActivity.kt` declara alias por color), así que solo
+  hay que mapear `theme_palette_name` → alias.
+- **Verifica**: cambiar a 3 paletas distintas y ver que el icono cambia con la misma
+  familia cromática, sin desentonar con el launcher.
+
+### Criterio de aceptación de la fase
+- El logo se reconoce a 48 px y no se confunde con un play genérico.
+- Ningún par de colores baja de 4.5:1 en texto normal.
+- Las 56 paletas se generan desde la misma fórmula de armonía.
+- El icono respeta `<monochrome>` en modo oscuro del launcher.
+
+---
+
 ## Orden total de ejecución
 
 ```
