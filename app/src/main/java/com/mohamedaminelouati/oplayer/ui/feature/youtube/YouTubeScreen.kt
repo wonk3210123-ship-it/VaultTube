@@ -1550,8 +1550,9 @@ private fun ShortsPager(
 
     // Avance automatico: al terminar el clip pasa al siguiente por si solo.
     // Antes habia que deslizar a mano porque nada escuchaba el final del medio.
-    LaunchedEffect(controller, items.size) {
-        val c = controller ?: return@LaunchedEffect
+    DisposableEffect(controller, items.size) {
+        val c = controller
+        if (c == null) return@DisposableEffect onDispose { }
         val listener = object : androidx.media3.common.Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == androidx.media3.common.Player.STATE_ENDED) {
@@ -1561,7 +1562,7 @@ private fun ShortsPager(
             }
         }
         c.addListener(listener)
-        awaitDispose { c.removeListener(listener) }
+        onDispose { c.removeListener(listener) }
     }
 
     LaunchedEffect(pendingAdvance) {

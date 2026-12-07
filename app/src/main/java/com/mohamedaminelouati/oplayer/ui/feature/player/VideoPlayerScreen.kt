@@ -901,10 +901,10 @@ fun VideoPlayerScreen(
                 verticalArrangement = Arrangement.Center,
             ) {
                 if (artwork != null) {
-                    androidx.compose.foundation.Image(
-                        painter = coil3.compose.rememberAsyncImagePainter(artwork),
+                    coil.compose.AsyncImage(
+                        model = artwork,
                         contentDescription = null,
-                        contentScale = ContentScale.Crop,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxWidth(0.72f)
                             .aspectRatio(1f)
@@ -933,7 +933,7 @@ fun VideoPlayerScreen(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
                 if (audioArtist.isNotBlank()) {
@@ -943,7 +943,7 @@ fun VideoPlayerScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                 }
             }
