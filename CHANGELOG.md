@@ -18,6 +18,10 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
   otra app toma el audio o sigue sonando junto a ella.
 - **Reproducción sin pausas** (VT-208): `setPauseAtEndOfMediaItems` sigue la preferencia
   de gapless, activada por defecto.
+- **La cola se restaura al reabrir** (VT-203): al destruirse el servicio se guarda la
+  cola completa con índice, posición, título, artista y carátula; al arrancar se
+  reconstruye sin iniciar reproducción. La escritura es bloqueante a propósito, porque
+  un lanzamiento asíncrono moriría con el cierre del ámbito de corrutinas.
 - Permisos nuevos en el manifiesto: `WAKE_LOCK` y `ACCESS_WIFI_STATE`.
 
 ## [1.5.0] - 2026-12-06

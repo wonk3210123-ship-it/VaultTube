@@ -85,6 +85,9 @@ class ThemePreferences(private val context: Context) {
     private val SKIP_SILENCE_ENABLED_KEY = booleanPreferencesKey("skip_silence_enabled")
     private val PAUSE_ON_AUDIO_FOCUS_LOSS_KEY = booleanPreferencesKey("pause_on_audio_focus_loss")
     private val GAPLESS_ENABLED_KEY = booleanPreferencesKey("gapless_enabled")
+    private val RESTORE_QUEUE_JSON_KEY = stringPreferencesKey("restore_queue_json")
+    private val RESTORE_QUEUE_INDEX_KEY = intPreferencesKey("restore_queue_index")
+    private val RESTORE_QUEUE_POSITION_KEY = longPreferencesKey("restore_queue_position")
     private val PLAYER_ORIENTATION_KEY = intPreferencesKey("player_orientation")
     private val UP_NEXT_FULLY_EXPANDED_KEY = booleanPreferencesKey("up_next_fully_expanded")
     private val SEEK_INCREMENT_KEY = intPreferencesKey("seek_increment")
@@ -223,6 +226,19 @@ class ThemePreferences(private val context: Context) {
     /** Reproduccion sin pausas entre pistas consecutivas. */
     val gaplessEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[GAPLESS_ENABLED_KEY] ?: true
+    }
+
+    /** Cola serializada para reconstruir la reproduccion tras matar el proceso. */
+    val restoreQueueJson: Flow<String?> = context.dataStore.data.map { preferences ->
+        preferences[RESTORE_QUEUE_JSON_KEY]
+    }
+
+    val restoreQueueIndex: Flow<Int> = context.dataStore.data.map { preferences ->
+        preferences[RESTORE_QUEUE_INDEX_KEY] ?: 0
+    }
+
+    val restoreQueuePosition: Flow<Long> = context.dataStore.data.map { preferences ->
+        preferences[RESTORE_QUEUE_POSITION_KEY] ?: 0L
     }
 
     val showRecentHistoryOnHome: Flow<Boolean> = context.dataStore.data.map { preferences ->
@@ -484,6 +500,18 @@ class ThemePreferences(private val context: Context) {
     suspend fun saveGaplessEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[GAPLESS_ENABLED_KEY] = enabled
+        }
+    }
+
+    suspend fun saveRestoreQueue(json: String?, index: Int, positionMs: Long) {
+        context.dataStore.edit { preferences ->
+            if (json == null) {
+                preferences.remove(RESTORE_QUEUE_JSON_KEY)
+            } else {
+                preferences[RESTORE_QUEUE_JSON_KEY] = json
+                preferences[RESTORE_QUEUE_INDEX_KEY] = index
+                preferences[RESTORE_QUEUE_POSITION_KEY] = positionMs
+            }
         }
     }
 

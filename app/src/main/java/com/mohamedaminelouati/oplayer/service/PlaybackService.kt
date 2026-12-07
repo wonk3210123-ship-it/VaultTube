@@ -418,6 +418,8 @@ class PlaybackService : MediaSessionService() {
             .setCallback(sessionCallback)
             .setCustomLayout(listOf(speedButton, closeButton))
             .build()
+
+        restoreQueueIfAny(player)
             
         serviceScope.launch {
             combine(
@@ -463,6 +465,83 @@ class PlaybackService : MediaSessionService() {
             pkg == "android" ||
             pkg.startsWith("com.google.android.bluetooth")
         return if (trusted) mediaSession else null
+    }
+
+    /**
+     * Guarda la cola completa y la posicion para poder reconstruir la
+     * reproduccion si el sistema mata el proceso. Es bloqueante a proposito:
+     * se invoca desde onDestroy, y un lanzamiento asincrono moriria con
+     * serviceScope.cancel().
+     */
+    private fun persistQueueSnapshot(player: Player) {
+        runCatching {
+            if (player.mediaItemCount == 0) {
+                kotlinx.coroutines.runBlocking(Dispatchers.IO) {
+                    themePreferences.saveRestoreQueue(null, 0, 0L)
+                }
+                return
+            }
+            val items = (0 until player.mediaItemCount).map { index ->
+                val item = player.getMediaItemAt(index)
+                mapOf(
+                    "u" to (item.localConfiguration?.uri?.toString() ?: item.mediaId),
+                    "t" to (item.mediaMetadata.title?.toString() ?: ""),
+                    "a" to (item.mediaMetadata.artist?.toString() ?: ""),
+                    "art" to (item.mediaMetadata.artworkUri?.toString() ?: ""),
+                    "v" to (item.mediaMetadata.mediaType == androidx.media3.common.MediaMetadata.MEDIA_TYPE_VIDEO),
+                )
+            }
+            val json = com.google.gson.Gson().toJson(items)
+            kotlinx.coroutines.runBlocking(Dispatchers.IO) {
+                themePreferences.saveRestoreQueue(
+                    json,
+                    player.currentMediaItemIndex.coerceAtLeast(0),
+                    player.currentPosition.coerceAtLeast(0L),
+                )
+            }
+        }
+    }
+
+    /** Reconstruye la cola guardada sin iniciar reproduccion. */
+    private fun restoreQueueIfAny(player: Player) {
+        serviceScope.launch {
+            val json = themePreferences.restoreQueueJson.first() ?: return@launch
+            val index = themePreferences.restoreQueueIndex.first()
+            val position = themePreferences.restoreQueuePosition.first()
+            runCatching {
+                val array = com.google.gson.JsonParser.parseString(json).asJsonArray
+                val items = array.mapNotNull { element ->
+                    val obj = element.asJsonObject
+                    val uri = obj.get("u")?.asString?.takeIf { it.isNotBlank() }
+                        ?: return@mapNotNull null
+                    val isVideo = obj.get("v")?.asBoolean ?: false
+                    val metadata = androidx.media3.common.MediaMetadata.Builder()
+                        .setTitle(obj.get("t")?.asString.orEmpty())
+                        .setArtist(obj.get("a")?.asString.orEmpty())
+                        .setMediaType(
+                            if (isVideo) androidx.media3.common.MediaMetadata.MEDIA_TYPE_VIDEO
+                            else androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC
+                        )
+                        .apply {
+                            obj.get("art")?.asString?.takeIf { it.isNotBlank() }?.let {
+                                setArtworkUri(android.net.Uri.parse(it))
+                            }
+                        }
+                        .build()
+                    androidx.media3.common.MediaItem.Builder()
+                        .setUri(uri)
+                        .setMediaMetadata(metadata)
+                        .build()
+                }
+                if (items.isEmpty()) return@launch
+                player.setMediaItems(
+                    items,
+                    index.coerceIn(0, items.lastIndex),
+                    position.coerceAtLeast(0L),
+                )
+                player.prepare()
+            }
+        }
     }
 
     private fun saveCurrentPlayback(player: Player) {
@@ -515,6 +594,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         mediaSession?.player?.let { player ->
+            persistQueueSnapshot(player)
             saveCurrentPlayback(player)
         }
         serviceScope.cancel()
