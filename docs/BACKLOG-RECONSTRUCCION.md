@@ -1,4 +1,4 @@
-# VaultTube — Backlog de reconstrucción
+﻿# VaultTube — Backlog de reconstrucción
 
 > Inventario de todo lo observado en **Lark Player**, **YouTube Music 9.47.52** y
 > **YouTube 21.47.483**, más las mejoras acordadas con Hernán.
@@ -43,9 +43,9 @@ Correspondencia entre las fases temáticas de abajo y el orden real:
 
 | ID | Mejora | Origen | Estado |
 |---|---|---|---|
-| VT-200 | Reproducción en segundo plano: quitar `stopSelf()` de `onTaskRemoved`, `START_STICKY` | Diagnóstico propio | Nueva |
-| VT-201 | `player.setWakeMode(C.WAKE_MODE_NETWORK)` + permiso `WAKE_LOCK` | Diagnóstico propio | Nueva |
-| VT-202 | `WifiLock` para streams de YouTube con pantalla apagada | Diagnóstico propio | Nueva |
+| VT-200 | Reproducción en segundo plano: quitar `stopSelf()` de `onTaskRemoved`, `START_STICKY` | Diagnóstico propio | **Hecha** |
+| VT-201 | `player.setWakeMode(C.WAKE_MODE_NETWORK)` + permiso `WAKE_LOCK` | Diagnóstico propio | **Hecha** |
+| VT-202 | `WifiLock` para streams de YouTube con pantalla apagada | Diagnóstico propio | **Hecha** |
 | VT-203 | Guardar/restaurar cola completa al morir el proceso | Diagnóstico propio | Nueva |
 | VT-204 | Componente único `MusicPlayerControls` (play centrado ±2 px, insets) | M-09 | Nueva |
 | VT-205 | `SeekBarStyle` tipado en vez de `String`; selector en Ajustes | M-04 | Nueva |

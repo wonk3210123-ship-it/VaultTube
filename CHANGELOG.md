@@ -2,6 +2,21 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
+## [Sin publicar]
+
+### Corregido — reproducción en segundo plano
+- **La reproducción ya no se corta al sacar la app de recientes**: `onTaskRemoved`
+  solo detenía el servicio cuando no había reproducción; ahora, con música o vídeo
+  sonando, guarda el estado y mantiene el servicio vivo (VT-200).
+- **Wake lock del reproductor**: `setWakeMode(WAKE_MODE_NETWORK)` para que la CPU no
+  duerma con la pantalla apagada y el buffering no se detenga (VT-201).
+- **Wi-Fi lock**: se retiene mientras hay reproducción remota, para que el Wi-Fi no
+  entre en suspensión con YouTube o YouTube Music en segundo plano (VT-202).
+- **Servicio recuperable**: `onStartCommand` devuelve `START_STICKY` (VT-200).
+- **Reproducción sin pausas**: `setPauseAtEndOfMediaItems(false)` evita el silencio
+  entre pistas consecutivas (VT-208, avance).
+- Permisos nuevos en el manifiesto: `WAKE_LOCK` y `ACCESS_WIFI_STATE`.
+
 ## [1.5.0] - 2026-12-06
 
 Corrige el reporte de Hernán sobre la 1.4.0. La causa de fondo es que varias

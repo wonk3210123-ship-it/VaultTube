@@ -69,6 +69,12 @@ class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
+    /**
+     * Evita que el Wi-Fi entre en suspension mientras se reproduce contenido
+     * remoto con la pantalla apagada (YouTube y YouTube Music).
+     */
+    private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
+
     private var notifShowPrev = true
     private var notifShowRewind = true
     private var notifShowForward = true
@@ -123,6 +129,11 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
 
+        // Mantiene la CPU despierta mientras suena: sin esto, con la pantalla
+        // apagada el buffering se detiene y la reproduccion se corta.
+        player.setWakeMode(C.WAKE_MODE_NETWORK)
+        player.setPauseAtEndOfMediaItems(false)
+
         serviceScope.launch {
             themePreferences.skipSilenceEnabled.collect { enabled ->
                 player.skipSilenceEnabled = enabled
@@ -171,6 +182,9 @@ class PlaybackService : MediaSessionService() {
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && !autoPlayNext) {
                     player.pause()
                 }
+            }
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) acquireWifiLock() else releaseWifiLock()
             }
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED && closeAfterQueueEnds) {
@@ -424,6 +438,13 @@ class PlaybackService : MediaSessionService() {
         mediaSession?.setCustomLayout(ImmutableList.of())
     }
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        super.onStartCommand(intent, flags, startId)
+        // El sistema puede recuperar el servicio tras matarlo por memoria si la
+        // reproduccion estaba activa.
+        return START_STICKY
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
         val pkg = controllerInfo.packageName
         val trusted = pkg == packageName ||
@@ -469,15 +490,42 @@ class PlaybackService : MediaSessionService() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
-        mediaSession?.player?.let { player ->
-            if (player.isPlaying) return
+        // Si hay reproduccion activa, el servicio NO se detiene: la musica y el
+        // audio del video deben seguir sonando al sacar la app de recientes.
+        val player = mediaSession?.player ?: return
+        if (player.isPlaying || player.playbackState == Player.STATE_BUFFERING) {
             saveCurrentPlayback(player)
-            player.pause()
+            return
         }
+        saveCurrentPlayback(player)
+        player.pause()
         stopSelf()
     }
 
+    private fun acquireWifiLock() {
+        if (wifiLock != null) return
+        runCatching {
+            val manager = applicationContext.getSystemService(android.content.Context.WIFI_SERVICE)
+                as? android.net.wifi.WifiManager ?: return
+            wifiLock = manager.createWifiLock(
+                android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF,
+                "vaulttube:playback",
+            ).apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        }
+    }
+
+    private fun releaseWifiLock() {
+        runCatching {
+            wifiLock?.let { if (it.isHeld) it.release() }
+        }
+        wifiLock = null
+    }
+
     override fun onDestroy() {
+        releaseWifiLock()
         mediaSession?.player?.let { player ->
             saveCurrentPlayback(player)
         }
