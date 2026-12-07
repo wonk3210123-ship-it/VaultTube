@@ -83,6 +83,8 @@ class ThemePreferences(private val context: Context) {
     private val AUDIO_NORMALIZATION_ENABLED_KEY = booleanPreferencesKey("audio_normalization_enabled")
     private val AUDIO_NORMALIZATION_DB_KEY = floatPreferencesKey("audio_normalization_db")
     private val SKIP_SILENCE_ENABLED_KEY = booleanPreferencesKey("skip_silence_enabled")
+    private val PAUSE_ON_AUDIO_FOCUS_LOSS_KEY = booleanPreferencesKey("pause_on_audio_focus_loss")
+    private val GAPLESS_ENABLED_KEY = booleanPreferencesKey("gapless_enabled")
     private val PLAYER_ORIENTATION_KEY = intPreferencesKey("player_orientation")
     private val UP_NEXT_FULLY_EXPANDED_KEY = booleanPreferencesKey("up_next_fully_expanded")
     private val SEEK_INCREMENT_KEY = intPreferencesKey("seek_increment")
@@ -211,6 +213,16 @@ class ThemePreferences(private val context: Context) {
 
     val skipSilenceEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[SKIP_SILENCE_ENABLED_KEY] ?: false
+    }
+
+    /** Si otra app toma el audio, VaultTube pausa (true) o sigue sonando (false). */
+    val pauseOnAudioFocusLoss: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[PAUSE_ON_AUDIO_FOCUS_LOSS_KEY] ?: true
+    }
+
+    /** Reproduccion sin pausas entre pistas consecutivas. */
+    val gaplessEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[GAPLESS_ENABLED_KEY] ?: true
     }
 
     val showRecentHistoryOnHome: Flow<Boolean> = context.dataStore.data.map { preferences ->
@@ -460,6 +472,18 @@ class ThemePreferences(private val context: Context) {
     suspend fun saveSkipSilenceEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[SKIP_SILENCE_ENABLED_KEY] = enabled
+        }
+    }
+
+    suspend fun savePauseOnAudioFocusLoss(pause: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PAUSE_ON_AUDIO_FOCUS_LOSS_KEY] = pause
+        }
+    }
+
+    suspend fun saveGaplessEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[GAPLESS_ENABLED_KEY] = enabled
         }
     }
 

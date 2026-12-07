@@ -10,11 +10,14 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
   sonando, guarda el estado y mantiene el servicio vivo (VT-200).
 - **Wake lock del reproductor**: `setWakeMode(WAKE_MODE_NETWORK)` para que la CPU no
   duerma con la pantalla apagada y el buffering no se detenga (VT-201).
-- **Wi-Fi lock**: se retiene mientras hay reproducción remota, para que el Wi-Fi no
-  entre en suspensión con YouTube o YouTube Music en segundo plano (VT-202).
+- **Wi-Fi lock**: cubierto por `WAKE_MODE_NETWORK`, que retiene WakeLock y WifiLock
+  mientras el player está en READY o BUFFERING (VT-202, verificado en la documentación
+  de Media3 1.11).
 - **Servicio recuperable**: `onStartCommand` devuelve `START_STICKY` (VT-200).
-- **Reproducción sin pausas**: `setPauseAtEndOfMediaItems(false)` evita el silencio
-  entre pistas consecutivas (VT-208, avance).
+- **Foco de audio configurable** (VT-208): ajuste para decidir si VaultTube pausa cuando
+  otra app toma el audio o sigue sonando junto a ella.
+- **Reproducción sin pausas** (VT-208): `setPauseAtEndOfMediaItems` sigue la preferencia
+  de gapless, activada por defecto.
 - Permisos nuevos en el manifiesto: `WAKE_LOCK` y `ACCESS_WIFI_STATE`.
 
 ## [1.5.0] - 2026-12-06

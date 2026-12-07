@@ -45,13 +45,13 @@ Correspondencia entre las fases temáticas de abajo y el orden real:
 |---|---|---|---|
 | VT-200 | Reproducción en segundo plano: quitar `stopSelf()` de `onTaskRemoved`, `START_STICKY` | Diagnóstico propio | **Hecha** |
 | VT-201 | `player.setWakeMode(C.WAKE_MODE_NETWORK)` + permiso `WAKE_LOCK` | Diagnóstico propio | **Hecha** |
-| VT-202 | `WifiLock` para streams de YouTube con pantalla apagada | Diagnóstico propio | **Hecha** |
+| VT-202 | `WifiLock` para streams de YouTube con pantalla apagada | Diagnóstico propio | **Hecha** (cubierto por `WAKE_MODE_NETWORK`) |
 | VT-203 | Guardar/restaurar cola completa al morir el proceso | Diagnóstico propio | Nueva |
 | VT-204 | Componente único `MusicPlayerControls` (play centrado ±2 px, insets) | M-09 | Nueva |
 | VT-205 | `SeekBarStyle` tipado en vez de `String`; selector en Ajustes | M-04 | Nueva |
 | VT-206 | `PlayStat` guarda `artworkUri` y `albumId` (migración Room) | M-16 | Nueva |
 | VT-207 | `MediaSortOrder`: añadir A-Z y duración más larga | M-12 | Nueva |
-| VT-208 | Foco de audio configurable + gapless (`setPauseAtEndOfMediaItems(false)`) | M-12 | Nueva |
+| VT-208 | Foco de audio configurable + gapless (`setPauseAtEndOfMediaItems(false)`) | M-12 | **Hecha** |
 | VT-209 | Guía de batería del fabricante ("Evitar que se detenga") | M-17 | Nueva |
 | VT-210 | Dividir `YouTubeScreen.kt` (2359 líneas) antes de crecer | M-07 | Nueva |
 | VT-211 | Tokens de diseño: `heroNumber`, `posterTitle`, `chapterTag`, tríada de color | M-14/M-15 | Nueva |
