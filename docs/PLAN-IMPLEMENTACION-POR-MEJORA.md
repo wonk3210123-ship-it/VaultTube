@@ -476,15 +476,75 @@ tema** mantenga esa armonía con muchas variaciones.
 
 ---
 
-## Orden total de ejecución
+## Orden total de ejecución (revisado por dependencias)
 
 ```
-Fase 0  → Fase 11 (navegación) → Fase 1 → Fase 2 → Fase 3
-        → Fase 4 → Fase 5 → Fase 6 → Fase 7 → Fase 8 → Fase 9 → Fase 10
+0. Cimientos técnicos
+1. Identidad visual y paleta base          ← debe ir antes de cualquier UI nueva
+2. Navegación y shell                      ← define dónde vive cada pantalla
+3. Preferencias de apariencia + onboarding ← antes de reproductores (los configuran)
+4. Reproductor de música
+5. Mini reproductor
+6. Volumen, favoritos y ecualizador
+7. Biblioteca y menú de archivos
+8. YouTube (dividido primero, luego mejoras)
+9. YouTube Music (pantalla propia)
+10. Búsqueda
+11. Mi música y Recuerdos
+12. Barras de progreso y subtítulos
+13. Temas avanzados y Ajustes
+14. Sistema y accesibilidad
 ```
 
-Justificación: los cimientos evitan retrabajo; la navegación define dónde vive cada
-pantalla, así que va antes de rediseñar los reproductores.
+### Por qué este orden y no el anterior
+
+**El defecto del orden previo.** Fase 11 empaquetaba tres cosas con dependencias
+distintas: navegación, preferencias de apariencia (carátula, controles, volumen) y
+onboarding. Pero las preferencias **se consumen en Fase 1** (el reproductor aplica
+`artwork_shape` y `controls_style`). Con el orden anterior se habría construido el
+reproductor con valores fijos y luego habría que refactorizarlo. Eso es exactamente el
+retrabajo que hay que evitar.
+
+### Reglas de dependencia (por qué cada fase va donde va)
+
+| # | Fase | Depende de | Bloquea a | Razón concreta |
+|---|---|---|---|---|
+| 0 | Cimientos | — | todas | Migración Room y wake lock cambian la base; hacerlo después obliga a repetir |
+| 1 | Identidad visual | 0 | 2, 3, 4 | Si los colores base cambian después, toda la UI nueva se repinta dos veces |
+| 2 | Navegación | 0, 1 | 4, 5, 7, 8, 9, 11 | Define en qué contenedor vive cada pantalla; moverlo después reubica todas |
+| 3 | Preferencias + onboarding | 0, 1 | 4, 5, 6 | `artwork_shape`, `controls_style`, `seek_bar_style` y cola de volumen se consumen en el reproductor |
+| 4 | Reproductor | 0, 2, 3 | 5, 6, 11 | El mini player reutiliza los controles; Recuerdos lee favoritos |
+| 5 | Mini reproductor | 4 | — | Comparte el componente de controles y el estado de reproducción |
+| 6 | Volumen, favoritos, EQ | 3, 4 | 11 | La tabla `favorites` la consumen biblioteca y Mi música |
+| 7 | Biblioteca | 3, 6 | 11 | Usa favoritos, órdenes y archivos ocultos |
+| 8 | YouTube | 2, 0 | 9, 11 | YT Music nace de la extracción de `YouTubeScreen`; sin dividir primero, se duplica |
+| 9 | YT Music | 8 | — | Reutiliza los componentes extraídos de YouTube |
+| 10 | Búsqueda | 8, 9 | — | Comparte cliente InnerTube con ambas secciones |
+| 11 | Mi música / Recuerdos | 4, 6, 7 | — | Consume favoritos, carátulas persistidas y el reproductor |
+| 12 | Barras y subtítulos | 3, 4 | — | Los efectos son estilos del componente de barra ya existente |
+| 13 | Temas avanzados | 1, 3 | — | Historial, densidad y exportar construyen sobre el sistema de temas |
+| 14 | Sistema y accesibilidad | casi todas | — | Audita la app completa; hacerlo antes deja huecos |
+
+### Puntos de control obligatorios (compuertas)
+
+Antes de pasar de fase, se verifica que la anterior no dejó deuda:
+
+- **Tras Fase 0**: compila y los tests existentes (75) siguen en verde. La migración Room
+  se prueba actualizando desde la versión instalada, no instalando limpio.
+- **Tras Fase 2**: las 4 secciones se alcanzan por swipe y por barra; el scroll se
+  conserva al volver.
+- **Tras Fase 3**: un onboarding desde cero elige tema, carátula, barra y controles y esos
+  valores llegan al reproductor.
+- **Tras Fase 4**: el play queda a ±2 px del centro y ninguna función duplicada.
+- **Tras Fase 8**: la sección YouTube funciona igual que antes de dividirla.
+- **Tras cada fase**: captura en el Xiaomi 12 y entrada en `CHANGELOG.md`.
+
+### Regla de bloqueo cruzado
+
+Si dos ítems se tocan (por ejemplo `controls_style` en Fase 3 y su aplicación en Fase 4),
+el ítem **nunca se parte en dos ramas**. Se implementa el modelo de datos en la fase
+temprana y el consumo en la tardía, y ambas quedan anotadas en el backlog con el mismo
+prefijo para no perder la segunda mitad.
 
 ---
 

@@ -8,6 +8,35 @@
 Regla: al terminar cada ítem → entrada en `CHANGELOG.md`,
 `docs/00-MEMORIA-EFICIENTE.md`, commit y push a `master`. Sin compilar en esta PC.
 
+## Orden de ejecución por dependencias (fuente de verdad)
+
+Las fases de este archivo son **agrupaciones temáticas del inventario**. El **orden en
+que se ejecutan** está en `docs/PLAN-IMPLEMENTACION-POR-MEJORA.md` y es:
+
+```
+0 Cimientos → 1 Identidad visual → 2 Navegación → 3 Preferencias+onboarding
+→ 4 Reproductor → 5 Mini → 6 Volumen/favoritos/EQ → 7 Biblioteca → 8 YouTube
+→ 9 YT Music → 10 Búsqueda → 11 Mi música → 12 Barras → 13 Temas avanzados → 14 Sistema
+```
+
+Correspondencia entre las fases temáticas de abajo y el orden real:
+
+| Fase temática (este archivo) | Va en el orden real en |
+|---|---|
+| FASE 0 — Cimientos | **0** |
+| FASE 1 — Reproductor | **4** (su modelo de datos va en **3**) |
+| FASE 2 — Mini reproductor | **5** |
+| FASE 3 — Biblioteca | **7** |
+| FASE 4 — YouTube | **8** |
+| FASE 5 — YouTube Music | **9** |
+| FASE 6 — Búsqueda | **10** |
+| FASE 7 — Mi música | **11** |
+| FASE 8 — Temas y Ajustes | **1** (paleta base) y **13** (avanzados) |
+| FASE 9 — Barras y subtítulos | **12** (el modelo de datos en **3**) |
+| FASE 10 — Sistema y accesibilidad | **14** |
+| FASE 11 — Navegación y apariencia | se descompone entre **2**, **3** y **6** |
+| FASE 12 — Identidad visual | **1** |
+
 ---
 
 ## FASE 0 — Cimientos técnicos (hacer antes de cualquier UI)
