@@ -2,6 +2,43 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
+## [1.5.0] - 2026-12-06
+
+Corrige el reporte de Hernán sobre la 1.4.0. La causa de fondo es que varias
+mejoras se habían conectado solo a un reproductor y nunca a la pantalla donde se
+usan. `versionCode = 7`.
+
+### Corregido — API, feed y navegación
+- **El error 400 de Shorts**: `browseId=FEshorts` está retirado y devuelve HTTP
+  400 "invalid argument" con WEB, MWEB, ANDROID e IOS. Ahora se usa la búsqueda
+  con filtro de Shorts, verificada con 29 y 25 resultados por página.
+- **Scroll infinito del inicio**: el respaldo pedía `query=null` y YouTube
+  contestaba 200 con cero resultados. Ahora usa la consulta y el token reales, y
+  se conserva el token en lugar de borrarlo.
+- **Precarga invisible**: `InfiniteScrollEffect` dispara al 75 % recorrido en vez
+  de al último elemento menos tres.
+- **Errores con diagnóstico**: `InnerTubeException` distingue petición inválida,
+  límite temporal, fallo de servidor, red y feed vacío, y solo reintenta lo que
+  tiene sentido reintentar.
+
+### Corregido — Reproductor
+- **Videos en el modo audio**: el modo se deriva ahora de
+  `MediaMetadata.mediaType`. En audio no se infla `PlayerView`; se muestra
+  carátula, título y artista.
+
+### Corregido — YouTube Music
+- **Repetía siempre la misma canción**: al pulsar una pista de una ficha
+  (artista, álbum, lista) la cola se armaba con una sola pista. Ahora la lista de
+  la ficha es la cola, así que siguiente/anterior y el paso automático funcionan.
+- **Suscripciones de vídeo en la sección de música**: la pestaña pasa a
+  **Artistas**, con solo artistas seguidos y botón **Seguir** en su ficha. Ya no
+  se mezclan canales de vídeo con música.
+
+### Corregido — Shorts
+- **Avance automático**: al terminar un clip pasa al siguiente sin deslizar.
+- **Acciones flotantes laterales** estilo Shorts/TikTok: seguir, guardar,
+  compartir, descargar y silenciar, a la derecha y sobre el vídeo.
+
 ## [1.4.0] - 2026-12-06
 
 Primera versión que agrupa la ronda de las 52 mejoras (`VT-50…VT-82` y

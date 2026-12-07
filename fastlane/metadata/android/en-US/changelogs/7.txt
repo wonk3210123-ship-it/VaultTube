@@ -1,0 +1,1 @@
+VaultTube 1.5.0 llega a 7 videos, Shorts con avance automatico y acciones flotantes, artistas en YouTube Music, cola real al pulsar una cancion, modo audio sin video y scroll infinito de verdad. Corrige el error 400 de Shorts y el feed del inicio.

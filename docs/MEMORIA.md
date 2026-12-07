@@ -2,6 +2,26 @@
 
 Bitácora de sesiones. La ficha compacta es `docs/00-MEMORIA-EFICIENTE.md`.
 
+## 2026-12-07 — 1.5.0: reporte completo aplicado (API, reproductor, YT Music, Shorts)
+
+- **Contexto:** Hernán pidió resolver todo el reporte pendiente de una vez y subirlo.
+  Se aplicaron las secciones 2, 3 y 4 tras la ronda 1 de feed y Shorts.
+- **Reproductor (sección 2):** el modo se deriva de `MediaMetadata.mediaType`; en
+  audio no se infla `PlayerView` y aparece portada con metadatos. Antes la superficie
+  de vídeo se montaba siempre, incluso en contenido de solo audio.
+- **YT Music (sección 3):** la causa del "repite la misma canción" era
+  `buildQueueCandidates`, que ignoraba la ficha abierta (`channelVideos`) y armaba la
+  cola con una sola pista. Ahora la lista de la ficha es la cola. La pestaña
+  Suscripciones pasa a **Artistas** (solo artistas seguidos, botón Seguir).
+- **Shorts (sección 4):** avance automático con un `Player.Listener` sobre
+  `STATE_ENDED` y acciones flotantes laterales (`ShortsActionRail`). El pager ya
+  tenía deslizar vertical.
+- **Versión:** `versionCode = 7`, `versionName = "1.5.0"`.
+- **Verificación:** `compileFastDebugKotlin` en verde; **75 tests, 0 fallos**;
+  pendiente `assembleRelease` y publicación.
+- **Decisión D-33:** en YT Music no se muestran suscripciones de vídeo; el concepto
+  equivalente son artistas seguidos, y viven en `YouTubeSectionState.followedArtists`.
+
 ## 2026-12-06 (tarde) — Ronda 1: API, feed y navegación
 
 - **Contexto:** Hernán revisó la 1.4.0 y concluyó que "prácticamente ninguna mejora
