@@ -4,6 +4,19 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
 ## [No publicado]
 
+### Corregido — reproductor colgado y crash de hilo
+
+- **Spinner infinito en «Reproduciendo ahora»**: si se entraba al reproductor sin
+  haber pulsado play, `PlaybackService` nunca arrancaba y el `MediaController`
+  quedaba `null` para siempre. Ahora `PlaybackConnection.ensureController()` se
+  invoca al montar la pantalla, y si tras 8 s sigue sin controller se muestra un
+  estado de error con «Reintentar» y «Volver» en lugar de un `CircularProgressIndicator`
+  sin salida.
+- **`IllegalStateException: MediaController method is called from a wrong thread`**:
+  `recordItemStarted` leía `_mediaController.value?.currentMediaItem` dentro de
+  `Dispatchers.IO`. Media3 exige el hilo principal. La carátula se captura ahora
+  antes de saltar a IO.
+
 ### Infraestructura — keystore de firma cifrada en el repo
 
 - `keystore/vaulttube-signing.tar.gz.enc`: copia cifrada (AES-256-CBC, PBKDF2

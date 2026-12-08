@@ -198,11 +198,47 @@ fun AudioPlayerContent(
     onForwardClick: () -> Unit = {},
     onPlayPauseCenterClick: () -> Unit = {},
     controlsTimeout: Int = 3,
-    gestureTapControlsEnabled: Boolean = true
+    gestureTapControlsEnabled: Boolean = true,
+    onRetryController: () -> Unit = {},
+    onExitWithoutController: () -> Unit = {}
 ) {
     if (controller == null) {
+        var slowStart by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            delay(8_000)
+            slowStart = true
+        }
         Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            if (!slowStart) {
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            } else {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(horizontal = 32.dp),
+                ) {
+                    Icon(
+                        Icons.Default.Warning,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(48.dp),
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        stringResource(R.string.playback_error),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(24.dp))
+                    Button(onClick = onRetryController) {
+                        Text(stringResource(R.string.action_retry))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = onExitWithoutController) {
+                        Text(stringResource(R.string.action_back), color = Color.White.copy(alpha = 0.7f))
+                    }
+                }
+            }
         }
     } else {
         val player = controller

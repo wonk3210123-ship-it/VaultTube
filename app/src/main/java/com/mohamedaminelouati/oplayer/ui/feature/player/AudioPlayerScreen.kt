@@ -359,6 +359,10 @@ fun AudioPlayerScreen(
     var seekGracePeriod by remember { mutableLongStateOf(0L) }
     var currentUriState by remember { mutableStateOf(audioUri) }
 
+    LaunchedEffect(Unit) {
+        viewModel.ensureController()
+    }
+
     LaunchedEffect(audioUri) {
         currentUriState = audioUri
     }
@@ -823,6 +827,8 @@ fun AudioPlayerScreen(
             AudioPlayerContent(
                 padding = padding,
                 controller = controller,
+                onRetryController = { viewModel.ensureController() },
+                onExitWithoutController = onBack,
                 currentAudio = currentAudio,
                 isPlaying = isPlaying,
                 currentPosition = currentPosition,

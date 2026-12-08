@@ -87,6 +87,11 @@ class PlaybackConnection @Inject constructor(
     private val pendingActions = mutableListOf<() -> Unit>()
 
     @androidx.annotation.OptIn(UnstableApi::class)
+    fun ensureController() {
+        initializeController()
+    }
+
+    @androidx.annotation.OptIn(UnstableApi::class)
     private fun initializeController(onInitialized: (() -> Unit)? = null) {
         if (_mediaController.value != null) {
             onInitialized?.invoke()
@@ -446,6 +451,10 @@ class PlaybackConnection @Inject constructor(
         artist: String? = null,
         size: Long = 0L
     ) {
+        // MediaController solo se puede leer desde el hilo principal: se captura aqui,
+        // antes de saltar a Dispatchers.IO, para no lanzar IllegalStateException.
+        val artworkFromController = _mediaController.value
+            ?.currentMediaItem?.mediaMetadata?.artworkUri?.toString()
         scope.launch(Dispatchers.IO) {
             if (themePreferences.isHistoryPaused.first()) return@launch
             val existing = playbackRepository.getRecentPlayback(uri)
@@ -486,7 +495,7 @@ class PlaybackConnection @Inject constructor(
                 val albumId = queueItem?.albumId
                 val artworkUri = when {
                     albumId != null && albumId > 0L -> MediaUtils.albumArtUri(albumId).toString()
-                    else -> _mediaController.value?.currentMediaItem?.mediaMetadata?.artworkUri?.toString()
+                    else -> artworkFromController
                 } ?: previous?.artworkUri
                 appDao.upsertPlayStat(
                     com.mohamedaminelouati.oplayer.data.PlayStat(

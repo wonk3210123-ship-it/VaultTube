@@ -77,6 +77,7 @@ class AudioViewModel @Inject constructor(
 
     fun cycleRepeatMode() = playbackConnection.cycleRepeatMode()
     fun setRepeatMode(mode: PlayerRepeatMode) = playbackConnection.setRepeatMode(mode)
+    fun ensureController() = playbackConnection.ensureController()
 
     fun saveBookmark(mediaUri: String, title: String, positionMs: Long) {
         viewModelScope.launch {
