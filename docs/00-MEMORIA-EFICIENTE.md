@@ -266,3 +266,23 @@ gh release create v1.3.0 app/build/outputs/apk/release/app-release.apk
 - **Verificación:** `compileFastDebugKotlin` en verde; pendiente pruebe en teléfono.
 - **Pendiente:** páginas de artista/álbum de YT Music, Shorts con pager vertical,
   letras LRC, validación real y release 1.2.0.
+
+### 2026-12-07 — 1.6.0: compilación reparada, navegación por gestos y barras con efecto
+
+- **Contexto:** retomar el proyecto en esta PC. El traspaso pedía compilar primero;
+  `origin/master` (`e19e913`) **no compilaba**.
+- **Corregido:** import `longPreferencesKey`; rama `MOST_PLAYED` en el `when` de
+  `sortedPlaylistItems` (devolvía `Unit` y arrastraba 31 errores); `weight` fuera de
+  `RowScope` en `MusicPlayerControls`. `compileFastDebugKotlin` y 75/75 tests.
+- **Fase 2 cerrada:** `SectionPager` + `SectionBottomBar` + `SectionSwitcherSheet` +
+  `SectionScrollGate` conectados en `MainActivity`; `SaveableStateHolder` por sección;
+  Ajustes vuelve a la sección de origen.
+- **Fase 12:** `SeekBarEffects.kt` con agua, fuego, electricidad, gases y humo;
+  partículas fijas, `withFrameNanos` con tope de 50 ms, congelado en pausa y con
+  "reducir movimiento". Selector con vista previa en Ajustes › Reproducción.
+- **Fase 14:** VT-435 (reducir movimiento) y VT-436 (48 dp) hechas.
+- **Entregado:** `assembleRelease` 1.6.0 (`versionCode 8`), APK V2 verificado y release
+  `v1.6.0` publicado en GitHub.
+- **Pendiente:** probar en teléfono la migración Room 16→17 instalando `-r` encima;
+  conectar los estilos de barra al reproductor local y de vídeo (fase 4); fases 3, 4-11,
+  13 y el resto de la 14.
