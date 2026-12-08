@@ -4,9 +4,10 @@
 
 ## 0. Reconstrucción en curso — leer antes de compilar
 
-**Estado del bloque:** **Fase 0 cerrada** (12/12 ítems) · **Fase 1 cerrada** ·
-**Fase 2 parcial** (piezas creadas, sin conectar en `MainActivity`) · **Fase 14
-iniciada**: VT-435 y VT-436 hechas y compiladas.
+**Estado del bloque:** **Fase 0 cerrada** (12/12) · **Fase 1 cerrada** ·
+**Fase 2 cerrada** (pager, barra, selector y puerta de gesto conectados) ·
+**Fase 12 de barras cerrada** (VT-420…VT-426) · **Fase 14 iniciada** (VT-435,
+VT-436). Versión publicada: **1.6.0 (`versionCode = 8`)**.
 
 **Compilación verificada (2026-12-07, PC de trabajo):** `:app:compileFastDebugKotlin`
 en verde y `:app:test` con **75/75**. Antes de eso, `origin/master` (`e19e913`) **no
@@ -50,7 +51,7 @@ fuera de un `Row`. Corregido y documentado en el `CHANGELOG`.
 | Proyecto | VaultTube — reproductor local + YouTube/YouTube Music |
 | Origen | Fork de O Media Player (GPL-3.0), basado en OmegaPlayer |
 | Stack | Kotlin 2.4 · Jetpack Compose (M3) · Media3 1.11 · Hilt · Room · OkHttp |
-| Versión | `1.5.0` (`versionCode = 7`), `applicationId = com.vaulttube.app` |
+| Versión | `1.6.0` (`versionCode = 8`), `applicationId = com.vaulttube.app` |
 | Base de datos | Room **versión 17** (migración 16→17 añade carátula a `play_stats`) |
 | Repo | `wonk3210123-ship-it/VaultTube` (privado, `master`) |
 | Build local | `C:\vt` (ruta corta obligatoria en Windows) |

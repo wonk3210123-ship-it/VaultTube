@@ -2,7 +2,40 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
-## [Sin publicar]
+## [1.6.0] - 2026-12-07
+
+`versionCode = 8`. Cierra la navegación por gestos y estrena las barras de
+progreso con efecto.
+
+### Nuevo — barras de progreso con efecto (fase 12)
+
+Cinco estilos dibujados a mano sobre lienzo (`ui/common/SeekBarEffects.kt`):
+
+- **Agua**: onda doble en la superficie y burbujas que suben.
+- **Fuego**: lenguas que oscilan, degradado amarillo→rojo.
+- **Electricidad**: rayo que recorre la parte activa con destello cian.
+- **Gases**: nubes translúcidas que se desplazan.
+- **Humo**: hebras onduladas que se disipan.
+
+Detalles de rendimiento: el número de elementos es fijo (8 burbujas, 18 lenguas,
+14 tramos), el reloj usa `withFrameNanos` con tope de 50 ms por fotograma y los
+efectos **se congelan en pausa** (VT-425). Con "reducir movimiento" del sistema
+también quedan quietos.
+
+**Selector** en Ajustes › Reproducción › Estilo de la barra de progreso, con
+vista previa animada de la opción elegida (VT-426).
+
+### Navegación por gestos (fase 2, cerrada)
+
+- `SectionPager` sustituye el `when (section)`: swipe horizontal entre
+  Reproductor, YouTube, YT Music y Mi música.
+- La barra inferior y el pager quedan sincronizados en los dos sentidos; el
+  long-press abre el selector de secciones.
+- `SaveableStateHolder` conserva el scroll de cada sección al volver.
+- Ajustes se abre a pantalla completa y **vuelve a la sección de origen**.
+- `SectionScrollGate` conectada: la biblioteca cede el gesto con carpeta,
+  playlist, historial, búsqueda o selección; YouTube/YT Music con la búsqueda
+  abierta; Mi música con historias o editor de perfil.
 
 ### Accesibilidad (fase 14, inicio)
 

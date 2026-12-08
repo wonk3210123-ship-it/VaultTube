@@ -300,13 +300,13 @@ Ver M-04.
 
 | ID | Mejora | Origen | Estado |
 |---|---|---|---|
-| VT-420 | Estilo Agua | M-04 | Nueva |
-| VT-421 | Estilo Fuego | M-04 | Nueva |
-| VT-422 | Estilo Electricidad | M-04 | Nueva |
-| VT-423 | Estilo Gases | M-04 | Nueva |
-| VT-424 | Estilo Humo | M-04 | Nueva |
-| VT-425 | Partículas acotadas con `withFrameNanos`, freno en pausa | M-04 | Nueva |
-| VT-426 | Selector con vista previa animada | M-04 | Nueva |
+| VT-420 | Estilo Agua | M-04 | **Hecha** (onda doble + burbujas) |
+| VT-421 | Estilo Fuego | M-04 | **Hecha** (lenguas con fase propia) |
+| VT-422 | Estilo Electricidad | M-04 | **Hecha** (rayo con destello) |
+| VT-423 | Estilo Gases | M-04 | **Hecha** (nubes translúcidas) |
+| VT-424 | Estilo Humo | M-04 | **Hecha** (hebras onduladas) |
+| VT-425 | Partículas acotadas con `withFrameNanos`, freno en pausa | M-04 | **Hecha** (8/18/14 elementos fijos; tope 50 ms por fotograma) |
+| VT-426 | Selector con vista previa animada | M-04 | **Hecha** (Ajustes > Reproducción) |
 | VT-427 | Modo "subtítulos en la franja de la barra" | M-04 | Nueva |
 
 ---

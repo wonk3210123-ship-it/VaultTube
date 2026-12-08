@@ -35,6 +35,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohamedaminelouati.oplayer.R
 import com.mohamedaminelouati.oplayer.viewmodel.ThemeViewModel
+import com.mohamedaminelouati.oplayer.viewmodel.AudioViewModel
 import com.mohamedaminelouati.oplayer.viewmodel.VideoViewModel
 
 enum class SettingsPage(
@@ -155,6 +156,7 @@ fun SettingsScreen(
 
     val themeViewModel: ThemeViewModel = hiltViewModel()
     val videoViewModel: VideoViewModel = hiltViewModel()
+    val audioViewModel: AudioViewModel = hiltViewModel()
     val defaultSortOrder by videoViewModel.defaultSortOrder.collectAsStateWithLifecycle()
 
     var showSortOrderDialog by remember { mutableStateOf(false) }
@@ -434,7 +436,7 @@ fun SettingsScreen(
                         SettingsPage.THEMES -> SettingsThemeGallerySection(themeViewModel)
                         SettingsPage.APP_ICON -> SettingsAppIconSection(themeViewModel)
                         SettingsPage.LANGUAGE -> SettingsLanguageSection(themeViewModel)
-                        SettingsPage.PLAYBACK -> SettingsPlaybackSection(themeViewModel, videoViewModel)
+                        SettingsPage.PLAYBACK -> SettingsPlaybackSection(themeViewModel, videoViewModel, audioViewModel)
                         SettingsPage.PLAYER_HUD -> SettingsPlayerHudSection(videoViewModel)
                         SettingsPage.GESTURES -> SettingsGesturesSection(videoViewModel)
                         SettingsPage.SUBTITLES -> SettingsSubtitlesSection(videoViewModel)

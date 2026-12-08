@@ -57,6 +57,7 @@ import com.mohamedaminelouati.oplayer.ui.feature.player.MIN_PLAYBACK_SPEED
 import com.mohamedaminelouati.oplayer.ui.feature.player.MAX_PLAYBACK_SPEED
 import com.mohamedaminelouati.oplayer.ui.theme.PresetThemeColors
 import com.mohamedaminelouati.oplayer.viewmodel.ThemeViewModel
+import com.mohamedaminelouati.oplayer.viewmodel.AudioViewModel
 import com.mohamedaminelouati.oplayer.viewmodel.VideoViewModel
 import kotlin.math.abs
 import kotlin.math.round
@@ -1035,7 +1036,12 @@ fun SettingsPrivacySection(videoViewModel: VideoViewModel) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsPlaybackSection(themeViewModel: ThemeViewModel, videoViewModel: VideoViewModel) {
+fun SettingsPlaybackSection(
+    themeViewModel: ThemeViewModel,
+    videoViewModel: VideoViewModel,
+    audioViewModel: AudioViewModel,
+) {
+    val seekBarStyle by audioViewModel.seekBarStyle.collectAsStateWithLifecycle()
     val playerOrientation by themeViewModel.playerOrientation.collectAsState()
     val upNextFullyExpanded by themeViewModel.upNextFullyExpanded.collectAsState()
     val controlsTimeout by themeViewModel.controlsTimeout.collectAsState()
@@ -1433,10 +1439,58 @@ fun SettingsPlaybackSection(themeViewModel: ThemeViewModel, videoViewModel: Vide
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // VT-426: selector con vista previa. Los cinco efectos se animan
+                // solo mientras suena la musica (VT-425).
+                SettingHeader(
+                    title = "Estilo de la barra de progreso",
+                    subtitle = "La vista previa se mueve igual que en el reproductor",
+                    icon = Icons.Default.Timeline
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle.entries.chunked(2).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { option ->
+                                FilterChip(
+                                    selected = seekBarStyle == option.key,
+                                    onClick = { audioViewModel.setSeekBarStyle(option) },
+                                    label = { Text(seekBarStyleLabel(option)) },
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                com.mohamedaminelouati.oplayer.ui.common.UnifiedSeekBar(
+                    positionMs = 45_000L,
+                    durationMs = 100_000L,
+                    onSeek = {},
+                    showTimes = false,
+                    activeColor = MaterialTheme.colorScheme.primary,
+                    style = seekBarStyle,
+                    animate = true,
+                )
             }
         }
     }
 }
+
+private fun seekBarStyleLabel(style: com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle): String =
+    when (style) {
+        com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle.LINE -> "Línea"
+        com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle.DOTS -> "Puntos"
+        com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle.WAVE -> "Onda"
+        com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle.WATER -> "Agua"
+        com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle.FIRE -> "Fuego"
+        com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle.ELECTRIC -> "Electricidad"
+        com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle.GAS -> "Gases"
+        com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle.SMOKE -> "Humo"
+    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

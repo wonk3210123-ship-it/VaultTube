@@ -47,6 +47,7 @@ fun UnifiedSeekBar(
     waveform: List<Float> = emptyList(),
     style: String = "line",
     seekBarStyle: SeekBarStyle? = null,
+    animate: Boolean = true,
 ) {
     val resolvedStyle = seekBarStyle ?: SeekBarStyle.fromKey(style)
     var dragging by remember { mutableStateOf(false) }
@@ -83,6 +84,19 @@ fun UnifiedSeekBar(
                 fraction = fraction,
                 activeColor = activeColor,
                 inactiveColor = inactiveColor,
+                onSeekFraction = { value ->
+                    val target = (value * durationMs).toLong()
+                    hapticGate.tap()
+                    currentOnSeek(target)
+                },
+            )
+        } else if (resolvedStyle.isAnimatedEffect) {
+            EffectSeekBar(
+                style = resolvedStyle,
+                fraction = fraction,
+                activeColor = activeColor,
+                inactiveColor = inactiveColor,
+                animate = animate,
                 onSeekFraction = { value ->
                     val target = (value * durationMs).toLong()
                     hapticGate.tap()

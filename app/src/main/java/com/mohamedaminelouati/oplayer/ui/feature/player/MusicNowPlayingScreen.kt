@@ -255,6 +255,8 @@ fun MusicNowPlayingScreen(
                 waveform = waveform,
                 style = seekBarStyle,
                 seekBarStyle = com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle.fromKey(seekBarStyle),
+                // VT-425: los efectos se congelan en pausa.
+                animate = isPlaying,
             )
 
             Spacer(Modifier.height(12.dp))
