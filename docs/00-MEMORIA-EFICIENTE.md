@@ -4,6 +4,13 @@
 
 ## 0. Reconstrucción en curso — leer antes de compilar
 
+> **REGLA DE COMPILACIÓN (actualizada 2026-12-08):** se compila en **la misma PC donde
+> se hacen los cambios**, no en otra. Compilar en la PC de casa y editar en la del
+> trabajo rompía el flujo: los cambios quedaban sin validar y parte del trabajo de la
+> sesión se perdía. La keystore de release ya está instalada en esta laptop
+> (`~/.vaulttube/vaulttube-release.jks` + `VAULT_*` en `~/.gradle/gradle.properties`),
+> así que aquí se compilan releases firmadas y se instalan encima con `adb install -r`.
+
 **Estado del bloque:** **Fase 0 cerrada** (12/12) · **Fase 1 cerrada** ·
 **Fase 2 cerrada** (pager, barra, selector y puerta de gesto conectados) ·
 **Fase 12 de barras cerrada** (VT-420…VT-426) · **Fase 14 iniciada** (VT-435,
@@ -54,11 +61,11 @@ fuera de un `Row`. Corregido y documentado en el `CHANGELOG`.
 | Versión | `1.6.0` (`versionCode = 8`), `applicationId = com.vaulttube.app` |
 | Base de datos | Room **versión 17** (migración 16→17 añade carátula a `play_stats`) |
 | Repo | `wonk3210123-ship-it/VaultTube` (privado, `master`) |
-| Build local | `C:\vt` (ruta corta obligatoria en Windows) |
+| Build local | `C:\Users\USER\VaultTube` (esta laptop). El clon viejo `C:\vt` quedó atrasado |
 | Firma | Keystore en `~/.vaulttube/vaulttube-release.jks` vía `~/.gradle/gradle.properties` (`VAULT_*`); copia cifrada en `keystore/vaulttube-signing.tar.gz.enc` (contraseña fuera del repo) |
 | Teléfono | Xiaomi 12 (`cupid`, Android 13, 1080x2400) por depuración inalámbrica |
-| Estado | Reconstrucción en curso: **Fase 0 casi cerrada** (10/12). Falta VT-209 y VT-210 |
-| Calidad | 75 tests antes de la reconstrucción. **Compilación pendiente en la PC de casa** |
+| Estado | Reconstrucción en curso: **Fases 0, 1, 2 y 12 cerradas**; Fase 14 iniciada |
+| Calidad | 75 tests. **Compilación e instalación en la PC donde se hace el cambio** |
 
 ## 2. Decisiones vigentes
 
@@ -131,8 +138,8 @@ fuera de un `Row`. Corregido y documentado en el `CHANGELOG`.
   AMOLED, Liquid Glass con haze, botón cíclico único de aleatorio/repetir, cola de descargas
   secuencial con pantalla dividida Música/Vídeos, Shorts reales con gustos, watch page tipo
   YouTube, motor de gustos con decaimiento, 100 niveles con recompensas desbloqueables.
-- **Regla de esta PC:** solo se edita, documenta, commitea y sube. La compilación y los APK se
-  hacen en la PC de casa de Hernán.
+- **Regla de esta PC (actualizada 2026-12-08):** se edita, documenta, compila, instala,
+  commitea y sube **aquí mismo**. La compilación va en la PC donde se hacen los cambios.
 
 ## 4. Backlog abierto
 

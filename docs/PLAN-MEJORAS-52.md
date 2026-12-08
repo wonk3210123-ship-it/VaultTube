@@ -2,7 +2,7 @@
 
 > Entrevista hecha con Hernán el 2026-12-06. Cada mejora tiene su decisión.
 > Estado de implementación: ver `docs/BACKLOG-52.md`.
-> Regla de la sesión: aquí solo se edita y se sube; **la compilación va en la PC de casa**.
+> Regla del proyecto: se edita, compila, instala y sube **en la misma PC** donde se hace el cambio.
 
 ## Bloque A — Diseño visual, estética y UX
 

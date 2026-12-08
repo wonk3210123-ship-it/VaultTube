@@ -30,9 +30,12 @@
 - **Nunca** push al `upstream` (`mohamedaminelouati/O-Media-Player`).
 
 **Calidad (regla del proyecto)**
-- En esta PC: **solo se edita, documenta, commitea y sube.**
-- Compilación y APK: en la PC de casa.
-- Ningún ítem se marca `Hecha` sin `compileFastDebugKotlin` en verde allá.
+- **Se compila en la misma PC donde se hacen los cambios.** Nunca en otra: separar edición
+  y compilación dejaba trabajo sin validar y se perdía parte de lo hecho.
+- Esta laptop ya tiene la keystore de release (`~/.vaulttube/vaulttube-release.jks`) y las
+  claves `VAULT_*` en `~/.gradle/gradle.properties`, así que aquí se compilan releases
+  firmadas y se instalan con `adb install -r`.
+- Ningún ítem se marca `Hecha` sin `compileFastDebugKotlin` o `assembleRelease` en verde.
 - Cada ítem cerrado añade entrada en `CHANGELOG.md` y en `docs/00-MEMORIA-EFICIENTE.md`.
 
 **Riesgo común**
@@ -573,4 +576,4 @@ prefijo para no perder la segunda mitad.
 2. Documentado en `CHANGELOG.md` y `docs/00-MEMORIA-EFICIENTE.md`.
 3. Marcado en `docs/BACKLOG-RECONSTRUCCION.md`.
 4. Commit con ID en el mensaje y push a `origin`.
-5. Compilación en verde **en la PC de casa** (condición para considerarlo cerrado).
+5. Compilación en verde **en la PC donde se hizo el cambio** (condición para considerarlo cerrado).

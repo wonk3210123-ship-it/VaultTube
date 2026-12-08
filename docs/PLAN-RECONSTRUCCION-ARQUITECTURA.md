@@ -306,9 +306,9 @@ YouTube"; convive con ellos y usa su propia tabla.
 16. Marcar en `docs/BACKLOG-RECONSTRUCCION.md` los ítems cerrados.
 17. Commit y push a `master`.
 
-> Regla del proyecto: **en esta PC solo se edita, documenta, commitea y sube.** La
-> compilación y los APK se hacen en la PC de casa de Hernán. Antes de decir "listo":
-> `compileFastDebugKotlin` y `assembleFastDebug` en verde (allá).
+> Regla del proyecto: **se edita, documenta, compila, instala, commitea y sube en la misma
+> PC** donde se hace el cambio. Antes de decir "listo": `compileFastDebugKotlin` o
+> `assembleRelease` en verde y la app instalada en el Xiaomi 12.
 
 ---
 

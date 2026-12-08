@@ -2,7 +2,7 @@
 
 > Decisiones de producto en `docs/PLAN-MEJORAS-52.md`.
 > Estado: `Nueva` · `En curso` · `Hecha` · `Bloqueada`.
-> Regla: aquí solo se edita y se sube; la compilación se hace en la PC de casa.
+> Regla: se edita, compila y sube en la misma PC donde se hace el cambio.
 
 ## Estado para compilar en casa (2026-12-06)
 
