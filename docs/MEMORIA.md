@@ -2,6 +2,18 @@
 
 Bitácora de sesiones. La ficha compacta es `docs/00-MEMORIA-EFICIENTE.md`.
 
+## 2026-12-08 — keystore de firma cifrada en el repo
+
+- **Contexto:** Hernán necesita actualizar la app instalada desde la laptop del
+  trabajo y para eso hace falta la misma keystore de release.
+- **Hecho:** `keystore/vaulttube-signing.tar.gz.enc` (AES-256-CBC + PBKDF2
+  600 000) con `vaulttube-release.jks` y `CREDENCIALES.txt`; `keystore/README.md`
+  con el descifrado y la instalación de los `VAULT_*`.
+- **Decisión:** no se sube el `.jks` en claro (se respeta D-06). La contraseña del
+  archivo se comparte por canal aparte y no entra al repo.
+- **Pendiente:** descargar el `.enc` en la laptop del trabajo, descifrarlo y
+  compilar la release firmada para comprobar que actualiza sobre la instalada.
+
 ## 2026-12-07 — 1.5.0: reporte completo aplicado (API, reproductor, YT Music, Shorts)
 
 - **Contexto:** Hernán pidió resolver todo el reporte pendiente de una vez y subirlo.

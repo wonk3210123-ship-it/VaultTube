@@ -55,7 +55,7 @@ fuera de un `Row`. Corregido y documentado en el `CHANGELOG`.
 | Base de datos | Room **versión 17** (migración 16→17 añade carátula a `play_stats`) |
 | Repo | `wonk3210123-ship-it/VaultTube` (privado, `master`) |
 | Build local | `C:\vt` (ruta corta obligatoria en Windows) |
-| Firma | Keystore en `~/.vaulttube/vaulttube-release.jks` vía `~/.gradle/gradle.properties` (`VAULT_*`) |
+| Firma | Keystore en `~/.vaulttube/vaulttube-release.jks` vía `~/.gradle/gradle.properties` (`VAULT_*`); copia cifrada en `keystore/vaulttube-signing.tar.gz.enc` (contraseña fuera del repo) |
 | Teléfono | Xiaomi 12 (`cupid`, Android 13, 1080x2400) por depuración inalámbrica |
 | Estado | Reconstrucción en curso: **Fase 0 casi cerrada** (10/12). Falta VT-209 y VT-210 |
 | Calidad | 75 tests antes de la reconstrucción. **Compilación pendiente en la PC de casa** |

@@ -2,6 +2,17 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
+## [No publicado]
+
+### Infraestructura — keystore de firma cifrada en el repo
+
+- `keystore/vaulttube-signing.tar.gz.enc`: copia cifrada (AES-256-CBC, PBKDF2
+  600 000) de `vaulttube-release.jks` y sus credenciales, para poder compilar
+  releases firmadas en otra PC.
+- La contraseña del archivo no vive en el repo; se comparte por canal aparte.
+- `keystore/README.md` con el descifrado y los cuatro `VAULT_*` de
+  `~/.gradle/gradle.properties`.
+
 ## [1.6.0] - 2026-12-07
 
 `versionCode = 8`. Cierra la navegación por gestos y estrena las barras de
