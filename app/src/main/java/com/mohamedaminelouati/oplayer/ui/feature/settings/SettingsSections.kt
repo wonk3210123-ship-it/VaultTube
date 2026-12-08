@@ -2050,6 +2050,37 @@ private fun CrossfadeSetting() {
  */
 @Composable
 fun SettingsBatteryGuideSection(context: android.content.Context) {
+    // Bloque 7: comprobaciones en vivo del estado de reproduccion en segundo plano.
+    val checks = remember { mutableStateOf<List<Triple<String, Boolean, String>>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        val pm = context.getSystemService(android.content.Context.POWER_SERVICE)
+            as? android.os.PowerManager
+        val ignoringBattery = pm?.isIgnoringBatteryOptimizations(context.packageName) ?: false
+        val notifications = androidx.core.app.NotificationManagerCompat
+            .from(context).areNotificationsEnabled()
+        val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE)
+            as? android.net.ConnectivityManager
+        val dataSaver = cm?.restrictBackgroundStatus ==
+            android.net.ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+        checks.value = listOf(
+            Triple(
+                "Sin restriccion de bateria",
+                ignoringBattery,
+                "Sin esto el sistema puede cortar la musica con la pantalla apagada.",
+            ),
+            Triple(
+                "Notificaciones permitidas",
+                notifications,
+                "La notificacion de reproduccion y los controles del bloqueo la necesitan.",
+            ),
+            Triple(
+                "Ahorro de datos desactivado",
+                !dataSaver,
+                "El ahorro de datos puede cortar el streaming de YouTube.",
+            ),
+        )
+    }
+
     val brands = listOf(
         "Xiaomi / Redmi / POCO" to
             "Ajustes > Bateria y rendimiento > Ahorro de bateria > Sin restricciones. " +
@@ -2068,6 +2099,75 @@ fun SettingsBatteryGuideSection(context: android.content.Context) {
         "Android puro" to
             "Ajustes > Apps > VaultTube > Bateria > Sin restricciones.",
     )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        ),
+    ) {
+        Column {
+            ListItem(
+                headlineContent = {
+                    Text("Estado de la reproduccion", fontWeight = FontWeight.Medium)
+                },
+                supportingContent = {
+                    Text("Comprobaciones hechas ahora mismo en tu telefono.")
+                },
+                leadingContent = { SettingIcon(Icons.Default.BatteryAlert) },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            )
+            checks.value.forEach { (label, ok, hint) ->
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+                )
+                ListItem(
+                    headlineContent = { Text(label, fontWeight = FontWeight.Medium) },
+                    supportingContent = { Text(if (ok) "Correcto" else hint) },
+                    leadingContent = {
+                        Icon(
+                            imageVector = if (ok) Icons.Default.CheckCircle else Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = if (ok) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.error,
+                        )
+                    },
+                    trailingContent = {
+                        if (!ok) {
+                            androidx.compose.material3.TextButton(
+                                onClick = {
+                                    // 7.2: abre el ajuste del sistema correspondiente.
+                                    val intent = when (label) {
+                                        "Notificaciones permitidas" ->
+                                            android.content.Intent(
+                                                android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS,
+                                            ).putExtra(
+                                                android.provider.Settings.EXTRA_APP_PACKAGE,
+                                                context.packageName,
+                                            )
+                                        "Ahorro de datos desactivado" ->
+                                            android.content.Intent(
+                                                android.provider.Settings.ACTION_DATA_ROAMING_SETTINGS,
+                                            )
+                                        else ->
+                                            android.content.Intent(
+                                                android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
+                                            )
+                                    }.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    runCatching { context.startActivity(intent) }
+                                },
+                            ) { Text("Resolver") }
+                        }
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                )
+            }
+        }
+    }
+
+    Spacer(modifier = Modifier.height(16.dp))
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -2135,3 +2235,4 @@ fun SettingsBatteryGuideSection(context: android.content.Context) {
         }
     }
 }
+

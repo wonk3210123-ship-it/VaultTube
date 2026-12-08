@@ -18,8 +18,57 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ThemeViewModel @Inject constructor(
-    private val themePreferences: ThemePreferences
+    private val themePreferences: ThemePreferences,
+    private val themeHistory: com.mohamedaminelouati.oplayer.data.ThemeHistoryPreferences,
 ) : ViewModel() {
+
+    private val _history = kotlinx.coroutines.flow.MutableStateFlow(themeHistory.history())
+    val history: kotlinx.coroutines.flow.StateFlow<List<com.mohamedaminelouati.oplayer.data.ThemeHistoryPreferences.Entry>> =
+        _history
+
+    private val _autoByHour = kotlinx.coroutines.flow.MutableStateFlow(themeHistory.autoByHour)
+    val autoByHour: kotlinx.coroutines.flow.StateFlow<Boolean> = _autoByHour
+
+    fun setAutoByHour(enabled: Boolean) {
+        _autoByHour.value = enabled
+        themeHistory.autoByHour = enabled
+        if (enabled) applyHourPalette()
+    }
+
+    fun applyHourPalette() {
+        val hour = java.time.LocalTime.now().hour
+        val (primary, secondary) = com.mohamedaminelouati.oplayer.data.ThemeHistoryPreferences
+            .paletteForHour(hour)
+        applyPalette(primary, secondary, name = "Hora $hour")
+    }
+
+    fun clearHistory() {
+        themeHistory.clearHistory()
+        _history.value = emptyList()
+    }
+
+    /** VT-410: exporta el tema actual como JSON legible. */
+    fun exportTheme(): String {
+        val primary = darkPrimaryColor.value
+        val secondary = darkSecondaryColor.value
+        return org.json.JSONObject().apply {
+            put("app", "VaultTube")
+            put("type", "theme")
+            put("primary", primary)
+            put("secondary", secondary)
+            put("version", 1)
+        }.toString(2)
+    }
+
+    /** VT-410: aplica un tema exportado. Devuelve null si el JSON no es válido. */
+    fun importTheme(json: String): String? = runCatching {
+        val obj = org.json.JSONObject(json)
+        val primary = obj.getInt("primary")
+        val secondary = obj.getInt("secondary")
+        val name = obj.optString("name", "Importado")
+        applyPalette(primary, secondary, name = name)
+        name
+    }.getOrNull()
 
     val theme: StateFlow<AppTheme> = themePreferences.theme.stateIn(
         scope = viewModelScope,
@@ -239,13 +288,15 @@ class ThemeViewModel @Inject constructor(
         }
     }
 
-    fun applyPalette(primary: Int, secondary: Int) {
+    fun applyPalette(primary: Int, secondary: Int, name: String = "Personalizado") {
         viewModelScope.launch {
             themePreferences.saveDarkPrimaryColor(primary)
             themePreferences.saveDarkSecondaryColor(secondary)
             themePreferences.saveLightPrimaryColor(primary)
             themePreferences.saveLightSecondaryColor(secondary)
             themePreferences.saveDynamicColor(false)
+            themeHistory.record(name, primary, secondary)
+            _history.value = themeHistory.history()
         }
     }
 

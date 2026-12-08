@@ -35,6 +35,10 @@ import com.mohamedaminelouati.oplayer.data.PlaylistItem
 import com.mohamedaminelouati.oplayer.viewmodel.AudioViewModel
 import com.mohamedaminelouati.oplayer.viewmodel.VideoViewModel
 import com.mohamedaminelouati.oplayer.data.RecentPlayback
+import com.mohamedaminelouati.oplayer.ui.feature.playlists.SmartPlaylistCard
+import com.mohamedaminelouati.oplayer.ui.feature.playlists.SmartPlaylistKind
+import com.mohamedaminelouati.oplayer.ui.feature.playlists.SmartPlaylistPreview
+import androidx.compose.ui.text.font.FontWeight
 import com.mohamedaminelouati.oplayer.ui.feature.library.components.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -129,6 +133,12 @@ fun HomeTabPager(
     sortedVideos: List<VideoModel>,
     sortedAudios: List<AudioModel>,
     sortedPlaylists: List<Playlist>,
+    favoriteUris: Set<String> = emptySet(),
+    favoriteArtworks: List<String> = emptyList(),
+    favoriteTitles: List<String> = emptyList(),
+    mostPlayed: List<com.mohamedaminelouati.oplayer.data.PlayStat> = emptyList(),
+    withLyrics: List<com.mohamedaminelouati.oplayer.data.AudioModel> = emptyList(),
+    onOpenSmartPlaylist: (com.mohamedaminelouati.oplayer.ui.feature.playlists.SmartPlaylistKind) -> Unit = {},
     sortedHistory: List<RecentPlayback>,
     sortedPlaylistItems: List<PlaylistItem>,
     videos: List<VideoModel>,
@@ -664,7 +674,60 @@ fun HomeTabPager(
                                     }
                                 }
                             } else if (pageTab == MediaTab.PLAYLISTS) {
-                                if (sortedPlaylists.isEmpty()) { item { Box(modifier = Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.no_playlists_yet), color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
+                                // Bloque 4: playlists inteligentes automaticas, siempre presentes.
+                                item {
+                                    val favCount = favoriteUris.size
+                                    val recentCount = recentPlayback.size
+                                    val mostPlayedCount = mostPlayed.size
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        SmartPlaylistCard(
+                                            preview = SmartPlaylistPreview(
+                                                kind = SmartPlaylistKind.FAVORITES,
+                                                count = favCount,
+                                                artworkUris = favoriteArtworks,
+                                                trackTitles = favoriteTitles,
+                                            ),
+                                            onOpen = { onOpenSmartPlaylist(SmartPlaylistKind.FAVORITES) },
+                                        )
+                                        SmartPlaylistCard(
+                                            preview = SmartPlaylistPreview(
+                                                kind = SmartPlaylistKind.RECENT,
+                                                count = recentCount,
+                                                artworkUris = recentPlayback.take(4).mapNotNull { it.uri },
+                                                trackTitles = recentPlayback.take(2).map { it.name ?: "" },
+                                            ),
+                                            onOpen = { onOpenSmartPlaylist(SmartPlaylistKind.RECENT) },
+                                        )
+                                        SmartPlaylistCard(
+                                            preview = SmartPlaylistPreview(
+                                                kind = SmartPlaylistKind.MOST_PLAYED,
+                                                count = mostPlayedCount,
+                                                artworkUris = mostPlayed.take(4).mapNotNull { it.artworkUri },
+                                                trackTitles = mostPlayed.take(2).map { it.title },
+                                            ),
+                                            onOpen = { onOpenSmartPlaylist(SmartPlaylistKind.MOST_PLAYED) },
+                                        )
+                                        SmartPlaylistCard(
+                                            preview = SmartPlaylistPreview(
+                                                kind = SmartPlaylistKind.WITH_LYRICS,
+                                                count = withLyrics.size,
+                                                artworkUris = withLyrics.take(4).mapNotNull { it.albumId?.let { id -> com.mohamedaminelouati.oplayer.util.MediaUtils.albumArtUri(id).toString() } },
+                                                trackTitles = withLyrics.take(2).map { it.name },
+                                            ),
+                                            onOpen = { onOpenSmartPlaylist(SmartPlaylistKind.WITH_LYRICS) },
+                                        )
+                                        Text(
+                                            text = "Tus listas",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(top = 6.dp),
+                                        )
+                                    }
+                                }
+                                if (sortedPlaylists.isEmpty()) { item { Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { Text(stringResource(R.string.no_playlists_yet), color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
                                 else {
                                     items(sortedPlaylists, key = { it.id }) { playlist ->
                                         PlaylistListItem(

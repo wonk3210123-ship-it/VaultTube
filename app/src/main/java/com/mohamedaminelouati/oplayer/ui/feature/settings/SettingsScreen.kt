@@ -332,6 +332,14 @@ fun SettingsScreen(
                             ) {
                                 Column {
                                     val currentLangTag by themeViewModel.appLanguage.collectAsStateWithLifecycle()
+                                    val currentAppTheme by themeViewModel.theme.collectAsStateWithLifecycle()
+                                    val themeLabel = when (currentAppTheme) {
+                                        com.mohamedaminelouati.oplayer.data.AppTheme.LIGHT ->
+                                            stringResource(R.string.theme_light)
+                                        com.mohamedaminelouati.oplayer.data.AppTheme.DARK ->
+                                            stringResource(R.string.theme_dark)
+                                        else -> stringResource(R.string.theme_system)
+                                    }
                                     val rootSettingsPages = remember {
                                         SettingsPage.entries.filter { it != SettingsPage.APP_ICON }
                                     }
@@ -364,11 +372,22 @@ fun SettingsScreen(
                                                 )
                                             },
                                             trailingContent = {
-                                                Icon(
-                                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary
-                                                )
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    // Bloque 6: valor actual visible sin entrar.
+                                                    if (page == SettingsPage.APPEARANCE) {
+                                                        Text(
+                                                            text = themeLabel,
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        )
+                                                        Spacer(modifier = Modifier.width(4.dp))
+                                                    }
+                                                    Icon(
+                                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
                                             },
                                             modifier = Modifier.clickable { currentSection = page },
                                             colors = ListItemDefaults.colors(containerColor = Color.Transparent)
@@ -446,11 +465,16 @@ fun SettingsScreen(
                         SettingsPage.EXCLUDED_FOLDERS -> SettingsExcludedFoldersSection(videoViewModel)
                         SettingsPage.NOTIFICATIONS -> SettingsNotificationSection(videoViewModel)
                         SettingsPage.BATTERY -> SettingsBatteryGuideSection(context)
-                        SettingsPage.ABOUT -> SettingsAboutSection(
-                            onShowDeveloper = { showAboutDeveloperDialog = true },
-                            versionName = versionName,
-                            context = context
-                        )
+                        SettingsPage.ABOUT -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                SettingsBackupSection()
+                                SettingsAboutSection(
+                                    onShowDeveloper = { showAboutDeveloperDialog = true },
+                                    versionName = versionName,
+                                    context = context
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -495,7 +519,18 @@ fun SettingsAboutSection(
                 supportingContent = { Text(stringResource(R.string.view_source_sub)) },
                 leadingContent = { SettingIcon(Icons.Default.Code) },
                 modifier = Modifier.clickable {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/mohamedaminelouati/O-Media-Player"))
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/wonk3210123-ship-it/VaultTube"))
+                    context.startActivity(intent)
+                },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+            )
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.about_licenses), fontWeight = FontWeight.Medium) },
+                supportingContent = { Text("GPL-3.0 · O Media Player, OmegaPlayer y NewPipe Extractor") },
+                leadingContent = { SettingIcon(Icons.Default.Description) },
+                modifier = Modifier.clickable {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.gnu.org/licenses/gpl-3.0.html"))
                     context.startActivity(intent)
                 },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent)

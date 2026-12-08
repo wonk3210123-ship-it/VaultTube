@@ -139,6 +139,9 @@ fun HomeScreen(
     val activeVideoUri by viewModel.activeVideoUri.collectAsStateWithLifecycle()
     val isVideoPlaying by viewModel.isPlaying.collectAsStateWithLifecycle()
     val activeAudioUri by audioViewModel.activeAudioUri.collectAsStateWithLifecycle()
+    val favoriteUris by audioViewModel.favoriteUris.collectAsStateWithLifecycle()
+    val mostPlayed by audioViewModel.mostPlayed.collectAsStateWithLifecycle()
+    val lyricsCachedTitles by audioViewModel.lyricsCachedTitles.collectAsStateWithLifecycle()
     val isAudioPlaying by audioViewModel.isPlaying.collectAsStateWithLifecycle()
     
     val isLoading = if (selectedTab == MediaTab.VIDEOS) isLoadingVideos else isLoadingAudios
@@ -1540,6 +1543,23 @@ fun HomeScreen(
                 sortedVideos = sortedVideos,
                 sortedAudios = sortedAudios,
                 sortedPlaylists = sortedPlaylists,
+                favoriteUris = favoriteUris,
+                favoriteArtworks = mostPlayed.filter { favoriteUris.contains(it.mediaUri) }
+                    .take(4)
+                    .mapNotNull { it.artworkUri },
+                favoriteTitles = mostPlayed.filter { favoriteUris.contains(it.mediaUri) }
+                    .take(2)
+                    .map { it.title },
+                mostPlayed = mostPlayed,
+                withLyrics = remember(audios, lyricsCachedTitles) {
+                    audios.filter { audio ->
+                        val safe = "${audio.artist ?: ""}-${audio.name}"
+                            .replace(Regex("[^a-zA-Z0-9]"), "_")
+                            .take(80)
+                            .lowercase()
+                        lyricsCachedTitles.contains(safe)
+                    }
+                },
                 sortedHistory = sortedHistory,
                 sortedPlaylistItems = sortedPlaylistItems,
                 videos = videos,

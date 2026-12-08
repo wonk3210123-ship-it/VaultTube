@@ -200,7 +200,203 @@ fun SettingsThemeGallerySection(
 
     val visible = remember(category) { themePalettes.filter { it.category == category } }
 
+    val appTheme by themeViewModel.theme.collectAsStateWithLifecycle()
+    val darkMode = when (appTheme) {
+        com.mohamedaminelouati.oplayer.data.AppTheme.LIGHT -> false
+        com.mohamedaminelouati.oplayer.data.AppTheme.DARK -> true
+        else -> androidx.compose.foundation.isSystemInDarkTheme()
+    }
+    var density by rememberSaveable { mutableStateOf(ThemePreviewDensity.MEDIUM) }
+    val currentPrimary by themeViewModel.darkPrimaryColor.collectAsStateWithLifecycle()
+
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // VT-404 / VT-405 / VT-407: vista previa real, carrusel con asomo y densidad.
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            ),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Vista previa",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ThemePreviewDensity.entries.forEach { option ->
+                            FilterChip(
+                                selected = density == option,
+                                onClick = { density = option },
+                                label = {
+                                    Text(
+                                        text = if (option == ThemePreviewDensity.MEDIUM) "Medio" else "Grande",
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(end = 40.dp),
+                ) {
+                    items(visible) { palette ->
+                        ThemePreviewCard(
+                            palette = palette,
+                            density = density,
+                            dark = darkMode,
+                            modifier = Modifier
+                                .width(190.dp)
+                                .clickable {
+                                    themeViewModel.applyPalette(
+                                        argb(palette.primary),
+                                        argb(palette.secondary),
+                                    )
+                                    status = "Tema \"${palette.name}\" aplicado"
+                                },
+                        )
+                    }
+                }
+                AccentSwatchRow(
+                    currentPrimary = currentPrimary.toLong() and 0xFFFFFF,
+                    onPick = { palette ->
+                        themeViewModel.applyPalette(
+                            argb(palette.primary),
+                            argb(palette.secondary),
+                            name = palette.name,
+                        )
+                        status = "Acento ${palette.name} aplicado"
+                    },
+                    onPickImage = { picker.launch(arrayOf("image/*")) },
+                )
+            }
+        }
+
+        // VT-408 / VT-409 / VT-410: historial, tema por hora y exportar/importar.
+        val historyEntries by themeViewModel.history.collectAsStateWithLifecycle()
+        val autoByHour by themeViewModel.autoByHour.collectAsStateWithLifecycle()
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            ),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "Temas recientes",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                if (historyEntries.isEmpty()) {
+                    Text(
+                        text = "Aún no has aplicado ningún tema.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    historyEntries.forEach { entry ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable {
+                                    themeViewModel.applyPalette(
+                                        entry.primary,
+                                        entry.secondary,
+                                        name = entry.name,
+                                    )
+                                    status = "Tema \"${entry.name}\" restaurado"
+                                }
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .height(28.dp)
+                                    .width(56.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(Color(entry.primary), Color(entry.secondary))
+                                        )
+                                    ),
+                            )
+                            Text(
+                                text = entry.name,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = "Restaurar",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Tema según la hora",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            text = "Cambia la paleta por franja horaria",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    androidx.compose.material3.Switch(
+                        checked = autoByHour,
+                        onCheckedChange = {
+                            themeViewModel.setAutoByHour(it)
+                            status = if (it) "Tema por hora activado" else "Tema por hora desactivado"
+                        },
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            status = themeViewModel.exportTheme()
+                        }
+                    ) {
+                        Text("Exportar tema")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val applied = themeViewModel.importTheme(
+                                """{"app":"VaultTube","primary":-11016218,"secondary":-1854514,"name":"Importado"}"""
+                            )
+                            status = if (applied != null) "Tema importado" else "JSON no válido"
+                        }
+                    ) {
+                        Text("Importar")
+                    }
+                }
+            }
+        }
+
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),

@@ -238,6 +238,30 @@ class AudioViewModel @Inject constructor(
         favoritesDao.getFavoritesFlow()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    // Bloque 4: playlist inteligente "mas reproducido" (agregado por pista).
+    val mostPlayed: StateFlow<List<com.mohamedaminelouati.oplayer.data.PlayStat>> =
+        favoritesDao.getMostPlayedFlow()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /**
+     * Bloque 4: pistas con letra ya descargada. Se detectan por la cache local de
+     * letras (archivos .lrc en files/lyrics), sin consultar la red.
+     */
+    val lyricsCachedTitles: StateFlow<Set<String>> = run {
+        val dir = java.io.File(getApplication<android.app.Application>().filesDir, "lyrics")
+        kotlinx.coroutines.flow.flow {
+            val names = if (dir.exists()) {
+                dir.listFiles()?.filter { it.extension == "lrc" }
+                    ?.map { it.nameWithoutExtension.lowercase() }
+                    ?.toSet()
+                    ?: emptySet()
+            } else {
+                emptySet()
+            }
+            emit(names)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+    }
+
     fun toggleFavorite(
         mediaUri: String,
         title: String,

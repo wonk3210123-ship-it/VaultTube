@@ -199,6 +199,9 @@ fun AudioPlayerContent(
     onPlayPauseCenterClick: () -> Unit = {},
     controlsTimeout: Int = 3,
     gestureTapControlsEnabled: Boolean = true,
+    onOpenQueue: () -> Unit = {},
+    onOpenEqualizer: () -> Unit = {},
+    onOpenLyrics: () -> Unit = {},
     onRetryController: () -> Unit = {},
     onExitWithoutController: () -> Unit = {}
 ) {
@@ -422,6 +425,46 @@ fun AudioPlayerContent(
             )
         }
 
+        val secondaryActions: @Composable () -> Unit = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onOpenEqualizer) {
+                    Icon(
+                        imageVector = Icons.Default.GraphicEq,
+                        contentDescription = stringResource(R.string.equalizer),
+                        tint = Color.White.copy(alpha = 0.75f),
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Spacer(Modifier.width(16.dp))
+                androidx.compose.material3.Surface(
+                    onClick = onOpenLyrics,
+                    shape = RoundedCornerShape(50),
+                    color = Color.White.copy(alpha = 0.12f),
+                ) {
+                    Text(
+                        text = "Letras",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 7.dp),
+                    )
+                }
+                Spacer(Modifier.width(16.dp))
+                IconButton(onClick = onOpenQueue) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                        contentDescription = stringResource(R.string.queue),
+                        tint = Color.White.copy(alpha = 0.75f),
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+        }
+
         if (isLandscape) {
             Column(
                 modifier = Modifier
@@ -435,6 +478,7 @@ fun AudioPlayerContent(
                 visualizer()
                 seekBar()
                 controls()
+                secondaryActions()
             }
         } else {
             Column(
@@ -519,6 +563,7 @@ fun AudioPlayerContent(
                 visualizer()
                 seekBar()
                 controls()
+                secondaryActions()
             }
         }
     }

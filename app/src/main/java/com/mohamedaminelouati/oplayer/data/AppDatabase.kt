@@ -342,6 +342,20 @@ interface AppDao {
     @Query("DELETE FROM play_stats")
     suspend fun clearPlayStats()
 
+    /**
+     * Playlists inteligentes (VT-390 y bloque 4 de Lark): totales por pista para
+     * ordenar por "mas reproducido" sin depender del periodo.
+     */
+    @Query(
+        "SELECT mediaUri AS mediaUri, title AS title, artist AS artist, " +
+            "MAX(isVideo) AS isVideo, SUM(playCount) AS playCount, " +
+            "MAX(artworkUri) AS artworkUri, MAX(albumId) AS albumId, " +
+            "MAX(durationMs) AS durationMs, MAX(lastPlayed) AS lastPlayed, " +
+            "MIN(day) AS day " +
+            "FROM play_stats GROUP BY mediaUri ORDER BY SUM(playCount) DESC LIMIT :limit"
+    )
+    fun getMostPlayedFlow(limit: Int = 100): Flow<List<PlayStat>>
+
     @Query("SELECT * FROM yt_subscriptions ORDER BY name COLLATE NOCASE ASC")
     fun getSubscriptionsFlow(): Flow<List<YtSubscription>>
 

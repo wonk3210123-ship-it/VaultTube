@@ -15,11 +15,28 @@ object MetadataCleaner {
     private val leadingTrackNumber = Regex("^\\s*\\d{1,3}\\s*[-._)]\\s+")
     private val duplicateSpaces = Regex("\\s{2,}")
     private val extensionPattern = Regex("\\.[a-z0-9]{2,5}$", RegexOption.IGNORE_CASE)
+    // Sufijos tipo "[251]", "(Official Audio)" duplicados al descargar.
+    private val bracketedIdSuffix = Regex("\\s*\\[\\d{1,6}\\]\\s*$")
+    // Fecha compacta de WhatsApp: 20261208
+    private val compactDateStamp = Regex("\\b(19|20)\\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])\\b")
+    // Prefijos de grabadora / WhatsApp: AUD-, VID-, PTT-, REC_
+    private val recordedPrefix = Regex("(?i)^(aud|vid|ptt|rec|stk)[-_ ]")
+    // Bloques numéricos largos que quedan de fechas/horas de grabación.
+    private val numericStamp = Regex("\\b\\d{6,}\\b")
+
+    private fun unescapeHtml(value: String): String = value
+        .replace("&amp;", "&")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&apos;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&nbsp;", " ")
 
     fun clean(rawName: String?, fallbackTitle: String = "Pista sin título"): String {
         val original = rawName?.trim().orEmpty()
-        var name = original
-        if (name.isEmpty()) return fallbackTitle
+        if (original.isEmpty()) return fallbackTitle
+        var name = unescapeHtml(original)
 
         name = name.replace(extensionPattern, "")
         name = name.replace(leadingTrackNumber, "")
@@ -32,13 +49,27 @@ object MetadataCleaner {
         }
         name = name.replace(whatsappAudioPattern, "")
 
+        // La fecha compacta solo se borra si viene con prefijo de grabación, para no
+        // destruir títulos legítimos como "1984" o "Blink-182".
+        val hadRecordedPrefix = recordedPrefix.containsMatchIn(name)
+        name = name.replace(recordedPrefix, " ")
+        if (hadRecordedPrefix) {
+            name = name.replace(compactDateStamp, " ")
+            // Restos como "20261208 124713" cuando la fecha no es un mes/día válido.
+            name = name.replace(numericStamp, " ")
+        }
+
         name = name.replace(dateStampPattern, " ")
         name = name.replace(timeStampPattern, " ")
+        name = name.replace(bracketedIdSuffix, "")
         name = name.replace('_', ' ')
         name = duplicateSpaces.replace(name, " ")
         name = name.trim().trim('-', '.', '–', '—').trim()
 
         if (name.isBlank() || name.length < 2) return fallbackTitle
+        // Solo se descarta un resultado sin letras si venia de una grabacion:
+        // "1984" es un titulo legitimo, "20261208 124713" no.
+        if (hadRecordedPrefix && name.none { it.isLetter() }) return fallbackTitle
         return name
     }
 

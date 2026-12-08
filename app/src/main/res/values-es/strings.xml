@@ -2,6 +2,7 @@
 <resources>
     <string name="about_dev_sub">Información sobre el desarrollador de la aplicación</string>
     <string name="about_developer">Acerca del desarrollador</string>
+    <string name="about_licenses">Licencias y créditos</string>
     <string name="action_apply">Aplicar</string>
     <string name="action_aspect_ratio">Relación de aspecto</string>
     <string name="action_back">Atrás</string>
@@ -297,7 +298,7 @@
     <string name="unknown_track">Pista desconocida</string>
     <string name="unlock_player_prompt">Desbloquea el reproductor para salir</string>
     <string name="up_next">A continuación</string>
-    <string name="version_format">O Media Player v:%1$s</string>
+    <string name="version_format">VaultTube v:%1$s</string>
     <string name="video_badge">VIDEO</string>
     <string name="video_info">Información del video</string>
     <string name="video_playback_default_title">Reproducción de video</string>

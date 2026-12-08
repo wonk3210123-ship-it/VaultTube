@@ -2,6 +2,7 @@
 <resources>
     <string name="about_dev_sub">Information about the app developer</string>
     <string name="about_developer">About Developer</string>
+    <string name="about_licenses">Licenses and credits</string>
     <string name="action_apply">Apply</string>
     <string name="action_aspect_ratio">Aspect Ratio</string>
     <string name="action_back">Back</string>

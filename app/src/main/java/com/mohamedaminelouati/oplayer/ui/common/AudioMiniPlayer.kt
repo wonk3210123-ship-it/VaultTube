@@ -3,6 +3,7 @@ package com.mohamedaminelouati.oplayer.ui.common
 import android.net.Uri
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.*
@@ -61,6 +63,7 @@ fun AudioMiniPlayer(
     var duration by remember { mutableLongStateOf(0L) }
     var hasNext by remember { mutableStateOf(mediaController?.hasNextMediaItem() ?: false) }
     var hasPrevious by remember { mutableStateOf(mediaController?.hasPreviousMediaItem() ?: false) }
+    var shuffleEnabled by remember { mutableStateOf(mediaController?.shuffleModeEnabled ?: false) }
 
     LaunchedEffect(isPlaying, mediaItem, mediaController) {
         val player = mediaController ?: return@LaunchedEffect
@@ -89,6 +92,21 @@ fun AudioMiniPlayer(
     }
 
     val metadata = mediaItem.mediaMetadata
+
+    // VT-266: rebote corto de la caratula al cambiar de pista.
+    val reduceMotion = rememberReduceMotion()
+    var bounce by remember { mutableFloatStateOf(1f) }
+    LaunchedEffect(mediaItem.mediaId) {
+        if (reduceMotion) return@LaunchedEffect
+        animate(
+            initialValue = 0.86f,
+            targetValue = 1f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMedium,
+            ),
+        ) { value, _ -> bounce = value }
+    }
 
     Surface(
         modifier = modifier
@@ -159,8 +177,8 @@ fun AudioMiniPlayer(
                     modifier = Modifier
                         .size(46.dp)
                         .graphicsLayer {
-                            scaleX = artworkScale
-                            scaleY = artworkScale
+                            scaleX = artworkScale * bounce
+                            scaleY = artworkScale * bounce
                         }
                         .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.primaryContainer),
@@ -197,12 +215,16 @@ fun AudioMiniPlayer(
                 val mediaTitle = metadata.title?.toString()
                     ?: mediaItem.localConfiguration?.uri?.lastPathSegment
                     ?: defaultTitle
+                val mediaArtist = com.mohamedaminelouati.oplayer.util.MetadataCleaner
+                    .cleanArtist(metadata.artist?.toString(), "")
 
-                Box(
+                Column(
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 12.dp)
                 ) {
+                    // VT-265: una linea con elipsis al final. Antes la marquesina dejaba
+                    // el titulo a medio desplazar y parecia cortado por la izquierda.
                     MarqueeText(
                         text = mediaTitle,
                         style = MaterialTheme.typography.titleMedium.copy(
@@ -210,11 +232,42 @@ fun AudioMiniPlayer(
                             fontWeight = FontWeight.Bold
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
-                        forceMarquee = true
+                        behaviour = MarqueeBehaviour.ELLIPSIS_ONLY,
                     )
+                    if (mediaArtist.isNotBlank()) {
+                        Text(
+                            text = mediaArtist,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                    }
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            mediaController?.let { player ->
+                                val next = !player.shuffleModeEnabled
+                                player.shuffleModeEnabled = next
+                                shuffleEnabled = next
+                            }
+                        },
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Shuffle,
+                            contentDescription = stringResource(R.string.action_shuffle),
+                            modifier = Modifier.size(18.dp),
+                            tint = if (shuffleEnabled) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(2.dp))
+
                     IconButton(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
