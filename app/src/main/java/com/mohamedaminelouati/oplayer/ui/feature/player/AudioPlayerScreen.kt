@@ -743,7 +743,9 @@ fun AudioPlayerScreen(
                     if (activeDragType == 2) {
                         change.consume()
                         val oldVolume = volume
-                        val maxVolMultiplier = if (volumeBoostEnabled) 2f else 1f
+                        // VT-222: el refuerzo llega al 300 %.
+                        val maxVolMultiplier =
+                            if (volumeBoostEnabled) com.mohamedaminelouati.oplayer.media.EqManager.MAX_VOLUME_BOOST else 1f
                         volume = (volume - dragAmount.y / size.height).coerceIn(0f, maxVolMultiplier)
                         if (kotlin.math.abs(volume - oldVolume) > 0.05f) {
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
@@ -903,7 +905,7 @@ fun AudioPlayerScreen(
         }
 
         VerticalIndicator(
-            value = volume / if (volumeBoostEnabled) 2f else 1f,
+            value = volume / if (volumeBoostEnabled) com.mohamedaminelouati.oplayer.media.EqManager.MAX_VOLUME_BOOST else 1f,
             icon = Icons.AutoMirrored.Filled.VolumeUp,
             visible = isVolumeVisible,
             text = (volume * 100).toInt().toString(),

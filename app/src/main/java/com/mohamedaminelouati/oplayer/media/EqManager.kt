@@ -96,8 +96,14 @@ class EqManager @Inject constructor(
         }
     }
 
+    /**
+     * VT-222 / VT-513: refuerzo hasta 300 %.
+     *
+     * El LoudnessEnhancer suma decibelios sobre la senal; cada 100 % extra son
+     * ~6 dB, asi que 3.0 corresponde a +12 dB. Por encima de 1.0 la UI avisa.
+     */
     fun setVolumeBoostScale(scale: Float) {
-        currentBoostScale = scale.coerceIn(1.0f, 2.0f)
+        currentBoostScale = scale.coerceIn(1.0f, MAX_VOLUME_BOOST)
         updateLoudnessEnhancer()
     }
 
@@ -153,6 +159,13 @@ class EqManager @Inject constructor(
     }
 
     companion object {
+        /** VT-222 / VT-513: tope del refuerzo de volumen (300 %). */
+        const val MAX_VOLUME_BOOST = 3.0f
+
+        /** Ganancia en dB del refuerzo; 300 % son +12 dB. */
+        fun boostToDecibels(scale: Float): Float =
+            20f * kotlin.math.log10(scale.coerceIn(1f, MAX_VOLUME_BOOST))
+
         /** Perfiles curados: graves, medios y agudos en orden de banda. */
         val CUSTOM_PRESETS: Map<String, List<Float>> = linkedMapOf(
             "Rap" to listOf(0.9f, 0.7f, 0.2f, -0.2f, 0.3f),

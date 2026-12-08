@@ -224,6 +224,43 @@ class AudioViewModel @Inject constructor(
     val playlists: StateFlow<List<Playlist>> = playlistUseCases.getPlaylists()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
+    // VT-223 / VT-512: favoritos
+    private val favoritesDao = com.mohamedaminelouati.oplayer.data.AppDatabase
+        .getDatabase(getApplication())
+        .appDao()
+
+    val favoriteUris: StateFlow<Set<String>> = favoritesDao.getFavoriteUrisFlow()
+        .map { it.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    val favorites: StateFlow<List<com.mohamedaminelouati.oplayer.data.Favorite>> =
+        favoritesDao.getFavoritesFlow()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun toggleFavorite(
+        mediaUri: String,
+        title: String,
+        artist: String?,
+        artworkUri: String?,
+        isVideo: Boolean,
+    ) {
+        viewModelScope.launch {
+            if (favoriteUris.value.contains(mediaUri)) {
+                favoritesDao.removeFavorite(mediaUri)
+            } else {
+                favoritesDao.addFavorite(
+                    com.mohamedaminelouati.oplayer.data.Favorite(
+                        mediaUri = mediaUri,
+                        title = title,
+                        artist = artist,
+                        artworkUri = artworkUri,
+                        isVideo = isVideo,
+                    ),
+                )
+            }
+        }
+    }
+
     val recentPlayback: StateFlow<List<RecentPlayback>> = getRecentPlaybackUseCase()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
@@ -620,6 +657,22 @@ class AudioViewModel @Inject constructor(
 
     fun setSeekBarStyle(style: com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle) {
         viewModelScope.launch { themePreferences.saveSeekBarStyle(style.key) }
+    }
+
+    /** VT-509: forma de la caratula. */
+    val artworkShape: StateFlow<String> = themePreferences.artworkShape
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "rounded")
+
+    fun setArtworkShape(shape: String) {
+        viewModelScope.launch { themePreferences.saveArtworkShape(shape) }
+    }
+
+    /** VT-510: estilo de los controles. */
+    val controlsStyle: StateFlow<String> = themePreferences.controlsStyle
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "classic")
+
+    fun setControlsStyle(style: String) {
+        viewModelScope.launch { themePreferences.saveControlsStyle(style) }
     }
 
     fun setBrightnessScope(scope: BrightnessScope) {

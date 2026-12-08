@@ -97,6 +97,11 @@ fun MusicNowPlayingScreen(
     val localContext = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { com.mohamedaminelouati.oplayer.data.ThemePreferences(localContext) }
     val seekBarStyle by prefs.seekBarStyle.collectAsStateWithLifecycle(initialValue = "line")
+    val audioViewModel: com.mohamedaminelouati.oplayer.viewmodel.AudioViewModel =
+        androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    val favoriteUris by audioViewModel.favoriteUris.collectAsStateWithLifecycle()
+    val artworkShape by audioViewModel.artworkShape.collectAsStateWithLifecycle()
+    var isFavorite by remember { mutableStateOf(false) }
     var waveform by remember { mutableStateOf<List<Float>>(emptyList()) }
     androidx.compose.runtime.LaunchedEffect(currentItem) {
         val local = currentItem?.localConfiguration?.uri?.toString()
@@ -188,7 +193,15 @@ fun MusicNowPlayingScreen(
                         onClick = {},
                         onLongClick = { showCoverFlow = true },
                     )
-                    .clip(RoundedCornerShape(24.dp))
+                    // VT-509: forma de caratula elegida en Ajustes.
+                    .clip(
+                        when (artworkShape) {
+                            "square" -> androidx.compose.ui.graphics.RectangleShape
+                            "circle" -> androidx.compose.foundation.shape.CircleShape
+                            "vinyl" -> androidx.compose.foundation.shape.CircleShape
+                            else -> RoundedCornerShape(24.dp)
+                        }
+                    )
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
@@ -214,13 +227,37 @@ fun MusicNowPlayingScreen(
             } else {
                 Spacer(Modifier.height(28.dp))
 
-                Text(
-                    title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    // VT-223: corazon de favorito en el reproductor.
+                    val favoriteUri = currentItem?.localConfiguration?.uri?.toString()
+                    if (favoriteUri != null) {
+                        androidx.compose.runtime.LaunchedEffect(favoriteUri, favoriteUris) {
+                            isFavorite = favoriteUris.contains(favoriteUri)
+                        }
+                        com.mohamedaminelouati.oplayer.ui.common.AnimatedHeart(
+                            isFavorite = isFavorite,
+                            onCheckedChange = {
+                                isFavorite = it
+                                audioViewModel.toggleFavorite(
+                                    mediaUri = favoriteUri,
+                                    title = title,
+                                    artist = artist.ifBlank { null },
+                                    artworkUri = artwork?.toString(),
+                                    isVideo = false,
+                                )
+                            },
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
                 if (artist.isNotBlank()) {
                     Text(
                         artist,

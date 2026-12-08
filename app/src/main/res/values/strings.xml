@@ -30,6 +30,10 @@
     <string name="action_play_next">Play Next</string>
     <string name="action_play_pause">Play/Pause</string>
     <string name="action_previous">Previous</string>
+    <string name="action_add_favorite">Add to favorites</string>
+    <string name="action_remove_favorite">Remove from favorites</string>
+    <string name="favorites">Favorites</string>
+    <string name="volume_boost_warning">Above 100% may distort the sound</string>
     <string name="action_repeat">Repeat</string>
     <string name="action_retry">Retry</string>
     <string name="action_remove_from_queue">Remove from Queue</string>

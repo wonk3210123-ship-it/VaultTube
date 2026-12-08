@@ -106,6 +106,24 @@ data class TrackBookmark(
     val createdAt: Long = System.currentTimeMillis(),
 )
 
+/**
+ * VT-223 / VT-512: favoritos del usuario.
+ *
+ * Se guarda la URI tal cual la usa el reproductor (la misma clave que
+ * `recent_playback`), mas los datos minimos para pintar la lista sin resolver
+ * caratulas al vuelo.
+ */
+@Immutable
+@Entity(tableName = "favorites", indices = [Index("addedAt")])
+data class Favorite(
+    @PrimaryKey val mediaUri: String,
+    val title: String,
+    val artist: String? = null,
+    val artworkUri: String? = null,
+    val isVideo: Boolean = false,
+    val addedAt: Long = System.currentTimeMillis(),
+)
+
 @Immutable
 @Entity(tableName = "play_stats", primaryKeys = ["day", "mediaUri"])
 data class PlayStat(
@@ -175,6 +193,22 @@ interface AppDao {
 
     @Query("DELETE FROM playlist_items WHERE playlistId = :playlistId AND mediaUri = :mediaUri")
     suspend fun removePlaylistItem(playlistId: Int, mediaUri: String)
+
+    // VT-223 / VT-512: favoritos
+    @Query("SELECT * FROM favorites ORDER BY addedAt DESC")
+    fun getFavoritesFlow(): Flow<List<Favorite>>
+
+    @Query("SELECT * FROM favorites WHERE mediaUri = :mediaUri LIMIT 1")
+    fun isFavoriteFlow(mediaUri: String): Flow<Favorite?>
+
+    @Query("SELECT mediaUri FROM favorites")
+    fun getFavoriteUrisFlow(): Flow<List<String>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun addFavorite(favorite: Favorite)
+
+    @Query("DELETE FROM favorites WHERE mediaUri = :mediaUri")
+    suspend fun removeFavorite(mediaUri: String)
 
     @Query("SELECT * FROM recent_playback ORDER BY lastPlayed DESC LIMIT 20")
     fun getRecentPlaybackFlow(): Flow<List<RecentPlayback>>
@@ -359,7 +393,7 @@ data class CachedTree(
 )
 
 @TypeConverters(Converters::class)
-@Database(entities = [Playlist::class, PlaylistItem::class, RecentPlayback::class, VideoModel::class, AudioModel::class, CachedTree::class, DownloadedMedia::class, PlayStat::class, YtSubscription::class, YtSavedVideo::class, YtChannelUpdate::class, DownloadTask::class, TrackBookmark::class], version = 17, exportSchema = false)
+@Database(entities = [Playlist::class, PlaylistItem::class, RecentPlayback::class, VideoModel::class, AudioModel::class, CachedTree::class, DownloadedMedia::class, PlayStat::class, YtSubscription::class, YtSavedVideo::class, YtChannelUpdate::class, DownloadTask::class, TrackBookmark::class, Favorite::class], version = 18, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun appDao(): AppDao
 
@@ -470,6 +504,20 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `favorites` (" +
+                        "`mediaUri` TEXT NOT NULL, `title` TEXT NOT NULL, `artist` TEXT, " +
+                        "`artworkUri` TEXT, `isVideo` INTEGER NOT NULL DEFAULT 0, " +
+                        "`addedAt` INTEGER NOT NULL, PRIMARY KEY(`mediaUri`))",
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_favorites_addedAt` ON `favorites` (`addedAt`)",
+                )
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -477,7 +525,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "app_database"
                 )
-                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17)
+                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18)
                     .build()
                 INSTANCE = instance
                 instance

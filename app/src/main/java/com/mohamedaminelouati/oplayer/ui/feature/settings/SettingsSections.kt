@@ -1475,6 +1475,65 @@ fun SettingsPlaybackSection(
                     style = seekBarStyle,
                     animate = true,
                 )
+
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // VT-509: forma de la caratula.
+                val artworkShape by audioViewModel.artworkShape.collectAsStateWithLifecycle()
+                SettingHeader(
+                    title = "Forma de la carátula",
+                    subtitle = "Se aplica en el reproductor y en el mini reproductor",
+                    icon = Icons.Default.CropSquare
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                SettingsSegmentedRow {
+                    val shapes = listOf(
+                        "square" to "Cuadrada",
+                        "rounded" to "Redondeada",
+                        "circle" to "Circular",
+                        "vinyl" to "Vinilo",
+                    )
+                    shapes.forEachIndexed { index, (key, label) ->
+                        SettingsSegmentedButton(
+                            selected = artworkShape == key,
+                            onClick = { audioViewModel.setArtworkShape(key) },
+                            index = index,
+                            count = shapes.size,
+                            label = label
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // VT-510: estilo de los controles.
+                val controlsStyle by audioViewModel.controlsStyle.collectAsStateWithLifecycle()
+                SettingHeader(
+                    title = "Estilo de los controles",
+                    subtitle = "Clásico, compacto o extendido",
+                    icon = Icons.Default.Tune
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                SettingsSegmentedRow {
+                    val styles = listOf(
+                        "classic" to "Clásico",
+                        "compact" to "Compacto",
+                        "extended" to "Extendido",
+                    )
+                    styles.forEachIndexed { index, (key, label) ->
+                        SettingsSegmentedButton(
+                            selected = controlsStyle == key,
+                            onClick = { audioViewModel.setControlsStyle(key) },
+                            index = index,
+                            count = styles.size,
+                            label = label
+                        )
+                    }
+                }
             }
         }
     }

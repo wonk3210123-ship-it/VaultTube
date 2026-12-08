@@ -30,6 +30,10 @@
     <string name="action_play_next">Reproducir a continuación</string>
     <string name="action_play_pause">Reproducir/Pausar</string>
     <string name="action_previous">Anterior</string>
+    <string name="action_add_favorite">Añadir a favoritos</string>
+    <string name="action_remove_favorite">Quitar de favoritos</string>
+    <string name="favorites">Favoritos</string>
+    <string name="volume_boost_warning">Por encima del 100 % puede distorsionar el sonido</string>
     <string name="action_repeat">Repetir</string>
     <string name="action_retry">Reintentar</string>
     <string name="action_remove_from_queue">Eliminar de la cola</string>

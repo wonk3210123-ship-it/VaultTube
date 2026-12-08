@@ -47,6 +47,8 @@ class ThemePreferences(private val context: Context) {
     private val SHOW_HISTORY_TAB_KEY = booleanPreferencesKey("show_history_tab")
     private val SHOW_HISTORY_DATE_KEY = booleanPreferencesKey("show_history_date")
     private val SEEK_BAR_STYLE_KEY = stringPreferencesKey("seek_bar_style")
+    private val ARTWORK_SHAPE_KEY = stringPreferencesKey("artwork_shape")
+    private val CONTROLS_STYLE_KEY = stringPreferencesKey("controls_style")
     private val HAPTICS_KEY = booleanPreferencesKey("haptics_enabled")
     private val AUDIO_ONLY_KEY = booleanPreferencesKey("audio_only_videos")
     private val CROSSFADE_KEY = intPreferencesKey("crossfade_seconds")
@@ -293,6 +295,29 @@ class ThemePreferences(private val context: Context) {
             preferences[SEEK_BAR_STYLE_KEY] = style
         }
     }
+
+    /** VT-509: forma de la caratula (cuadrada, redondeada, circular, vinilo). */
+    val artworkShape: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[ARTWORK_SHAPE_KEY] ?: "rounded"
+    }
+
+    suspend fun saveArtworkShape(shape: String) {
+        context.dataStore.edit { preferences ->
+            preferences[ARTWORK_SHAPE_KEY] = shape
+        }
+    }
+
+    /** VT-510: estilo de los controles del reproductor. */
+    val controlsStyle: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[CONTROLS_STYLE_KEY] ?: "classic"
+    }
+
+    suspend fun saveControlsStyle(style: String) {
+        context.dataStore.edit { preferences ->
+            preferences[CONTROLS_STYLE_KEY] = style
+        }
+    }
+
 
     val backgroundImageUri: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[BACKGROUND_IMAGE_URI_KEY] ?: ""
