@@ -31,6 +31,13 @@ import androidx.navigation.navDeepLink
 import com.mohamedaminelouati.oplayer.ui.feature.library.HomeScreen
 import com.mohamedaminelouati.oplayer.ui.navigation.Screen
 import com.mohamedaminelouati.oplayer.ui.navigation.AppSection
+import com.mohamedaminelouati.oplayer.ui.navigation.SectionBarItem
+import com.mohamedaminelouati.oplayer.ui.navigation.SectionBottomBar
+import com.mohamedaminelouati.oplayer.ui.navigation.SectionPager
+import com.mohamedaminelouati.oplayer.ui.navigation.SectionSwitcherSheet
+import com.mohamedaminelouati.oplayer.ui.navigation.rememberSectionScrollGate
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import com.mohamedaminelouati.oplayer.ui.feature.youtube.YouTubeScreen
 import com.mohamedaminelouati.oplayer.ui.feature.youtube.YouTubeSectionState
 import androidx.compose.material.icons.Icons
@@ -56,6 +63,7 @@ import com.mohamedaminelouati.oplayer.media.PlaybackConnection
 import com.mohamedaminelouati.oplayer.ui.common.NowPlayingBar
 import com.mohamedaminelouati.oplayer.ui.common.rememberReduceMotion
 import com.mohamedaminelouati.oplayer.util.findActivity
+import kotlinx.coroutines.launch
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -648,9 +656,37 @@ fun MainScreen(
     }
 
     var section by rememberSaveable { mutableStateOf(AppSection.PLAYER) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var showSwitcher by remember { mutableStateOf(false) }
     val youtubeState = remember { YouTubeSectionState() }
     val youtubeMusicState = remember { YouTubeSectionState() }
     val reduceMotion = rememberReduceMotion()
+    val sectionGate = rememberSectionScrollGate()
+    val pagerState = rememberPagerState(
+        initialPage = AppSection.indexOf(section),
+        pageCount = { AppSection.paged.size },
+    )
+    val sectionStateHolder = rememberSaveableStateHolder()
+    val mainScope = rememberCoroutineScope()
+
+    // El swipe manda: al cambiar de pagina se actualiza la seccion activa.
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }.collect { page ->
+            if (!settingsOpen) section = AppSection.fromIndex(page)
+        }
+    }
+    // Y tocar la barra mueve el pager hasta la seccion elegida.
+    LaunchedEffect(section) {
+        val target = AppSection.indexOf(section)
+        if (pagerState.currentPage != target) pagerState.animateScrollToPage(target)
+    }
+
+    val mainBarItems = listOf(
+        SectionBarItem(stringResource(R.string.nav_player), Icons.Default.PlayArrow),
+        SectionBarItem(stringResource(R.string.nav_youtube), Icons.Default.SmartDisplay),
+        SectionBarItem(stringResource(R.string.nav_yt_music), Icons.Default.MusicNote),
+        SectionBarItem(stringResource(R.string.nav_my_music), Icons.Default.Person),
+    )
 
     Scaffold(
         bottomBar = {
@@ -687,32 +723,15 @@ fun MainScreen(
                             )
                         )
                 )
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = section == AppSection.PLAYER,
-                        onClick = { section = AppSection.PLAYER },
-                        icon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_player)) },
-                    )
-                    NavigationBarItem(
-                        selected = section == AppSection.YOUTUBE,
-                        onClick = { section = AppSection.YOUTUBE },
-                        icon = { Icon(Icons.Default.SmartDisplay, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_youtube)) },
-                    )
-                    NavigationBarItem(
-                        selected = section == AppSection.YOUTUBE_MUSIC,
-                        onClick = { section = AppSection.YOUTUBE_MUSIC },
-                        icon = { Icon(Icons.Default.MusicNote, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_yt_music)) },
-                    )
-                    NavigationBarItem(
-                        selected = section == AppSection.MY_MUSIC,
-                        onClick = { section = AppSection.MY_MUSIC },
-                        icon = { Icon(Icons.Default.Person, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_my_music)) },
-                    )
-                }
+                // Barra con las cuatro secciones; el long-press abre el selector
+                // para saltar sin deslizar (VT-503 / VT-504).
+                SectionBottomBar(
+                    section = section,
+                    items = mainBarItems,
+                    selectedIndex = AppSection.indexOf(section),
+                    onItemSelected = { index -> section = AppSection.fromIndex(index) },
+                    onLongPress = { showSwitcher = true },
+                )
             }
         }
     ) { padding ->
@@ -744,113 +763,139 @@ fun MainScreen(
                     )
             )
         }
-        when (section) {
-            AppSection.PLAYER -> HomeScreen(
-                viewModel = videoViewModel,
-                audioViewModel = audioViewModel,
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope,
-                onVideoClick = { videoUri, pos, from ->
-                    navController.navigate(Screen.Player.createRoute(videoUri, from = from, pos = pos))
-                },
-                onAudioClick = { audioUri, pos, from ->
-                    navController.navigate(Screen.AudioPlayer.createRoute(audioUri, from = from, pos = pos))
-                },
-                onSettingsClick = { section = AppSection.SETTINGS },
-                bottomPadding = padding.calculateBottomPadding(),
-                isFocused = true,
-                initialTab = initialTab,
-                onSelectionModeChange = { isSelectionActive = it }
-            )
-
-            AppSection.YOUTUBE -> YouTubeScreen(
-                musicMode = false,
-                state = youtubeState,
-                onPlay = { item, url, queue, startIndex ->
-                    com.mohamedaminelouati.oplayer.media.RemoteQueueHandoff.put(queue, startIndex)
-                    navController.navigate(
-                        Screen.Remote.createRoute(
-                            url = url,
-                            title = item.title,
-                            artist = item.channel,
-                            artworkUrl = item.thumbnailUrl,
-                            videoId = item.videoId,
-                            channelId = item.channelId,
-                            duration = item.duration,
+        if (settingsOpen) {
+            Box(modifier = Modifier.padding(padding).fillMaxSize()) {
+                SettingsScreen(
+                    onBack = {
+                        settingsOpen = false
+                        // Vuelve a la seccion desde la que se abrieron los ajustes.
+                        val target = AppSection.indexOf(section)
+                        if (pagerState.currentPage != target) {
+                            mainScope.launch { pagerState.scrollToPage(target) }
+                        }
+                    },
+                )
+            }
+        } else {
+            SectionPager(
+                pagerState = pagerState,
+                gate = sectionGate,
+                modifier = Modifier.padding(padding).fillMaxSize(),
+            ) { pageSection, isCurrent ->
+                sectionStateHolder.SaveableStateProvider(pageSection.name) {
+                    when (pageSection) {
+                        AppSection.PLAYER -> HomeScreen(
+                            viewModel = videoViewModel,
+                            audioViewModel = audioViewModel,
+                            sharedTransitionScope = sharedTransitionScope,
+                            animatedVisibilityScope = animatedVisibilityScope,
+                            onVideoClick = { videoUri, pos, from ->
+                                navController.navigate(Screen.Player.createRoute(videoUri, from = from, pos = pos))
+                            },
+                            onAudioClick = { audioUri, pos, from ->
+                                navController.navigate(Screen.AudioPlayer.createRoute(audioUri, from = from, pos = pos))
+                            },
+                            onSettingsClick = { settingsOpen = true },
+                            isFocused = isCurrent,
+                            initialTab = initialTab,
+                            onSelectionModeChange = { isSelectionActive = it }
                         )
-                    )
-                },
-                onPlayMusic = { item, url, queue, startIndex ->
-                    com.mohamedaminelouati.oplayer.media.RemoteQueueHandoff.put(queue, startIndex)
-                    navController.navigate(
-                        Screen.MusicRemote.createRoute(
-                            url = url,
-                            title = item.title,
-                            artist = item.channel,
-                            artworkUrl = item.thumbnailUrl,
-                            videoId = item.videoId,
-                            channelId = item.channelId,
-                            duration = item.duration,
-                        )
-                    )
-                },
-                playbackConnection = playbackConnection,
-                onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
-                onSettingsClick = { section = AppSection.SETTINGS },
-                modifier = Modifier.padding(padding),
-            )
 
-            AppSection.YOUTUBE_MUSIC -> YouTubeScreen(
-                musicMode = true,
-                state = youtubeMusicState,
-                onPlay = { item, url, queue, startIndex ->
-                    com.mohamedaminelouati.oplayer.media.RemoteQueueHandoff.put(queue, startIndex)
-                    navController.navigate(
-                        Screen.MusicRemote.createRoute(
-                            url = url,
-                            title = item.title,
-                            artist = item.channel,
-                            artworkUrl = item.thumbnailUrl,
-                            videoId = item.videoId,
-                            channelId = item.channelId,
-                            duration = item.duration,
+                        AppSection.YOUTUBE -> YouTubeScreen(
+                            musicMode = false,
+                            state = youtubeState,
+                            onPlay = { item, url, queue, startIndex ->
+                                com.mohamedaminelouati.oplayer.media.RemoteQueueHandoff.put(queue, startIndex)
+                                navController.navigate(
+                                    Screen.Remote.createRoute(
+                                        url = url,
+                                        title = item.title,
+                                        artist = item.channel,
+                                        artworkUrl = item.thumbnailUrl,
+                                        videoId = item.videoId,
+                                        channelId = item.channelId,
+                                        duration = item.duration,
+                                    )
+                                )
+                            },
+                            onPlayMusic = { item, url, queue, startIndex ->
+                                com.mohamedaminelouati.oplayer.media.RemoteQueueHandoff.put(queue, startIndex)
+                                navController.navigate(
+                                    Screen.MusicRemote.createRoute(
+                                        url = url,
+                                        title = item.title,
+                                        artist = item.channel,
+                                        artworkUrl = item.thumbnailUrl,
+                                        videoId = item.videoId,
+                                        channelId = item.channelId,
+                                        duration = item.duration,
+                                    )
+                                )
+                            },
+                            playbackConnection = playbackConnection,
+                            onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
+                            onSettingsClick = { settingsOpen = true },
+                            modifier = Modifier.fillMaxSize(),
                         )
-                    )
-                },
-                onPlayMusic = { item, url, queue, startIndex ->
-                    com.mohamedaminelouati.oplayer.media.RemoteQueueHandoff.put(queue, startIndex)
-                    navController.navigate(
-                        Screen.MusicRemote.createRoute(
-                            url = url,
-                            title = item.title,
-                            artist = item.channel,
-                            artworkUrl = item.thumbnailUrl,
-                            videoId = item.videoId,
-                            channelId = item.channelId,
-                            duration = item.duration,
+
+                        AppSection.YOUTUBE_MUSIC -> YouTubeScreen(
+                            musicMode = true,
+                            state = youtubeMusicState,
+                            onPlay = { item, url, queue, startIndex ->
+                                com.mohamedaminelouati.oplayer.media.RemoteQueueHandoff.put(queue, startIndex)
+                                navController.navigate(
+                                    Screen.MusicRemote.createRoute(
+                                        url = url,
+                                        title = item.title,
+                                        artist = item.channel,
+                                        artworkUrl = item.thumbnailUrl,
+                                        videoId = item.videoId,
+                                        channelId = item.channelId,
+                                        duration = item.duration,
+                                    )
+                                )
+                            },
+                            onPlayMusic = { item, url, queue, startIndex ->
+                                com.mohamedaminelouati.oplayer.media.RemoteQueueHandoff.put(queue, startIndex)
+                                navController.navigate(
+                                    Screen.MusicRemote.createRoute(
+                                        url = url,
+                                        title = item.title,
+                                        artist = item.channel,
+                                        artworkUrl = item.thumbnailUrl,
+                                        videoId = item.videoId,
+                                        channelId = item.channelId,
+                                        duration = item.duration,
+                                    )
+                                )
+                            },
+                            playbackConnection = playbackConnection,
+                            onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
+                            onSettingsClick = { settingsOpen = true },
+                            modifier = Modifier.fillMaxSize(),
                         )
-                    )
-                },
-                playbackConnection = playbackConnection,
-                onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
-                onSettingsClick = { section = AppSection.SETTINGS },
-                modifier = Modifier.padding(padding),
-            )
 
-            AppSection.MY_MUSIC -> com.mohamedaminelouati.oplayer.ui.feature.musicprofile.MusicProfileScreen(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = padding,
-                onSettingsClick = { section = AppSection.SETTINGS },
-            )
+                        AppSection.MY_MUSIC -> com.mohamedaminelouati.oplayer.ui.feature.musicprofile.MusicProfileScreen(
+                            modifier = Modifier.fillMaxSize(),
+                            onSettingsClick = { settingsOpen = true },
+                        )
 
-            AppSection.SETTINGS -> Box(
-                modifier = Modifier
-                    .padding(padding)
-                    .fillMaxSize()
-            ) {
-                SettingsScreen(onBack = { section = AppSection.PLAYER })
+                        AppSection.SETTINGS -> Unit
+                    }
+                }
             }
         }
         }
+    }
+
+    if (showSwitcher) {
+        SectionSwitcherSheet(
+            current = section,
+            onSelect = { target ->
+                showSwitcher = false
+                section = target
+            },
+            onDismiss = { showSwitcher = false },
+        )
     }
 }

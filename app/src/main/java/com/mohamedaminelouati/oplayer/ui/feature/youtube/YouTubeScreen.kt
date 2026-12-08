@@ -726,6 +726,11 @@ fun YouTubeScreen(
         }
     }
 
+    // VT-501: con la busqueda abierta el gesto pertenece a la pantalla, no al pager.
+    com.mohamedaminelouati.oplayer.ui.navigation.GateSectionSwipe(
+        blocked = state.searchExpanded,
+    )
+
     Box(modifier = modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
         Row(

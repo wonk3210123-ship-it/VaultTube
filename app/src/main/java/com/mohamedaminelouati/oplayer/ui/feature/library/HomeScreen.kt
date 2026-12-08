@@ -1350,6 +1350,15 @@ fun HomeScreen(
         )
     }
 
+    // VT-501: el swipe global de secciones solo actua en la raiz de la biblioteca.
+    // Con carpeta, playlist, historial completo, busqueda o seleccion activa manda
+    // el gesto interno de la pantalla.
+    com.mohamedaminelouati.oplayer.ui.navigation.GateSectionSwipe(
+        blocked = isCurrentFolderOpen || isNavPathOpen || showFullHistoryScreen ||
+            searchQuery.isNotEmpty() || selectedPlaylistForDetails != null ||
+            selectedKeys.isNotEmpty(),
+    )
+
     CompositionLocalProvider(LocalPlaybackProgress provides playbackProgressMap) {
         Scaffold(
         topBar = {

@@ -134,6 +134,11 @@ fun MusicProfileScreen(
     val dna = remember(stats) { MusicInsights.dna(stats) }
     val timeline = remember(stats) { MusicInsights.timeline(stats) }
 
+    // VT-501: con las historias o el editor de perfil abiertos, el gesto es suyo.
+    com.mohamedaminelouati.oplayer.ui.navigation.GateSectionSwipe(
+        blocked = showStories || editProfile,
+    )
+
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(contentPadding),
         contentPadding = PaddingValues(16.dp),
