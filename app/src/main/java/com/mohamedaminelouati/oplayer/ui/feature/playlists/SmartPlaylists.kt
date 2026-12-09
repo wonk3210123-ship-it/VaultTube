@@ -122,7 +122,9 @@ fun SmartPlaylistCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(6.dp))
-                preview.trackTitles.take(2).forEach { title ->
+                preview.trackTitles.take(2).forEach { rawTitle ->
+                    val title = com.mohamedaminelouati.oplayer.util.MetadataCleaner
+                        .clean(rawTitle, "Pista sin título")
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(vertical = 1.dp),

@@ -585,21 +585,8 @@ fun HomeTabPager(
                                 )
                             }
                         } else {
-                            if (pageTab == MediaTab.AUDIOS && !isSearchingAllMedia && sortedVideos.isNotEmpty()) {
-                                item(span = { GridItemSpan(cols) }) {
-                                    VideoRail(
-                                        videos = sortedVideos.take(12),
-                                        onVideoClick = { video ->
-                                            runWithMediaAuth(video.uri.toString()) {
-                                                val index = sortedVideos.indexOfFirst { it.id == video.id }.coerceAtLeast(0)
-                                                viewModel.playVideos(sortedVideos, index)
-                                                val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(video.uri.toString())
-                                                onVideoClick(encodedUri, -1L, "rail")
-                                            }
-                                        },
-                                    )
-                                }
-                            }
+                            // VT-270: la pestana Audios solo muestra audio; el carril
+                            // "Tus videos" se quito de aqui para no mezclar tipos.
                             items(sortedAudios, key = { it.id }) { audio ->
                                 val uriStr = audio.uri.toString()
                                 val isLocked = isMediaProtected(uriStr, audio.path.substringBeforeLast("/", ""))
@@ -886,21 +873,7 @@ fun HomeTabPager(
                                 )
                             }
                         } else {
-                            if (pageTab == MediaTab.AUDIOS && !isSearchingAllMedia && sortedVideos.isNotEmpty()) {
-                                item {
-                                    VideoRail(
-                                        videos = sortedVideos.take(12),
-                                        onVideoClick = { video ->
-                                            runWithMediaAuth(video.uri.toString()) {
-                                                val index = sortedVideos.indexOfFirst { it.id == video.id }.coerceAtLeast(0)
-                                                viewModel.playVideos(sortedVideos, index)
-                                                val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(video.uri.toString())
-                                                onVideoClick(encodedUri, -1L, "rail")
-                                            }
-                                        },
-                                    )
-                                }
-                            }
+                            // VT-270: el carril "Tus videos" ya no se mezcla en Audios.
                             items(sortedAudios, key = { it.id }) { audio ->
                                 val uriStr = audio.uri.toString()
                                 val isLocked = isMediaProtected(uriStr, audio.path.substringBeforeLast("/", ""))
