@@ -766,7 +766,8 @@ fun HomeTabPager(
                                         onToggleLock = { handleToggleFolderLock(folderNode.path) },
                                         isSelectionMode = isSelectionMode,
                                         isSelected = selectedKeys.contains(folderNode.path),
-                                        onToggleSelect = { onToggleSelect(folderNode.path) }
+                                        onToggleSelect = { onToggleSelect(folderNode.path) },
+                                        previewTitles = previewTitlesForFolder(folderNode.path, pageTab, sortedVideos, sortedAudios)
                                     )
                                 }
                             }
@@ -931,4 +932,20 @@ fun HomeTabPager(
         }
     }
     }
+}
+
+/** Bloque 3: dos pistas de vista previa por carpeta, como en Lark. */
+private fun previewTitlesForFolder(
+    folderPath: String,
+    tab: MediaTab,
+    videos: List<VideoModel>,
+    audios: List<AudioModel>,
+): List<String> = if (tab == MediaTab.VIDEOS) {
+    videos.filter { it.path.startsWith(folderPath) }
+        .take(2)
+        .map { it.name }
+} else {
+    audios.filter { it.path.startsWith(folderPath) }
+        .take(2)
+        .map { it.name }
 }

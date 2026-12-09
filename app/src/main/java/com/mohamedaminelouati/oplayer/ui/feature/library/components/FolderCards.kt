@@ -50,7 +50,8 @@ fun FolderListItem(
     onToggleLock: () -> Unit = {},
     isSelectionMode: Boolean = false,
     isSelected: Boolean = false,
-    onToggleSelect: () -> Unit = {}
+    onToggleSelect: () -> Unit = {},
+    previewTitles: List<String> = emptyList(),
 ) {
     val context = LocalContext.current
     var showMenu by remember { mutableStateOf(false) }
@@ -108,6 +109,27 @@ fun FolderListItem(
                         )
                     }
                 }
+                // Bloque 3: distintivo del origen del contenido, como en Lark.
+                val origin = folderOrigin(name)
+                if (origin != null) {
+                    Surface(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .align(Alignment.BottomEnd),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 2.dp
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = origin.first,
+                                contentDescription = origin.second,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(12.dp)
+                            )
+                        }
+                    }
+                }
                 if (isLocked) {
                     Surface(
                         modifier = Modifier
@@ -156,6 +178,28 @@ fun FolderListItem(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                // Bloque 3: dos pistas de vista previa, como en Lark.
+                previewTitles.take(2).forEach { title ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 2.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MusicNote,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
             
             if (isSelectionMode) {
@@ -608,5 +652,26 @@ fun FolderInfoDialog(name: String, path: String, count: Int, onDismiss: () -> Un
                 }
             }
         }
+    }
+}
+
+/**
+ * Bloque 3: identifica el origen del contenido de una carpeta para mostrar su
+ * distintivo, igual que Lark muestra el logo de WhatsApp, SnapTube, etc.
+ * Devuelve null cuando la carpeta no tiene un origen reconocible.
+ */
+private fun folderOrigin(folderName: String): Pair<androidx.compose.ui.graphics.vector.ImageVector, String>? {
+    val name = folderName.lowercase()
+    return when {
+        name.contains("whatsapp") -> Icons.Default.Email to "WhatsApp"
+        name.contains("snaptube") -> Icons.Default.Download to "SnapTube"
+        name.contains("telegram") -> Icons.Default.Send to "Telegram"
+        name.contains("download") || name.contains("descarga") ->
+            Icons.Default.Download to "Descargas"
+        name.contains("camera") || name.contains("cámara") || name.contains("dcim") ->
+            Icons.Default.PhotoCamera to "Cámara"
+        name.contains("record") || name.contains("grabaci") ->
+            Icons.Default.Mic to "Grabaciones"
+        else -> null
     }
 }
