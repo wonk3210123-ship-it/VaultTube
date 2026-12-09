@@ -1,0 +1,58 @@
+# Reportes — VaultTube
+
+**Última actualización:** 2026-12-09 21:55
+**Repo:** `C:\Users\USER\VaultTube` · **Rama:** `master`
+**App de prueba:** Xiaomi 12 `cupid`, Android 13 · 1.6.0 (`versionCode 8`)
+
+## Resumen
+
+| Estado | Cantidad |
+|---|---|
+| pendiente | 27 |
+| en-curso | 0 |
+| hecho | 0 |
+| bloqueado | 0 |
+| descartado | 0 |
+
+> Migración inicial desde `Desktop\HERNAN\VaultTube-DECISIONES-Y-ERRORES-2026-12-09.md`
+> (14 decisiones DEC, 12 errores ERR y 1 estudio visual). El documento original se conserva
+> como referencia; el expediente es ahora la fuente de verdad.
+
+## Solicitudes
+
+| ID | Fecha | Prioridad | Estado | Resumen | Archivo |
+|---|---|---|---|---|---|
+| SOL-2026-12-09-001 | 2026-12-09 | máxima / Must | pendiente | Shorts sin botones duplicados | `solicitudes/2026-12-09-001.md` |
+| SOL-2026-12-09-002 | 2026-12-09 | máxima / Must | pendiente | Cero vídeos en la pestaña Audio | `solicitudes/2026-12-09-002.md` |
+| SOL-2026-12-09-003 | 2026-12-09 | máxima / Must | pendiente | YouTube Music solo música, cero vídeos | `solicitudes/2026-12-09-003.md` |
+| SOL-2026-12-09-004 | 2026-12-09 | máxima / Must | pendiente | Mini reproductor no aparece en Shorts | `solicitudes/2026-12-09-004.md` |
+| SOL-2026-12-09-005 | 2026-12-09 | máxima / Must | pendiente | Cambio de sección solo desde los bordes | `solicitudes/2026-12-09-005.md` |
+| SOL-2026-12-09-006 | 2026-12-09 | máxima / Must | pendiente | Controles del reproductor de música simétricos | `solicitudes/2026-12-09-006.md` |
+| SOL-2026-12-09-007 | 2026-12-09 | máxima / Must | pendiente | Shorts: negro, carga lenta y audio desincronizado | `solicitudes/2026-12-09-007.md` |
+| SOL-2026-12-09-008 | 2026-12-09 | alta / Should | pendiente | Vídeos largos de YouTube inmediatos y completos | `solicitudes/2026-12-09-008.md` |
+| SOL-2026-12-09-009 | 2026-12-09 | media-alta / Should | pendiente | Shorts: animación al subir | `solicitudes/2026-12-09-009.md` |
+| SOL-2026-12-09-010 | 2026-12-09 | alta / Should | pendiente | Confirmación visual de cada acción en Shorts | `solicitudes/2026-12-09-010.md` |
+| SOL-2026-12-09-011 | 2026-12-09 | alta / Must | pendiente | Hueco negro al quitar el mini reproductor | `solicitudes/2026-12-09-011.md` |
+| SOL-2026-12-09-012 | 2026-12-09 | alta / Must | pendiente | Lista del reproductor más amplia y con más canciones | `solicitudes/2026-12-09-012.md` |
+| SOL-2026-12-09-013 | 2026-12-09 | media-alta / Should | pendiente | Controles del reproductor configurables | `solicitudes/2026-12-09-013.md` |
+| SOL-2026-12-09-014 | 2026-12-09 | alta / Should | pendiente | Control de reproductor súper completo (como Lark) | `solicitudes/2026-12-09-014.md` |
+| SOL-2026-12-09-015 | 2026-12-09 | alta / Should | pendiente | Miniaturas vacías en la pestaña Videos | `solicitudes/2026-12-09-015.md` |
+| SOL-2026-12-09-016 | 2026-12-09 | alta / Must | pendiente | Biblioteca: igualar estructura y medidas a Lark (colores propios) | `solicitudes/2026-12-09-016.md` |
+
+## Estudios
+
+| ID | Fecha | Tema | Archivo |
+|---|---|---|---|
+| INV-2026-12-09-001 | 2026-12-09 | Estudio visual VaultTube vs Lark Player (medido en el teléfono) | `estudios/2026-12-09-inv-001.md` |
+
+## Bloqueos activos
+
+| ID | Qué falta | Quién desbloquea |
+|---|---|---|
+| — | Ninguno registrado | — |
+
+## Próximo paso
+
+1. Empezar por `SOL-2026-12-09-001` (botones duplicados en Shorts): error repetido, arreglo acotado.
+2. Seguir con `SOL-2026-12-09-002` y `003` (misma raíz: filtrado por tipo de medio).
+3. `SOL-2026-12-09-016` requiere las medidas del estudio y va después de la base.
