@@ -9,24 +9,24 @@ en el expediente). Hernán avisa si algo sigue igual y se reabre.
 
 ## Estado por bloque
 
-**Actualizado:** 2026-12-12 · Las pruebas en el teléfono se hacen al terminar todos los bloques
-(decisión de Hernán).
+**Actualizado:** 2026-12-12 18:30 · Las pruebas en el teléfono se hacen al terminar todos los
+bloques (decisión de Hernán). **Commit con A–D: `e0dfac5` (push a `origin`, 18:26).**
 
-| Bloque | Contenido | Estado | Falta |
+| Bloque | Contenido | Hecho | Pendiente |
 |---|---|---|---|
-| A | Biblioteca (SOL-022) | 3/4 | A4: instalar y capturar (al cierre) |
-| B | Reproductor único | 4/5 | B5: prueba vertical/horizontal (release 17:44) |
-| C | YouTube: feed | 6/6 | Solo la prueba en el teléfono (release 18:03) |
-| D | YouTube: reproductor | 2/6 | D1 Cast; D3 suscriptores; D4 Descargar/Recortar; D5 paginación y relacionados clicables |
-| E | Ventana flotante de vídeo | 0/4 | E1–E4 |
-| F | Shorts | 0/4 | F1–F4 |
-| G | YouTube Music / Descubrir | 0/5 | G1–G5 |
-| H | Mi Música por secciones | 0/4 | H1–H4 |
-| I | Descargas completas | 0/5 | I1–I5 |
-| J | Onboarding con vista previa | 0/5 | J1–J5 |
-| K | Cierres de expediente | 0/2 | K1–K2 |
+| A | Biblioteca (SOL-022) | A1, A2 (check), A3 | A4: instalar y capturar |
+| B | Reproductor único | B1, B2, B3, B4 | B5: prueba vertical/horizontal |
+| C | YouTube: feed | C1, C2, C3, C4, C5, C6 (release 18:03) | Prueba en el teléfono |
+| D | YouTube: reproductor | D2, D6 (release 18:23); D1/D3/D4/D5 parciales | Cast, suscriptores, Descargar/Recortar, paginación y relacionados clicables |
+| E | Ventana flotante de vídeo | — | E1–E4 |
+| F | Shorts | — | F1–F4 |
+| G | YouTube Music / Descubrir | — | G1–G5 |
+| H | Mi Música por secciones | — | H1–H4 |
+| I | Descargas completas | — | I1–I5 |
+| J | Onboarding con vista previa | — | J1–J5 |
+| K | Cierres de expediente | — | K1–K2 |
 
-**Bloque en curso:** D — YouTube: reproductor (D2 hecho; D1, D3, D4 y D5 parciales).
+**Bloque en curso:** D — YouTube: reproductor (D2 y D6 hechos; D1, D3, D4 y D5 parciales).
 
 ---
 
@@ -150,3 +150,19 @@ en el expediente). Hernán avisa si algo sigue igual y se reabre.
 ## Orden
 
 A → B → C → D → E → F → G → H → I → J → K
+
+---
+
+## Registro de ejecución
+
+| Hora | Hecho | Evidencia |
+|---|---|---|
+| 16:56 | Release con Bloque A | `app-release.apk`; `BUILD SUCCESSFUL` |
+| 17:44 | Release con Bloque B | `app-release.apk`; `BUILD SUCCESSFUL` |
+| 18:03 | Release con Bloque C | `app-release.apk`; `BUILD SUCCESSFUL` |
+| 18:23 | Release con Bloque D | `app-release.apk`; `BUILD SUCCESSFUL` |
+| 18:26 | Commit de los bloques A–D y push | `e0dfac5` → `origin/master` |
+| 18:30 | Expediente y plan sincronizados | `docs/reportes/` |
+
+**Pendiente inmediato:** instalar `app-release.apk` en el Xiaomi 12 (MIUI exige habilitar
+«Instalar vía USB»). Después, seguir con el Bloque E.
