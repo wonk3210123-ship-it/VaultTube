@@ -9,8 +9,8 @@
 
 | Estado | Cantidad |
 |---|---|
-| pendiente | 30 |
-| en-curso | 1 |
+| pendiente | 27 |
+| en-curso | 4 |
 | hecho | 0 |
 | bloqueado | 0 |
 | descartado | 0 |
@@ -58,6 +58,12 @@
 
 ## Próximo paso
 
-1. Empezar por `SOL-2026-12-09-001` (botones duplicados en Shorts): error repetido, arreglo acotado.
-2. Seguir con `SOL-2026-12-09-002` y `003` (misma raíz: filtrado por tipo de medio).
-3. `SOL-2026-12-09-016` requiere las medidas del estudio y va después de la base.
+1. Instalar `app-release.apk` (12:48 del 2026-12-12) cuando el teléfono vuelva a estar conectado y
+   validar el bloque: SOL-002, SOL-005 y SOL-007.
+2. Validar las pieles Glass / Editorial / Swiss y la píldora Audio | Vídeo (SOL-2026-12-12-020).
+3. Decidir qué hacer con el botón de repetir: la fila secundaria ya tiene el botón combinado que
+   recorre aleatorio → repetir todo → repetir una → off; añadir otro duplicaría la acción.
+4. Pulir SOL-003: `musicOnlyItems()` no filtra `SHORT` y `parseMusicRenderer` puede etiquetar un
+   vídeo musical como canción.
+5. Siguientes frentes de SOL-020: Shorts (botones abajo y precarga), YT Music, Mi Música,
+   descargas y onboarding con sugerencias en vivo.
