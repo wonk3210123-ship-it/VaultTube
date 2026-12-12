@@ -55,7 +55,7 @@ Fuente: `PLAN-MAESTRO-VaultTube-2026-12-12.md`. Pruebas en el teléfono al termi
 
 | Bloque | Contenido | Estado | Falta |
 |---|---|---|---|
-| A | Biblioteca (SOL-022) | 3/4 | A4: instalar y capturar (al cierre) |
+| A | Biblioteca (SOL-022) | 4/4 | Solo aprobación de Hernán |
 | B | Reproductor único | 4/5 | B5: prueba vertical/horizontal (release 17:44) |
 | C | YouTube: feed | 6/6 | Solo la prueba en el teléfono (release 18:03) |
 | D | YouTube: reproductor | 2/6 | D1 Cast; D3 suscriptores; D4 Descargar/Recortar; D5 paginación y relacionados clicables |

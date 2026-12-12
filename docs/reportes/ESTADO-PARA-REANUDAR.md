@@ -15,7 +15,7 @@
 
 | Bloque | Estado | Falta |
 |---|---|---|
-| A — Biblioteca | 3/4 | A4: instalar y capturar (al cierre) |
+| A — Biblioteca | 4/4 | Aprobación de Hernán (instalado 18:26 + captura) |
 | B — Reproductor único | 4/5 | B5: prueba vertical/horizontal |
 | C — YouTube: feed | 6/6 | Solo prueba en el teléfono |
 | D — YouTube: reproductor | 2/6 | D1 Cast; D3 suscriptores; D4 Descargar/Recortar; D5 paginación |
@@ -40,8 +40,8 @@
 
 - `gradlew :app:compileDebugKotlin` → **BUILD SUCCESSFUL** tras los bloques B, C y D.
 - `gradlew assembleRelease` → APK con Bloques A (16:56), B (17:44), C (18:03) y D (18:23).
-- `adb install` → rechazado por MIUI (`INSTALL_FAILED_USER_RESTRICTED`); pendiente habilitar
-  «Instalar vía USB» y probar todo al final.
+- `adb install` → **Success** con la release de los bloques A–D; `lastUpdateTime` 18:26:31.
+  La app arranca y la biblioteca muestra filtros, metadatos y contador.
 
 ## Cómo reanudar
 

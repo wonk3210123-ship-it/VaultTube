@@ -14,7 +14,7 @@ bloques (decisión de Hernán). **Commit con A–D: `e0dfac5` (push a `origin`, 
 
 | Bloque | Contenido | Hecho | Pendiente |
 |---|---|---|---|
-| A | Biblioteca (SOL-022) | A1, A2 (check), A3 | A4: instalar y capturar |
+| A | Biblioteca (SOL-022) | A1, A2 (check), A3, A4 (instalado 18:26 + captura) | Aprobación de Hernán |
 | B | Reproductor único | B1, B2, B3, B4 | B5: prueba vertical/horizontal |
 | C | YouTube: feed | C1, C2, C3, C4, C5, C6 (release 18:03) | Prueba en el teléfono |
 | D | YouTube: reproductor | D2, D6 (release 18:23); D1/D3/D4/D5 parciales | Cast, suscriptores, Descargar/Recortar, paginación y relacionados clicables |
@@ -49,10 +49,9 @@ bloques (decisión de Hernán). **Commit con A–D: `e0dfac5` (push a `origin`, 
 - [ ] A2. Estado de descarga por pista: hecho el **check** en `downloaded_media`; la flecha
       accionable necesita el `videoId` y entra con el Bloque I.
 - [x] A3. Indicador de reproducción: título coral + icono de ecualizador en la fila activa.
-- [ ] A4. Compilación + instalación + captura del bloque. **Release 1.7.0 compilado
-      (`BUILD SUCCESSFUL`, APK 16:56).** Instalación rechazada por MIUI
-      (`INSTALL_FAILED_USER_RESTRICTED`). Decisión de Hernán (2026-12-12): las pruebas en el
-      teléfono se hacen **al terminar todos los bloques**.
+- [x] A4. Compilación + instalación + captura del bloque. **Release 1.7.0 instalada en el
+      Xiaomi 12 a las 18:26** (`lastUpdateTime` 18:26:31); captura de la biblioteca con filtros,
+      metadatos y contador «4 elementos · 1.7 GB».
 
 ## Bloque B — Reproductor único (audio + vídeo)
 
@@ -162,7 +161,11 @@ A → B → C → D → E → F → G → H → I → J → K
 | 18:03 | Release con Bloque C | `app-release.apk`; `BUILD SUCCESSFUL` |
 | 18:23 | Release con Bloque D | `app-release.apk`; `BUILD SUCCESSFUL` |
 | 18:26 | Commit de los bloques A–D y push | `e0dfac5` → `origin/master` |
+| 18:26 | Release instalada en el Xiaomi 12 | `adb install` → `Success`; `lastUpdateTime` 18:26:31; captura de biblioteca |
 | 18:30 | Expediente y plan sincronizados | `docs/reportes/` |
 
-**Pendiente inmediato:** instalar `app-release.apk` en el Xiaomi 12 (MIUI exige habilitar
-«Instalar vía USB»). Después, seguir con el Bloque E.
+**Pendiente inmediato:** probar B5 (vertical/horizontal), C6 y D6 en el teléfono y seguir con el
+Bloque E.
+
+**Detectado en la captura:** algunos títulos muestran entidades HTML sin limpiar
+(«eat. Arcangel &amp; Wisin)»). Anotado para la pasada de metadatos.
