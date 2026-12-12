@@ -33,6 +33,8 @@ class YouTubeSectionState {
     var selectedTab by mutableStateOf(0)
     var searchExpanded by mutableStateOf(false)
     var homeLoaded by mutableStateOf(false)
+    /** Bloque C: el feed ya no tiene mas paginas. */
+    var homeExhausted by mutableStateOf(false)
     var lastUpdatesCheck by mutableStateOf(0L)
 
     /**

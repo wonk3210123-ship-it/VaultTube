@@ -70,14 +70,29 @@ fun HomeDashboard(
                             onClick = { onTabSelected(tab) },
                         ),
                     shape = RoundedCornerShape(16.dp),
-                    color = if (isSelected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                    },
+                    // SOL-2026-12-12-022: la pestana activa lleva el degradado coral/salmon.
+                    color = Color.Transparent,
                 ) {
                     Box(
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier
+                            .background(
+                                if (isSelected) {
+                                    Brush.linearGradient(
+                                        listOf(
+                                            MaterialTheme.colorScheme.secondary,
+                                            MaterialTheme.colorScheme.primary,
+                                        ),
+                                    )
+                                } else {
+                                    Brush.linearGradient(
+                                        listOf(
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                        ),
+                                    )
+                                },
+                            )
+                            .padding(horizontal = 16.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(

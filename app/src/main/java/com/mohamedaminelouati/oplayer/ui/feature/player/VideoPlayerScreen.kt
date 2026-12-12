@@ -23,6 +23,13 @@ import com.mohamedaminelouati.oplayer.data.PlaybackSpeedScope
 import com.mohamedaminelouati.oplayer.data.BrightnessScope
 import com.mohamedaminelouati.oplayer.media.PlaybackSource
 import com.mohamedaminelouati.oplayer.media.PlayerRepeatMode
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinActions
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinBody
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinState
+import com.mohamedaminelouati.oplayer.ui.navigation.AppSection
+import com.mohamedaminelouati.oplayer.ui.navigation.SectionBarItem
+import com.mohamedaminelouati.oplayer.ui.navigation.SectionBottomBar
 import kotlinx.coroutines.flow.flowOf
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -40,6 +47,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
@@ -132,8 +140,11 @@ fun VideoPlayerScreen(
     remoteChannelId: String? = null,
     remoteThumbnail: String? = null,
     remoteDuration: String? = null,
+    remoteViews: String? = null,
+    remotePublished: String? = null,
     onBack: () -> Unit,
-    onAudioTransition: (String) -> Unit = {}
+    onAudioTransition: (String) -> Unit = {},
+    onSectionSelected: (AppSection) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -165,6 +176,9 @@ fun VideoPlayerScreen(
     var targetPlaylistUris by remember { mutableStateOf<List<String>>(emptyList()) }
     var showEqualizerDialog by remember { mutableStateOf(false) }
     var showSubtitleDialog by remember { mutableStateOf(false) }
+    // Bloque B: pildora Audio | Video real dentro de la piel, sin cambiar de pantalla.
+    var skinVideoMode by remember(videoUri) { mutableStateOf(true) }
+    var showQualityDialog by remember { mutableStateOf(false) }
     var currentTracks by remember { mutableStateOf(mediaController?.currentTracks ?: Tracks.EMPTY) }
     var showQueueSheet by remember { mutableStateOf(false) }
     val upNextFullyExpanded by viewModel.upNextFullyExpanded.collectAsStateWithLifecycle(initialValue = true)
@@ -510,6 +524,22 @@ fun VideoPlayerScreen(
     val isAudioOnly = currentMediaItem
         ?.mediaMetadata
         ?.mediaType == androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC
+    // SOL-2026-12-12-021: el boton de play y su acento siguen la piel elegida.
+    val playerSkin by viewModel.playerSkin.collectAsStateWithLifecycle()
+    val skinAccent = when (playerSkin) {
+        com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.GLASS -> Color(0xFF00E5FF)
+        com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.EDITORIAL -> Color(0xFFFF2D9B)
+        com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.SWISS -> Color(0xFFFF4D00)
+    }
+    val playButtonShape = if (playerSkin == com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.GLASS) {
+        CircleShape
+    } else {
+        RoundedCornerShape(if (playerSkin == com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.SWISS) 22.dp else 20.dp)
+    }
+    val playButtonContainer =
+        if (playerSkin == com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.GLASS) Color.White else skinAccent
+    val playButtonContent =
+        if (playerSkin == com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.GLASS) Color.Black else Color.White
     val coroutineScope = rememberCoroutineScope()
     var lastTapTime by remember { mutableLongStateOf(0L) }
     var lastTapPos by remember { mutableStateOf(Offset.Zero) }
@@ -887,6 +917,69 @@ fun VideoPlayerScreen(
         return
     }
 
+    // Bloque B: una sola superficie de video, compartida por la piel (vertical) y por los
+    // controles de pantalla completa (horizontal).
+    val playerSurface: @Composable (Modifier) -> Unit = { surfaceModifier ->
+        with(sharedTransitionScope) {
+            AndroidView(
+                factory = { ctx ->
+                    val view = LayoutInflater.from(ctx).inflate(R.layout.player_view, null) as PlayerView
+                    view.apply {
+                        player = mediaController
+                    }
+                },
+                update = { playerView ->
+                    playerView.player = mediaController
+                    playerView.resizeMode = when (aspectRatio) {
+                        1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        2 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+                        else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    }
+                    val fgColor = when (subtitleTextColor) {
+                        1 -> android.graphics.Color.YELLOW
+                        2 -> android.graphics.Color.CYAN
+                        else -> android.graphics.Color.WHITE
+                    }
+                    val bgColor = when (subtitleBgStyle) {
+                        2 -> android.graphics.Color.BLACK
+                        1 -> android.graphics.Color.argb(140, 0, 0, 0)
+                        else -> android.graphics.Color.TRANSPARENT
+                    }
+                    val style = CaptionStyleCompat(
+                        fgColor,
+                        bgColor,
+                        android.graphics.Color.TRANSPARENT,
+                        CaptionStyleCompat.EDGE_TYPE_OUTLINE,
+                        android.graphics.Color.BLACK,
+                        null
+                    )
+                    playerView.subtitleView?.setStyle(style)
+                    playerView.subtitleView?.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, subtitleTextSize.toFloat())
+                },
+                onRelease = { playerView ->
+                    if (!currentBackgroundPlay.value) {
+                        playerView.player = null
+                    }
+                },
+                modifier = surfaceModifier
+                    .sharedBounds(
+                        rememberSharedContentState(key = "video_bounds_$videoUri"),
+                        animatedVisibilityScope = animatedVisibilityScope,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                        resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
+                    )
+                    .clipToBounds()
+                    .graphicsLayer(
+                        scaleX = scale,
+                        scaleY = scale,
+                        translationX = panOffset.x,
+                        translationY = panOffset.y
+                    )
+            )
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         if (isAudioOnly) {
             // Modo audio: portada, metadatos y nada de superficie de video.
@@ -948,65 +1041,9 @@ fun VideoPlayerScreen(
                 }
             }
         }
-        if (!isAudioOnly) with(sharedTransitionScope) {
-            AndroidView(
-                factory = { ctx ->
-                    val view = LayoutInflater.from(ctx).inflate(R.layout.player_view, null) as PlayerView
-                    view.apply {
-                        player = mediaController
-                    }
-                },
-                update = { playerView ->
-                    playerView.player = mediaController
-                    playerView.resizeMode = when (aspectRatio) {
-                        1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                        2 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
-                        else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    }
-                    val fgColor = when (subtitleTextColor) {
-                        1 -> android.graphics.Color.YELLOW
-                        2 -> android.graphics.Color.CYAN
-                        else -> android.graphics.Color.WHITE
-                    }
-                    val bgColor = when (subtitleBgStyle) {
-                        2 -> android.graphics.Color.BLACK
-                        1 -> android.graphics.Color.argb(140, 0, 0, 0)
-                        else -> android.graphics.Color.TRANSPARENT
-                    }
-                    val style = CaptionStyleCompat(
-                        fgColor,
-                        bgColor,
-                        android.graphics.Color.TRANSPARENT,
-                        CaptionStyleCompat.EDGE_TYPE_OUTLINE,
-                        android.graphics.Color.BLACK,
-                        null
-                    )
-                    playerView.subtitleView?.setStyle(style)
-                    playerView.subtitleView?.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, subtitleTextSize.toFloat())
-                },
-                onRelease = { playerView ->
-                    if (!currentBackgroundPlay.value) {
-                        playerView.player = null
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .align(Alignment.Center)
-                    .sharedBounds(
-                        rememberSharedContentState(key = "video_bounds_$videoUri"),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        enter = fadeIn(),
-                        exit = fadeOut(),
-                        resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
-                    )
-                    .clipToBounds()
-                    .graphicsLayer(
-                        scaleX = scale,
-                        scaleY = scale,
-                        translationX = panOffset.x,
-                        translationY = panOffset.y
-                    )
-            )
+        // En horizontal el video va a pantalla completa; en vertical lo pinta la piel.
+        if (!isAudioOnly && isLandscape) {
+            playerSurface(Modifier.fillMaxSize().align(Alignment.Center))
         }
 
         Box(
@@ -1399,6 +1436,7 @@ fun VideoPlayerScreen(
             }
         }
 
+        if (isLandscape) {
         AnimatedVisibility(
             visible = isControlsVisible && !isLocked,
             enter = fadeIn(),
@@ -1611,10 +1649,10 @@ fun VideoPlayerScreen(
                                         controlsLastInteraction = System.currentTimeMillis()
                                     },
                                     modifier = Modifier.size(64.dp),
-                                    shape = CircleShape,
+                                    shape = playButtonShape,
                                     colors = IconButtonDefaults.filledIconButtonColors(
-                                        containerColor = Color.White,
-                                        contentColor = Color.Black
+                                        containerColor = playButtonContainer,
+                                        contentColor = playButtonContent
                                     )
                                 ) {
                                     Icon(
@@ -1718,10 +1756,10 @@ fun VideoPlayerScreen(
                                     controlsLastInteraction = System.currentTimeMillis()
                                 },
                                 modifier = Modifier.size(64.dp),
-                                shape = CircleShape,
+                                shape = playButtonShape,
                                 colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = Color.White,
-                                    contentColor = Color.Black
+                                    containerColor = playButtonContainer,
+                                    contentColor = playButtonContent
                                 )
                             ) {
                                 Icon(
@@ -1777,7 +1815,9 @@ fun VideoPlayerScreen(
                 }
             }
         }
+        }
 
+        if (isLandscape) {
         CenterPlaybackControlsRow(
             isPlaying = isPlaying,
             activeCenterAction = if (isLocked) CenterActionType.NONE else activeCenterAction,
@@ -1809,6 +1849,210 @@ fun VideoPlayerScreen(
             modifier = Modifier.align(Alignment.Center),
             spacing = if (isLandscape) 80.dp else 48.dp
         )
+        }
+
+        // Bloque B: en vertical manda la piel; los controles de arriba son los de video.
+        if (!isLandscape) {
+            val portraitState = PlayerSkinState(
+                title = remoteTitle?.takeIf { it.isNotBlank() } ?: videoName,
+                subtitle = listOfNotNull(
+                    remoteChannel?.takeIf { it.isNotBlank() },
+                    remoteViews?.takeIf { it.isNotBlank() },
+                    remotePublished?.takeIf { it.isNotBlank() },
+                ).joinToString(" · ").ifBlank {
+                    currentMediaItem?.mediaMetadata?.artist?.toString()
+                        ?.takeIf { it.isNotBlank() } ?: remoteChannel ?: currentFolder
+                },
+                badge = videoResolution,
+                artwork = currentMediaItem?.mediaMetadata?.artworkUri,
+                isPlaying = isPlaying,
+                hasPrevious = hasPrevious,
+                hasNext = hasNext,
+                positionMs = currentPosition,
+                durationMs = duration,
+                isShuffle = isShuffle,
+                repeatMode = repeatMode,
+                waveform = emptyList(),
+                isVideoMode = skinVideoMode && !isAudioOnly,
+                videoAvailable = !isAudioOnly,
+                accent = skinAccent,
+            )
+            val portraitActions = PlayerSkinActions(
+                onPlayPause = {
+                    if (mediaController?.isPlaying == true) {
+                        mediaController?.pause()
+                    } else {
+                        if (mediaController?.playbackState == Player.STATE_ENDED) {
+                            mediaController?.seekTo(0L)
+                        }
+                        mediaController?.play()
+                    }
+                    controlsLastInteraction = System.currentTimeMillis()
+                },
+                onPrevious = { mediaController?.seekToPrevious() },
+                onNext = { mediaController?.seekToNext() },
+                onSeek = { mediaController?.seekTo(it) },
+                onToggleShuffle = {
+                    isShuffle = !isShuffle
+                    mediaController?.shuffleModeEnabled = isShuffle
+                },
+                onCycleRepeat = {
+                    when (PlaybackMode.of(isShuffle, repeatMode).next()) {
+                        PlaybackMode.SHUFFLE -> {
+                            isShuffle = true
+                            mediaController?.shuffleModeEnabled = true
+                            viewModel.setRepeatMode(PlayerRepeatMode.OFF)
+                        }
+                        PlaybackMode.REPEAT_ALL -> {
+                            isShuffle = false
+                            mediaController?.shuffleModeEnabled = false
+                            viewModel.setRepeatMode(PlayerRepeatMode.ALL)
+                        }
+                        PlaybackMode.REPEAT_ONE -> {
+                            isShuffle = false
+                            mediaController?.shuffleModeEnabled = false
+                            viewModel.setRepeatMode(PlayerRepeatMode.ONE)
+                        }
+                        PlaybackMode.OFF -> {
+                            isShuffle = false
+                            mediaController?.shuffleModeEnabled = false
+                            viewModel.setRepeatMode(PlayerRepeatMode.OFF)
+                        }
+                    }
+                },
+                onOpenQueue = { showQueueSheet = true },
+                onModeChange = { skinVideoMode = it },
+                onRewind = { performSeek(-1) },
+                onForward = { performSeek(1) },
+                onPlayPauseCenter = {
+                    if (mediaController?.isPlaying == true) mediaController?.pause() else mediaController?.play()
+                },
+            )
+            Column(modifier = Modifier.fillMaxSize()) {
+            PlayerSkinBody(
+                skin = playerSkin,
+                state = portraitState,
+                actions = portraitActions,
+                modifier = Modifier.weight(1f),
+                videoContent = { m -> playerSurface(m) },
+                topContent = {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.action_back),
+                                tint = Color.White,
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+                        ) {
+                            Text(
+                                text = remoteTitle?.takeIf { it.isNotBlank() } ?: videoName,
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 2,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                            val remoteSubtitle = listOfNotNull(
+                                remoteChannel?.takeIf { it.isNotBlank() },
+                                remoteViews?.takeIf { it.isNotBlank() },
+                                remotePublished?.takeIf { it.isNotBlank() },
+                            ).joinToString(" · ")
+                            if (remoteSubtitle.isNotBlank()) {
+                                Text(
+                                    text = remoteSubtitle,
+                                    color = Color.White.copy(alpha = 0.7f),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        if (remoteVideoId != null) {
+                            IconButton(onClick = {
+                                showYouTubeInfo = true
+                                controlsLastInteraction = System.currentTimeMillis()
+                            }) {
+                                Icon(
+                                    Icons.Default.SmartDisplay,
+                                    contentDescription = "Información de YouTube",
+                                    tint = Color.White,
+                                )
+                            }
+                        }
+                        IconButton(onClick = {
+                            showSubtitleDialog = true
+                            controlsLastInteraction = System.currentTimeMillis()
+                        }) {
+                            Icon(Icons.Default.Subtitles, contentDescription = stringResource(R.string.subtitles_title), tint = Color.White)
+                        }
+                        IconButton(onClick = { showQualityDialog = true }) {
+                            Icon(Icons.Default.Hd, contentDescription = "Calidad", tint = Color.White)
+                        }
+                        IconButton(onClick = enterPiP) {
+                            Icon(Icons.Default.PictureInPictureAlt, contentDescription = stringResource(R.string.action_pip), tint = Color.White)
+                        }
+                        IconButton(onClick = {
+                            isLocked = true
+                            controlsLastInteraction = System.currentTimeMillis()
+                        }) {
+                            Icon(Icons.Default.LockOpen, contentDescription = stringResource(R.string.action_lock), tint = Color.White)
+                        }
+                        Box {
+                            IconButton(onClick = {
+                                showMoreMenu = true
+                                controlsLastInteraction = System.currentTimeMillis()
+                            }) {
+                                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more), tint = Color.White)
+                            }
+                            PlayerDropdownMenu(
+                                expanded = showMoreMenu,
+                                onDismiss = { showMoreMenu = false },
+                                playbackSpeed = playbackSpeed,
+                                sleepTimerActive = sleepTimerActive,
+                                sleepTimerTimeLeft = sleepTimerTimeLeft,
+                                onPlaylistClick = { showPlaylistDialog = true },
+                                onSleepTimerClick = { showSleepTimerDialog = true },
+                                onSpeedClick = { showPlaybackSpeedDialog = true },
+                                onEqualizerClick = { showEqualizerDialog = true },
+                                onInfoClick = { showInfoDialog = true },
+                                onDeleteClick = {
+                                    val resolvedVideo = currentVideo
+                                        ?: activeQueueVideos.find { it.uri.toString() == playingUri }
+                                    val targetUri = resolvedVideo?.uri ?: Uri.parse(playingUri)
+                                    pendingUrisToDelete = listOf(targetUri)
+                                    com.mohamedaminelouati.oplayer.util.MediaUtils.requestMediaDelete(
+                                        context = context,
+                                        uris = listOf(targetUri),
+                                        deleteLauncher = deleteLauncher,
+                                        onRequireInternalPopup = { showDeleteDialog = true },
+                                    )
+                                },
+                            )
+                        }
+                    }
+                },
+            )
+            // Bloque B4: la barra de secciones sigue visible fuera de pantalla completa.
+            SectionBottomBar(
+                section = AppSection.PLAYER,
+                items = listOf(
+                    SectionBarItem("Reproductor", Icons.Default.PlayArrow),
+                    SectionBarItem("YouTube", Icons.Default.SmartDisplay),
+                    SectionBarItem("YT Music", Icons.Default.MusicNote),
+                    SectionBarItem("Mi música", Icons.Default.Person),
+                ),
+                selectedIndex = 0,
+                onItemSelected = { index -> onSectionSelected(AppSection.fromIndex(index)) },
+                onLongPress = {},
+            )
+            }
+        }
 
         if (showPlaybackSpeedDialog) {
             PlaybackSpeedDialog(
@@ -2091,6 +2335,27 @@ fun VideoPlayerScreen(
             )
         }
 
+        if (showQualityDialog) {
+            VideoQualityDialog(
+                tracks = currentTracks,
+                onDismiss = { showQualityDialog = false },
+                onSelect = { height ->
+                    val player = mediaController
+                    if (player != null) {
+                        val builder = player.trackSelectionParameters.buildUpon()
+                        if (height == null) {
+                            builder.setMinVideoSize(0, 0)
+                            builder.setMaxVideoSize(Int.MAX_VALUE, Int.MAX_VALUE)
+                        } else {
+                            builder.setMinVideoSize(1, height)
+                            builder.setMaxVideoSize(Int.MAX_VALUE, height)
+                        }
+                        player.trackSelectionParameters = builder.build()
+                    }
+                },
+            )
+        }
+
         if (showSubtitleDialog) {
             SubtitleDialog(
                 tracks = currentTracks,
@@ -2137,4 +2402,64 @@ fun VideoPlayerScreen(
             )
         }
     }
+}
+
+/** Bloque B: selector de calidad basado en las alturas disponibles del stream actual. */
+@Composable
+private fun VideoQualityDialog(
+    tracks: Tracks,
+    onDismiss: () -> Unit,
+    onSelect: (Int?) -> Unit,
+) {
+    val heights = remember(tracks) {
+        tracks.groups
+            .filter { it.type == C.TRACK_TYPE_VIDEO }
+            .flatMap { group ->
+                (0 until group.length).mapNotNull { index ->
+                    group.getTrackFormat(index).height.takeIf { it > 0 }
+                }
+            }
+            .distinct()
+            .sortedDescending()
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Calidad de vídeo") },
+        text = {
+            Column {
+                Text(
+                    text = "Automática",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            onSelect(null)
+                            onDismiss()
+                        }
+                        .padding(vertical = 12.dp),
+                )
+                heights.forEach { height ->
+                    Text(
+                        text = "${height}p",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onSelect(height)
+                                onDismiss()
+                            }
+                            .padding(vertical = 12.dp),
+                    )
+                }
+                if (heights.isEmpty()) {
+                    Text(
+                        text = "Este vídeo solo tiene una calidad disponible.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Cerrar") }
+        },
+    )
 }

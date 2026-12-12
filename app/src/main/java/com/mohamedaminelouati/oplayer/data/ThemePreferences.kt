@@ -49,6 +49,7 @@ class ThemePreferences(private val context: Context) {
     private val SEEK_BAR_STYLE_KEY = stringPreferencesKey("seek_bar_style")
     private val ARTWORK_SHAPE_KEY = stringPreferencesKey("artwork_shape")
     private val CONTROLS_STYLE_KEY = stringPreferencesKey("controls_style")
+    private val PLAYER_SKIN_KEY = stringPreferencesKey("player_skin")
     private val HAPTICS_KEY = booleanPreferencesKey("haptics_enabled")
     private val AUDIO_ONLY_KEY = booleanPreferencesKey("audio_only_videos")
     private val CROSSFADE_KEY = intPreferencesKey("crossfade_seconds")
@@ -315,6 +316,17 @@ class ThemePreferences(private val context: Context) {
     suspend fun saveControlsStyle(style: String) {
         context.dataStore.edit { preferences ->
             preferences[CONTROLS_STYLE_KEY] = style
+        }
+    }
+
+    /** SOL-2026-12-12-020: piel del reproductor (glass / editorial / swiss). */
+    val playerSkin: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[PLAYER_SKIN_KEY] ?: com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.DEFAULT.key
+    }
+
+    suspend fun savePlayerSkin(skin: String) {
+        context.dataStore.edit { preferences ->
+            preferences[PLAYER_SKIN_KEY] = skin
         }
     }
 

@@ -14,6 +14,9 @@ data class RemotePlayback(
     val isMusic: Boolean = false,
     val isMerge: Boolean = false,
     val duration: String? = null,
+    // Bloque D: datos visibles en la cabecera del reproductor.
+    val views: String? = null,
+    val published: String? = null,
 )
 
 sealed class Screen(val route: String) {
@@ -59,6 +62,8 @@ sealed class Screen(val route: String) {
             channelId: String? = null,
             isMerge: Boolean = false,
             duration: String? = null,
+            views: String? = null,
+            published: String? = null,
         ): String {
             val payload = RemoteCodec.encode(
                 RemotePlayback(
@@ -71,6 +76,8 @@ sealed class Screen(val route: String) {
                     isMusic = false,
                     isMerge = isMerge,
                     duration = duration,
+                    views = views,
+                    published = published,
                 ),
             )
             return "remote/$payload"

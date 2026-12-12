@@ -25,6 +25,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -40,6 +41,27 @@ class MediaRepositoryImpl @Inject constructor(
 ) : MediaRepository {
 
     private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Extensiones de video que algunos equipos indexan tambien en la tabla de audio. */
+    private val videoExtensions = setOf(
+        "mp4", "m4v", "mkv", "webm", "avi", "mov", "3gp", "flv", "ts", "mpg", "mpeg", "wmv",
+    )
+
+    /** Carpetas de mensajeria y grabadoras que no deben entrar a la biblioteca. */
+    private val messengerFolders = arrayOf(
+        "%/WhatsApp/%",
+        "%/WhatsApp Business/%",
+        "%/Telegram/%",
+        "%/Messenger/%",
+        "%/Android/media/com.whatsapp/%",
+        "%/Android/media/org.telegram.messenger/%",
+        "%/Android/media/com.facebook.orca/%",
+        "%/Recordings/%",
+        "%/Recorders/%",
+        "%/Voice Recorder/%",
+        "%/Grabaciones/%",
+        "%/MIUI/sound_recorder/%",
+    )
     private val mediaChangeEvents = MutableSharedFlow<Unit>(
         extraBufferCapacity = 64,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
@@ -93,8 +115,20 @@ class MediaRepositoryImpl @Inject constructor(
         registerObserverIfNeeded()
     }
 
+    // SOL-2026-12-09-002: la pestana Audios no puede mostrar videos. Se filtran aqui,
+    // en la fuente, para que ninguna vista (inicio, busqueda, historial, cola) los reciba.
     override fun getAudios(): Flow<Resource<List<AudioModel>>> {
-        return appDao.getAllAudios().map { Resource.Success(it) }
+        return combine(appDao.getAllAudios(), appDao.getAllVideos()) { audios, videos ->
+            if (videos.isEmpty()) {
+                Resource.Success(audios)
+            } else {
+                val videoPaths = videos.mapTo(HashSet()) { it.path }
+                val videoUris = videos.mapTo(HashSet()) { it.uri.toString() }
+                Resource.Success(
+                    audios.filterNot { it.path in videoPaths || it.uri.toString() in videoUris },
+                )
+            }
+        }
     }
 
     override fun getVideos(): Flow<Resource<List<VideoModel>>> {
@@ -228,14 +262,21 @@ class MediaRepositoryImpl @Inject constructor(
             MediaStore.Audio.Media.ALBUM,
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.SIZE,
+            MediaStore.Audio.Media.MIME_TYPE,
             MediaStore.Audio.Media.DATA
         )
 
+        // SOL-2026-12-12-020/021: solo se excluyen carpetas de mensajeria y grabadoras.
+        // No se exige IS_MUSIC porque muchos MP3 descargados no llevan esa marca y la
+        // biblioteca se quedaba casi vacia.
+        val exclusion = messengerFolders.joinToString(" AND ") {
+            "${MediaStore.Audio.Media.DATA} NOT LIKE ?"
+        }
         val cursor = context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             projection,
-            null,
-            null,
+            exclusion,
+            messengerFolders,
             "${MediaStore.Audio.Media.DATE_ADDED} DESC"
         )
 
@@ -247,6 +288,7 @@ class MediaRepositoryImpl @Inject constructor(
             val albumColumn = it.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
             val durationColumn = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             val sizeColumn = it.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
+            val mimeColumn = it.getColumnIndex(MediaStore.Audio.Media.MIME_TYPE)
             val dataColumn = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
 
             while (it.moveToNext()) {
@@ -258,12 +300,24 @@ class MediaRepositoryImpl @Inject constructor(
                 val duration = it.getLong(durationColumn)
                 val size = it.getLong(sizeColumn)
                 val path = it.getString(dataColumn) ?: ""
+                val mimeType = if (mimeColumn >= 0) it.getString(mimeColumn) else null
+
+                // SOL-2026-12-09-002: se descarta la pista de audio de un video antes de
+                // guardarla, para que no vuelva a la biblioteca en la siguiente sincronizacion.
+                if (isVideoEntry(mimeType, path, name)) continue
+
                 val contentUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
 
                 list.add(AudioModel(id, albumId, contentUri, name, artist, album, duration, size, path))
             }
         }
         return Resource.Success(list)
+    }
+
+    private fun isVideoEntry(mimeType: String?, path: String, name: String): Boolean {
+        if (mimeType?.startsWith("video/") == true) return true
+        val extension = (path.ifBlank { name }).substringAfterLast('.', "").lowercase()
+        return extension in videoExtensions
     }
 
     private fun fetchVideos(): Resource<List<VideoModel>> {

@@ -60,6 +60,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
@@ -72,6 +74,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -140,6 +144,7 @@ fun YouTubeScreen(
     playbackConnection: com.mohamedaminelouati.oplayer.media.PlaybackConnection? = null,
     onOpenDownloads: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
+    profileInitial: String = "R",
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -180,6 +185,10 @@ fun YouTubeScreen(
     val cachePrefs = remember(context) { context.getSharedPreferences("yt_home_cache", android.content.Context.MODE_PRIVATE) }
     val cacheKey = if (musicMode) "music_home" else "youtube_home"
     var showFilterSheet by remember { mutableStateOf(false) }
+    // Bloque C: chips de filtro del feed y menu del avatar.
+    var feedFilter by remember { mutableStateOf(FeedFilter.ALL) }
+    var showFeedFilters by remember { mutableStateOf(true) }
+    var showProfileMenu by remember { mutableStateOf(false) }
 
     val visibleTabs = if (musicMode) {
         // Sin "Suscripciones": en musica se siguen artistas, no canales de video.
@@ -339,6 +348,7 @@ fun YouTubeScreen(
         state.message = null
         if (force) {
             state.homeContinuation = null
+            state.homeExhausted = false
             state.shelves = emptyList()
         }
         scope.launch {
@@ -444,7 +454,10 @@ fun YouTubeScreen(
     fun loadMoreHome() {
         if (state.isLoading || state.isLoadingMore) return
         val token = state.homeContinuation
-        if (token == null) return
+        if (token == null) {
+            state.homeExhausted = true
+            return
+        }
         state.isLoadingMore = true
         scope.launch {
             try {
@@ -463,11 +476,22 @@ fun YouTubeScreen(
                         InnerTubeClient.searchVideosPage(homeQuery, token)
                     }
                     state.homeContinuation = page.continuation
+                    if (page.continuation == null) state.homeExhausted = true
                     if (page.items.isNotEmpty()) {
                         val known = state.shelves.flatMap { shelf -> shelf.items.map { it.stableKey } }.toSet()
                         val fresh = page.items.filterNot { it.stableKey in known }
                         if (fresh.isNotEmpty()) {
-                            state.shelves = state.shelves + YouTubeShelf("Para ti", fresh)
+                            // Bloque C: el lote nuevo se acumula en "Para ti" en lugar de
+                            // crear un estante repetido por cada pagina.
+                            val targetIndex = state.shelves.indexOfFirst { it.title == "Para ti" }
+                            state.shelves = if (targetIndex >= 0) {
+                                state.shelves.toMutableList().also { list ->
+                                    val target = list[targetIndex]
+                                    list[targetIndex] = target.copy(items = target.items + fresh)
+                                }
+                            } else {
+                                state.shelves + YouTubeShelf("Para ti", fresh)
+                            }
                         }
                     }
                 }
@@ -738,8 +762,11 @@ fun YouTubeScreen(
     }
 
     // VT-501: con la busqueda abierta el gesto pertenece a la pantalla, no al pager.
+    // En Shorts el gesto vertical es del pager de clips, asi que la seccion tampoco
+    // cede el swipe horizontal (SOL-2026-12-09-005).
     com.mohamedaminelouati.oplayer.ui.navigation.GateSectionSwipe(
-        blocked = state.searchExpanded,
+        blocked = state.searchExpanded ||
+            (!musicMode && state.selectedTab == YouTubeSectionState.SHORTS_TAB),
     )
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -750,7 +777,7 @@ fun YouTubeScreen(
         ) {
             Text(
                 text = if (musicMode) "YouTube Music" else "YouTube",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
@@ -771,11 +798,56 @@ fun YouTubeScreen(
             IconButton(onClick = { state.searchExpanded = true }) {
                 Icon(Icons.Default.Search, contentDescription = "Buscar")
             }
-            IconButton(onClick = { showFilterSheet = true }) {
-                Icon(Icons.Default.FilterList, contentDescription = "Secciones")
+            IconButton(onClick = { showFeedFilters = !showFeedFilters }) {
+                Icon(
+                    Icons.Default.FilterList,
+                    contentDescription = "Filtros",
+                    tint = if (showFeedFilters && feedFilter != FeedFilter.ALL) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
             }
             IconButton(onClick = onSettingsClick) {
                 Icon(Icons.Default.Settings, contentDescription = "Ajustes")
+            }
+            Box {
+                IconButton(onClick = { showProfileMenu = true }) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = profileInitial.take(1).uppercase(),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                DropdownMenu(
+                    expanded = showProfileMenu,
+                    onDismissRequest = { showProfileMenu = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Descargas") },
+                        onClick = {
+                            showProfileMenu = false
+                            onOpenDownloads()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Ajustes") },
+                        onClick = {
+                            showProfileMenu = false
+                            onSettingsClick()
+                        },
+                    )
+                }
             }
         }
 
@@ -784,6 +856,13 @@ fun YouTubeScreen(
             edgePadding = 0.dp,
             divider = {},
             containerColor = MaterialTheme.colorScheme.background,
+            indicator = { tabPositions ->
+                val index = state.selectedTab.coerceIn(0, tabPositions.lastIndex)
+                androidx.compose.material3.TabRowDefaults.SecondaryIndicator(
+                    modifier = Modifier.tabIndicatorOffset(tabPositions[index]),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            },
         ) {
             visibleTabs.forEachIndexed { index, label ->
                 androidx.compose.material3.Tab(
@@ -791,6 +870,22 @@ fun YouTubeScreen(
                     onClick = { state.selectedTab = index },
                     text = { Text(label) },
                 )
+            }
+        }
+
+        // Bloque C: chips de filtro del feed (Todo, Musica, En vivo, Cortos...).
+        if (!musicMode && state.selectedTab == 0 && showFeedFilters) {
+            androidx.compose.foundation.lazy.LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 4.dp),
+            ) {
+                items(FeedFilter.entries) { filter ->
+                    FilterChip(
+                        selected = feedFilter == filter,
+                        onClick = { feedFilter = filter },
+                        label = { Text(filter.label) },
+                    )
+                }
             }
         }
 
@@ -880,6 +975,7 @@ fun YouTubeScreen(
                     onRetry = { loadHome(true) },
                     onLoadMore = ::loadMoreHome,
                     loadingMore = state.isLoadingMore,
+                    filter = feedFilter,
                 )
             }
         }
@@ -1168,6 +1264,29 @@ internal fun DownloadChip(onOpenDownloads: () -> Unit) {
     }
 }
 
+/** Bloque C: filtros rapidos del feed de YouTube. */
+internal enum class FeedFilter(val label: String) {
+    ALL("Todo"),
+    MUSIC("Música"),
+    LIVE("En vivo"),
+    SHORTS("Cortos"),
+    DOWNLOADED("Descargados"),
+    GAMING("Gaming"),
+}
+
+private fun YouTubeItem.matchesFeedFilter(filter: FeedFilter, savedIds: Set<String>): Boolean =
+    when (filter) {
+        FeedFilter.ALL -> true
+        FeedFilter.MUSIC -> kind == YouTubeKind.SONG || kind == YouTubeKind.ALBUM ||
+            kind == YouTubeKind.PLAYLIST || kind == YouTubeKind.ARTIST
+        FeedFilter.LIVE -> listOf("en vivo", "live").any { it in title.lowercase() }
+        FeedFilter.SHORTS -> isShort
+        FeedFilter.DOWNLOADED -> videoId in savedIds
+        FeedFilter.GAMING -> listOf("game", "gaming", "juego", "gameplay").any {
+            it in title.lowercase() || it in channel.lowercase()
+        }
+    }
+
 @Composable
 internal fun HomeFeed(
     state: YouTubeSectionState,
@@ -1184,22 +1303,37 @@ internal fun HomeFeed(
     onRetry: () -> Unit,
     onLoadMore: () -> Unit = {},
     loadingMore: Boolean = false,
+    filter: FeedFilter = FeedFilter.ALL,
 ) {
+    // SOL-2026-12-12-021: el historial de YouTube son videos; en YouTube Music no
+    // debe aparecer «Continuar viendo» ni ninguna tarjeta de video.
     val historyItems = remember(watchHistory, musicMode) {
-        watchHistory.mapNotNull { stat ->
-            val id = stat.mediaUri.substringAfterLast('/')
-            if (id.isBlank()) null else YouTubeItem(
-                videoId = id,
-                title = stat.title,
-                channel = stat.artist.orEmpty(),
-                thumbnailUrl = "https://i.ytimg.com/vi/$id/mqdefault.jpg",
-                duration = null,
-                kind = if (musicMode) YouTubeKind.SONG else YouTubeKind.VIDEO,
-            )
-        }.distinctBy { it.videoId }
+        if (musicMode) {
+            emptyList()
+        } else {
+            watchHistory.mapNotNull { stat ->
+                val id = stat.mediaUri.substringAfterLast('/')
+                if (id.isBlank()) null else YouTubeItem(
+                    videoId = id,
+                    title = stat.title,
+                    channel = stat.artist.orEmpty(),
+                    thumbnailUrl = "https://i.ytimg.com/vi/$id/mqdefault.jpg",
+                    duration = null,
+                    kind = YouTubeKind.VIDEO,
+                )
+            }.distinctBy { it.videoId }
+        }
     }
-    val visibleShelves = remember(state.shelves, musicMode) {
-        if (musicMode) state.shelves.musicOnlyShelves() else state.shelves
+    val visibleShelves = remember(state.shelves, musicMode, filter, savedIds) {
+        val base = if (musicMode) state.shelves.musicOnlyShelves() else state.shelves
+        if (filter == FeedFilter.ALL) {
+            base
+        } else {
+            base.mapNotNull { shelf ->
+                val filtered = shelf.items.filter { it.matchesFeedFilter(filter, savedIds) }
+                if (filtered.isEmpty()) null else shelf.copy(items = filtered)
+            }
+        }
     }
 
     if (visibleShelves.isEmpty() && historyItems.isEmpty() && subscriptions.isEmpty()) {
@@ -1224,6 +1358,8 @@ internal fun HomeFeed(
     com.mohamedaminelouati.oplayer.ui.common.InfiniteScrollEffect(
         listState = listState,
         enabled = !loadingMore,
+        // Bloque C: prefetch al 55 % para que el lote llegue antes del final.
+        triggerAt = 0.55f,
         onLoadMore = onLoadMore,
     )
     LazyColumn(
@@ -1306,7 +1442,17 @@ internal fun HomeFeed(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                if (loadingMore) CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.dp)
+                when {
+                    loadingMore -> CircularProgressIndicator(
+                        modifier = Modifier.size(26.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    state.homeExhausted -> Text(
+                        text = "No hay más resultados",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
@@ -1414,7 +1560,10 @@ internal fun VideoCard(
         if (item.channel.isNotBlank()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    item.channel,
+                    text = listOfNotNull(
+                        item.channel.takeIf { it.isNotBlank() },
+                        item.viewsText?.takeIf { it.isNotBlank() },
+                    ).joinToString(" · "),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -1525,6 +1674,12 @@ private data class ShortsFeedback(
     val label: String,
 )
 
+/** Stream ya resuelto de un Short. `audioOnly` evita pintar un video negro sin imagen. */
+private data class ShortsStream(
+    val url: String,
+    val audioOnly: Boolean,
+)
+
 @Composable
 internal fun ShortsPager(
     items: List<YouTubeItem>,
@@ -1548,48 +1703,80 @@ internal fun ShortsPager(
     val pagerState = androidx.compose.foundation.pager.rememberPagerState(
         pageCount = { items.size.coerceAtLeast(1) },
     )
-    val resolved = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
+    val resolved = remember { androidx.compose.runtime.mutableStateMapOf<String, ShortsStream>() }
     val context = LocalContext.current
     val reduceMotion = rememberReduceMotion()
     var muted by rememberSaveable { mutableStateOf(false) }
     var pendingAdvance by remember { mutableStateOf<Int?>(null) }
     var feedback by remember { mutableStateOf<ShortsFeedback?>(null) }
     var buffering by remember { mutableStateOf(true) }
+    var audioOnly by remember { mutableStateOf(false) }
+    var streamError by remember { mutableStateOf<String?>(null) }
+    var resolveAttempt by remember { mutableStateOf(0) }
 
-    suspend fun resolveIntoCache(item: YouTubeItem): String? {
+    suspend fun resolveIntoCache(item: YouTubeItem, keep: String? = null): ShortsStream? {
         resolved[item.videoId]?.let { return it }
-        val url = withContext(Dispatchers.IO) {
+        val stream = withContext(Dispatchers.IO) {
             when (val result = InnerTubeClient.resolveStream(item.videoId, audioOnly = false)) {
-                is StreamResult.Merged -> com.mohamedaminelouati.oplayer.data.youtube.MergeUri
-                    .encode(result.videoUrl, result.audioUrl)
-                is StreamResult.Success -> result.url
+                is StreamResult.Merged -> ShortsStream(
+                    url = com.mohamedaminelouati.oplayer.data.youtube.MergeUri
+                        .encode(result.videoUrl, result.audioUrl),
+                    audioOnly = false,
+                )
+                is StreamResult.Success -> ShortsStream(result.url, result.audioOnlyFallback)
                 is StreamResult.Failure -> null
             }
         } ?: return null
-        if (resolved.size >= RESOLVED_CACHE_LIMIT) resolved.remove(resolved.keys.first())
-        resolved[item.videoId] = url
-        return url
+        if (resolved.size >= RESOLVED_CACHE_LIMIT) {
+            // SOL-2026-12-09-007: nunca se desaloja la URL del clip que se esta viendo.
+            val protected = setOfNotNull(
+                item.videoId,
+                keep,
+                items.getOrNull(pagerState.currentPage)?.videoId,
+            )
+            resolved.keys.firstOrNull { it !in protected }?.let { resolved.remove(it) }
+        }
+        resolved[item.videoId] = stream
+        return stream
     }
 
-    LaunchedEffect(pagerState.currentPage, items.isEmpty()) {
+    LaunchedEffect(pagerState.currentPage, items.isEmpty(), resolveAttempt) {
         if (items.isEmpty()) return@LaunchedEffect
         val index = pagerState.currentPage.coerceIn(0, items.lastIndex)
         if (index >= items.size - 2) onNeedMore()
         val item = items[index]
         buffering = true
-        val url = resolveIntoCache(item)
-        items.getOrNull(index + 1)?.let { next -> launch { resolveIntoCache(next) } }
-        if (url != null) {
-            playbackConnection.playRemote(
-                url = url,
-                title = item.title,
-                artist = item.channel,
-                artworkUrl = item.thumbnailUrl,
-                mediaId = "vaulttube://youtube/${item.videoId}",
-                isVideo = true,
-            )
-            controller?.seekTo(0)
+        streamError = null
+        // El clip anterior se detiene antes de resolver: su audio no puede seguir
+        // sonando mientras baja el siguiente.
+        playbackConnection.pause()
+        val stream = resolveIntoCache(item)
+        if (stream == null) {
+            buffering = false
+            streamError = "No se pudo cargar este Short"
+            return@LaunchedEffect
         }
+        audioOnly = stream.audioOnly
+        items.getOrNull(index + 1)?.let { next -> launch { resolveIntoCache(next, keep = item.videoId) } }
+        playbackConnection.playRemote(
+            url = stream.url,
+            title = item.title,
+            artist = item.channel,
+            artworkUrl = item.thumbnailUrl,
+            mediaId = "vaulttube://youtube/${item.videoId}",
+            isVideo = true,
+        )
+        controller?.seekTo(0)
+    }
+
+    // Un repeatMode heredado del reproductor de musica impide el STATE_ENDED y con
+    // el, el avance automatico y la sincronizacion. Se apaga en Shorts y se devuelve.
+    DisposableEffect(controller) {
+        val c = controller
+        if (c == null) return@DisposableEffect onDispose { }
+        val previous = c.repeatMode
+        c.repeatMode = androidx.media3.common.Player.REPEAT_MODE_OFF
+        onDispose { c.repeatMode = previous }
     }
 
     LaunchedEffect(feedback) {
@@ -1613,6 +1800,13 @@ internal fun ShortsPager(
                     val next = pagerState.currentPage + 1
                     if (next <= items.lastIndex) pendingAdvance = next
                 }
+            }
+
+            // SOL-2026-12-09-007: sin esto, un fallo del reproductor dejaba el spinner
+            // girando para siempre sobre la pantalla negra.
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                buffering = false
+                streamError = "Error al reproducir este Short"
             }
         }
         c.addListener(listener)
@@ -1776,7 +1970,9 @@ internal fun ShortsPager(
                     )
                 }
             }
-            if (buffering) {
+            // Mientras carga se enseña la miniatura; si el stream salio solo en audio,
+            // se queda la miniatura en lugar de un video negro (SOL-2026-12-09-007).
+            if (buffering || audioOnly) {
                 val preview = items.getOrNull(pagerState.currentPage)
                 Box(
                     modifier = Modifier
@@ -1792,7 +1988,40 @@ internal fun ShortsPager(
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
-                    CircularProgressIndicator(color = androidx.compose.ui.graphics.Color.White)
+                    if (buffering) {
+                        CircularProgressIndicator(color = androidx.compose.ui.graphics.Color.White)
+                    } else {
+                        Text(
+                            text = "Solo audio disponible",
+                            color = androidx.compose.ui.graphics.Color.White,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
+            streamError?.let { message ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = message,
+                            color = androidx.compose.ui.graphics.Color.White,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        TextButton(
+                            onClick = {
+                                resolved.remove(items.getOrNull(pagerState.currentPage)?.videoId)
+                                resolveAttempt++
+                            },
+                        ) {
+                            Text("Reintentar", color = androidx.compose.ui.graphics.Color.White)
+                        }
+                    }
                 }
             }
             feedback?.let { state ->

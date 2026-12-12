@@ -43,6 +43,29 @@
 | SOL-2026-12-11-018 | 2026-12-11 | máxima / Must | pendiente | Resolver todo el documento de decisiones y errores | `solicitudes/2026-12-11-018.md` |
 | SOL-2026-12-12-020 | 2026-12-12 | máxima / Must | pendiente | Reproductor: 3 temas con vista previa + paquete de correcciones (Shorts, YT Music, Mi Música, biblioteca solo música, descargas, onboarding) | `solicitudes/2026-12-12-020.md` |
 | SOL-2026-12-12-019 | 2026-12-12 | pendiente de definir / MoSCoW: pendiente | pendiente | Trabajar hoy todo el reporte abierto | `solicitudes/2026-12-12-019.md` |
+| SOL-2026-12-12-024 | 2026-12-12 | máxima / Must | en-curso | Verificar el Bloque A antes de pasar al B | `solicitudes/2026-12-12-024.md` |
+| SOL-2026-12-12-025 | 2026-12-12 | máxima / Must | en-curso | Bloque B: reproductor único (audio + vídeo) | `solicitudes/2026-12-12-025.md` |
+| SOL-2026-12-12-026 | 2026-12-12 | máxima / Must | en-curso | Bloque C: feed de YouTube | `solicitudes/2026-12-12-026.md` |
+| SOL-2026-12-12-027 | 2026-12-12 | máxima / Must | en-curso | Bloque D: reproductor de YouTube | `solicitudes/2026-12-12-027.md` |
+
+## Plan por bloques
+
+Fuente: `PLAN-MAESTRO-VaultTube-2026-12-12.md`. Pruebas en el teléfono al terminar todos los bloques
+(decisión de Hernán, 2026-12-12).
+
+| Bloque | Contenido | Estado | Falta |
+|---|---|---|---|
+| A | Biblioteca (SOL-022) | 3/4 | A4: instalar y capturar (al cierre) |
+| B | Reproductor único | 4/5 | B5: prueba vertical/horizontal (release 17:44) |
+| C | YouTube: feed | 6/6 | Solo la prueba en el teléfono (release 18:03) |
+| D | YouTube: reproductor | 2/6 | D1 Cast; D3 suscriptores; D4 Descargar/Recortar; D5 paginación y relacionados clicables |
+| E | Ventana flotante de vídeo | 0/4 | E1–E4 |
+| F | Shorts | 0/4 | F1–F4 |
+| G | YouTube Music / Descubrir | 0/5 | G1–G5 |
+| H | Mi Música por secciones | 0/4 | H1–H4 |
+| I | Descargas completas | 0/5 | I1–I5 |
+| J | Onboarding con vista previa | 0/5 | J1–J5 |
+| K | Cierres de expediente | 0/2 | K1–K2 |
 
 ## Estudios
 
@@ -56,14 +79,25 @@
 |---|---|---|
 | — | Ninguno registrado | — |
 
+## Punto de guardado
+
+**Regla de Hernán (2026-12-12):** al llegar al **99 % del límite mensual**, detenerse y guardar
+todo. El agente no puede leer el porcentaje; se consulta con `/usage` y Hernán avisa.
+
+**Estado guardado en:** `ESTADO-PARA-REANUDAR.md` (bloques, archivos tocados, builds y pasos para
+reanudar). Actualizado: 2026-12-12 18:23.
+
 ## Próximo paso
 
-1. Instalar `app-release.apk` (12:48 del 2026-12-12) cuando el teléfono vuelva a estar conectado y
-   validar el bloque: SOL-002, SOL-005 y SOL-007.
-2. Validar las pieles Glass / Editorial / Swiss y la píldora Audio | Vídeo (SOL-2026-12-12-020).
-3. Decidir qué hacer con el botón de repetir: la fila secundaria ya tiene el botón combinado que
+**Bloque en curso:** D — D2 hecho; D1, D3, D4 y D5 parciales (faltan Cast, contador de
+suscriptores, Descargar/Recortar y paginación de comentarios). Release en curso.
+
+1. Terminar el release del Bloque D y seguir con el Bloque E (ventana flotante de vídeo).
+2. Al cerrar todos los bloques: instalar la release y probar A4, B5, C6 y D6 en el Xiaomi 12.
+3. Validar las pieles Glass / Editorial / Swiss y la píldora Audio | Vídeo.
+4. Decidir qué hacer con el botón de repetir: la fila secundaria ya tiene el botón combinado que
    recorre aleatorio → repetir todo → repetir una → off; añadir otro duplicaría la acción.
-4. Pulir SOL-003: `musicOnlyItems()` no filtra `SHORT` y `parseMusicRenderer` puede etiquetar un
+5. Pulir SOL-003: `musicOnlyItems()` no filtra `SHORT` y `parseMusicRenderer` puede etiquetar un
    vídeo musical como canción.
-5. Siguientes frentes de SOL-020: Shorts (botones abajo y precarga), YT Music, Mi Música,
+6. Siguientes frentes de SOL-020: Shorts (botones abajo y precarga), YT Music, Mi Música,
    descargas y onboarding con sugerencias en vivo.

@@ -350,6 +350,17 @@ fun AudioPlayerScreen(
     var currentPosition by remember { mutableStateOf(controller?.currentPosition ?: 0L) }
     var duration by remember { mutableStateOf(controller?.duration?.coerceAtLeast(0L) ?: 0L) }
     var isShuffle by remember { mutableStateOf(controller?.shuffleModeEnabled ?: false) }
+    // SOL-2026-12-12-020: piel elegida, onda real de la pista y modo Audio|Video.
+    val playerSkin by viewModel.playerSkin.collectAsStateWithLifecycle()
+    val favoriteUris by viewModel.favoriteUris.collectAsStateWithLifecycle()
+    var waveform by remember { mutableStateOf(emptyList<Float>()) }
+    var videoMode by remember { mutableStateOf(false) }
+    LaunchedEffect(currentAudio?.uri) {
+        val uri = currentAudio?.uri?.toString() ?: return@LaunchedEffect
+        waveform = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.mohamedaminelouati.oplayer.util.WaveformGenerator.generate(context, uri)
+        }
+    }
     var currentMediaIndexState by remember { mutableIntStateOf(controller?.currentMediaItemIndex ?: 0) }
     var playbackSpeed by remember { mutableFloatStateOf(effectiveSpeed) }
     var hasNext by remember { mutableStateOf(controller?.hasNextMediaItem() ?: false) }
@@ -893,15 +904,6 @@ fun AudioPlayerScreen(
                         }
                     }
                 },
-                activeCenterAction = activeCenterAction,
-                playPausePulse = playPausePulse,
-                seekBackwardPulse = seekBackwardPulse,
-                seekForwardPulse = seekForwardPulse,
-                consumedSeekBackwardPulse = consumedSeekBackwardPulse,
-                consumedSeekForwardPulse = consumedSeekForwardPulse,
-                onConsumeSeekBackward = { consumedSeekBackwardPulse = it },
-                onConsumeSeekForward = { consumedSeekForwardPulse = it },
-                lastSeekAmountSeconds = lastSeekAmountSeconds,
                 onRewindClick = { if (gestureSeekBackwardEnabled) performSeek(-1) },
                 onForwardClick = { if (gestureSeekForwardEnabled) performSeek(1) },
                 onPlayPauseCenterClick = {
@@ -912,8 +914,54 @@ fun AudioPlayerScreen(
                         centerActionTrigger = System.currentTimeMillis()
                     }
                 },
-                controlsTimeout = controlsTimeout,
-                gestureTapControlsEnabled = gestureTapControlsEnabled
+                skin = playerSkin,
+                waveform = waveform,
+                isFavorite = currentAudio?.uri?.toString()?.let { favoriteUris.contains(it) } ?: false,
+                onToggleFavorite = {
+                    currentAudio?.let { audio ->
+                        viewModel.toggleFavorite(
+                            mediaUri = audio.uri.toString(),
+                            title = com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(audio.name, audio.name),
+                            artist = com.mohamedaminelouati.oplayer.util.MetadataCleaner.cleanArtist(audio.artist, ""),
+                            artworkUri = albumArtUri?.toString(),
+                            isVideo = false,
+                        )
+                    }
+                },
+                onToggleShuffle = {
+                    val next = !isShuffle
+                    isShuffle = next
+                    controller?.shuffleModeEnabled = next
+                    if (next) viewModel.setRepeatMode(PlayerRepeatMode.OFF)
+                },
+                onCycleRepeat = {
+                    val next = when (repeatMode) {
+                        PlayerRepeatMode.ALL -> PlayerRepeatMode.ONE
+                        PlayerRepeatMode.ONE -> PlayerRepeatMode.OFF
+                        else -> PlayerRepeatMode.ALL
+                    }
+                    isShuffle = false
+                    controller?.shuffleModeEnabled = false
+                    viewModel.setRepeatMode(next)
+                },
+                onSeekTo = { target -> controller?.seekTo(target) },
+                videoMode = videoMode,
+                videoAvailable = controller?.currentMediaItem?.let {
+                    com.mohamedaminelouati.oplayer.util.MediaUtils.isVideoMediaItem(it)
+                } ?: false,
+                onVideoModeChange = { videoMode = it },
+                videoContent = { videoModifier ->
+                    androidx.compose.ui.viewinterop.AndroidView(
+                        factory = { ctx ->
+                            androidx.media3.ui.PlayerView(ctx).apply {
+                                useController = false
+                                player = controller
+                            }
+                        },
+                        update = { it.player = controller },
+                        modifier = videoModifier,
+                    )
+                },
             )
         }
 

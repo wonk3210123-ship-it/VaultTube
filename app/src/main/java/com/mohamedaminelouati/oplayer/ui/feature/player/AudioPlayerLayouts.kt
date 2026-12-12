@@ -1,45 +1,62 @@
 package com.mohamedaminelouati.oplayer.ui.feature.player
 
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import android.net.Uri
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lyrics
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import com.mohamedaminelouati.oplayer.R
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.media3.common.Player
-import com.mohamedaminelouati.oplayer.util.MediaUtils.formatDuration
-import coil.compose.AsyncImage
-import com.mohamedaminelouati.oplayer.ui.common.WaveformVisualizer
-import com.mohamedaminelouati.oplayer.ui.common.MarqueeText
-import android.net.Uri
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.media3.session.MediaController
+import com.mohamedaminelouati.oplayer.R
 import com.mohamedaminelouati.oplayer.data.AudioModel
 import com.mohamedaminelouati.oplayer.media.PlayerRepeatMode
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
-import com.mohamedaminelouati.oplayer.ui.theme.LocalTextTruncationMode
-import com.mohamedaminelouati.oplayer.ui.theme.maxLines
-import com.mohamedaminelouati.oplayer.ui.theme.overflow
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinActions
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinBody
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinState
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.accentColor
+import com.mohamedaminelouati.oplayer.util.MediaUtils.formatDuration
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,9 +88,8 @@ fun AudioPlayerTopBar(
             }
         },
         actions = {
-            IconButton(onClick = { onShowQueue() }) {
-                Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = stringResource(R.string.queue), tint = Color.White)
-            }
+            // SOL-2026-12-12-020: la cola queda solo en el dock inferior. Aqui habia
+            // un segundo acceso al mismo panel que pedia la especificacion eliminar.
             IconButton(onClick = { onMoreOptionsChange(true) }) {
                 Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more), tint = Color.White)
             }
@@ -166,6 +182,14 @@ fun AudioPlayerTopBar(
     )
 }
 
+/**
+ * Contenido del reproductor.
+ *
+ * Desde SOL-2026-12-12-020 el cuerpo lo pinta [PlayerSkinBody]: las tres pieles
+ * comparten este mismo estado y estas mismas acciones, y solo cambia la jerarquia
+ * visual. `controlsStyle` (clasico/compacto) sigue existiendo para no romper a los
+ * llamadores antiguos, pero la piel es la que manda.
+ */
 @Composable
 fun AudioPlayerContent(
     padding: PaddingValues,
@@ -185,26 +209,26 @@ fun AudioPlayerContent(
     onSeekFinished: () -> Unit,
     onPlayPauseClick: () -> Unit,
     onCyclePlaybackMode: () -> Unit,
-    activeCenterAction: CenterActionType = CenterActionType.NONE,
-    playPausePulse: Int = 0,
-    seekBackwardPulse: Int = 0,
-    seekForwardPulse: Int = 0,
-    consumedSeekBackwardPulse: Int = 0,
-    consumedSeekForwardPulse: Int = 0,
-    onConsumeSeekBackward: (Int) -> Unit = {},
-    onConsumeSeekForward: (Int) -> Unit = {},
-    lastSeekAmountSeconds: Int = 10,
-    onRewindClick: () -> Unit = {},
-    onForwardClick: () -> Unit = {},
-    onPlayPauseCenterClick: () -> Unit = {},
-    controlsTimeout: Int = 3,
-    gestureTapControlsEnabled: Boolean = true,
+    controlsStyle: ControlsStyle = ControlsStyle.CLASSIC,
+    skin: PlayerSkin = PlayerSkin.DEFAULT,
+    waveform: List<Float> = emptyList(),
+    isFavorite: Boolean = false,
+    onToggleFavorite: () -> Unit = {},
     onOpenQueue: () -> Unit = {},
     onOpenEqualizer: () -> Unit = {},
     onOpenLyrics: () -> Unit = {},
+    onToggleShuffle: (() -> Unit)? = null,
+    onCycleRepeat: (() -> Unit)? = null,
+    onSeekTo: ((Long) -> Unit)? = null,
+    videoMode: Boolean = false,
+    videoAvailable: Boolean = false,
+    onVideoModeChange: (Boolean) -> Unit = {},
+    onRewindClick: () -> Unit = {},
+    onForwardClick: () -> Unit = {},
+    onPlayPauseCenterClick: () -> Unit = {},
     onRetryController: () -> Unit = {},
     onExitWithoutController: () -> Unit = {},
-    controlsStyle: ControlsStyle = ControlsStyle.CLASSIC,
+    videoContent: @Composable (Modifier) -> Unit = {},
 ) {
     if (controller == null) {
         var slowStart by remember { mutableStateOf(false) }
@@ -244,295 +268,76 @@ fun AudioPlayerContent(
                 }
             }
         }
-    } else {
-        val player = controller
-        val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-        val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-
-        var isCenterControlsVisible by remember { mutableStateOf(false) }
-        var lastInteractionTime by remember { mutableLongStateOf(0L) }
-
-        LaunchedEffect(lastInteractionTime, isCenterControlsVisible) {
-            if (isCenterControlsVisible && controlsTimeout > 0) {
-                delay(controlsTimeout * 1000L)
-                isCenterControlsVisible = false
-            }
-        }
-
-        val mediaInfo: @Composable () -> Unit = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                MarqueeText(
-                    text = com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(
-                        currentAudio?.name,
-                        stringResource(R.string.unknown_title),
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
-                )
-                val artist = com.mohamedaminelouati.oplayer.util.MetadataCleaner.cleanArtist(
-                    currentAudio?.artist,
-                    "",
-                )
-                if (artist.isNotBlank()) {
-                    Text(
-                        text = artist,
-                        modifier = Modifier.fillMaxWidth(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White.copy(alpha = 0.7f),
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-
-        val visualizer: @Composable () -> Unit = {
-            if (isLandscape) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(140.dp)
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onTap = {
-                                    if (gestureTapControlsEnabled) {
-                                        isCenterControlsVisible = !isCenterControlsVisible
-                                        lastInteractionTime = System.currentTimeMillis()
-                                    }
-                                },
-                                onDoubleTap = { offset ->
-                                    if (offset.x < size.width * 0.35f) {
-                                        onRewindClick()
-                                    } else if (offset.x > size.width * 0.65f) {
-                                        onForwardClick()
-                                    } else {
-                                        onPlayPauseCenterClick()
-                                    }
-                                    lastInteractionTime = System.currentTimeMillis()
-                                }
-                            )
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    WaveformVisualizer(
-                        isPlaying = isPlaying,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(vertical = 8.dp),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    CenterPlaybackControlsRow(
-                        isPlaying = isPlaying,
-                        activeCenterAction = activeCenterAction,
-                        isCenterControlsVisible = isCenterControlsVisible,
-                        playPausePulse = playPausePulse,
-                        seekBackwardPulse = seekBackwardPulse,
-                        seekForwardPulse = seekForwardPulse,
-                        consumedSeekBackwardPulse = consumedSeekBackwardPulse,
-                        consumedSeekForwardPulse = consumedSeekForwardPulse,
-                        onConsumeSeekBackward = onConsumeSeekBackward,
-                        onConsumeSeekForward = onConsumeSeekForward,
-                        lastSeekAmountSeconds = lastSeekAmountSeconds,
-                        onRewindClick = {
-                            onRewindClick()
-                            lastInteractionTime = System.currentTimeMillis()
-                        },
-                        onForwardClick = {
-                            onForwardClick()
-                            lastInteractionTime = System.currentTimeMillis()
-                        },
-                        onPlayPauseClick = {
-                            onPlayPauseCenterClick()
-                            lastInteractionTime = System.currentTimeMillis()
-                        },
-                        modifier = Modifier.align(Alignment.Center),
-                        spacing = 56.dp
-                    )
-                }
-            } else {
-                WaveformVisualizer(
-                    isPlaying = isPlaying,
-                    modifier = Modifier.padding(vertical = 24.dp),
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-
-        val seekBar: @Composable () -> Unit = {
-            com.mohamedaminelouati.oplayer.ui.common.UnifiedSeekBar(
-                positionMs = if (pendingSeekPosition >= 0) pendingSeekPosition else currentPosition,
-                durationMs = duration,
-                onSeek = { milliseconds ->
-                    onSeekPreview(if (duration > 0) milliseconds.toFloat() / duration.toFloat() else 0f)
-                },
-                onSeeking = { seeking -> if (!seeking) onSeekFinished() },
-                modifier = Modifier.fillMaxWidth(),
-                activeColor = MaterialTheme.colorScheme.primary,
-                inactiveColor = Color.White.copy(alpha = 0.24f),
-            )
-        }
-
-        val controls: @Composable () -> Unit = {
-            androidx.compose.runtime.CompositionLocalProvider(LocalControlsStyle provides controlsStyle) {
-                MusicPlayerControls(
-                    isPlaying = isPlaying,
-                    hasPrevious = hasPrevious,
-                    hasNext = hasNext,
-                    onPlayPauseClick = onPlayPauseClick,
-                    onPreviousClick = { player.seekToPrevious() },
-                    onNextClick = { player.seekToNext() },
-                    playbackMode = PlaybackMode.of(isShuffle, repeatMode),
-                    onCyclePlaybackMode = onCyclePlaybackMode,
-                    modifier = Modifier.padding(bottom = if (isLandscape) 8.dp else 32.dp),
-                )
-            }
-        }
-
-        val secondaryActions: @Composable () -> Unit = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onOpenEqualizer) {
-                    Icon(
-                        imageVector = Icons.Default.GraphicEq,
-                        contentDescription = stringResource(R.string.equalizer),
-                        tint = Color.White.copy(alpha = 0.75f),
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-                Spacer(Modifier.width(16.dp))
-                androidx.compose.material3.Surface(
-                    onClick = onOpenLyrics,
-                    shape = RoundedCornerShape(50),
-                    color = Color.White.copy(alpha = 0.12f),
-                ) {
-                    Text(
-                        text = "Letras",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 7.dp),
-                    )
-                }
-                Spacer(Modifier.width(16.dp))
-                IconButton(onClick = onOpenQueue) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                        contentDescription = stringResource(R.string.queue),
-                        tint = Color.White.copy(alpha = 0.75f),
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-            }
-        }
-
-        if (isLandscape) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 48.dp, vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceEvenly
-            ) {
-                mediaInfo()
-                visualizer()
-                seekBar()
-                controls()
-                secondaryActions()
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.82f)
-                        .aspectRatio(1f)
-                        .shadow(28.dp, RoundedCornerShape(32.dp))
-                        .graphicsLayer {
-                            scaleX = artScale
-                            scaleY = artScale
-                        }
-                        .clip(RoundedCornerShape(32.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f))
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onTap = {
-                                    if (gestureTapControlsEnabled) {
-                                        isCenterControlsVisible = !isCenterControlsVisible
-                                        lastInteractionTime = System.currentTimeMillis()
-                                    }
-                                },
-                                onDoubleTap = { offset ->
-                                    if (offset.x < size.width * 0.35f) {
-                                        onRewindClick()
-                                    } else if (offset.x > size.width * 0.65f) {
-                                        onForwardClick()
-                                    } else {
-                                        onPlayPauseCenterClick()
-                                    }
-                                    lastInteractionTime = System.currentTimeMillis()
-                                }
-                            )
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    AsyncImage(
-                        model = albumArtUri,
-                        contentDescription = stringResource(R.string.album_art),
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                        error = rememberVectorPainter(Icons.Default.MusicNote),
-                        fallback = rememberVectorPainter(Icons.Default.MusicNote)
-                    )
-                    CenterPlaybackControlsRow(
-                        isPlaying = isPlaying,
-                        activeCenterAction = activeCenterAction,
-                        isCenterControlsVisible = isCenterControlsVisible,
-                        playPausePulse = playPausePulse,
-                        seekBackwardPulse = seekBackwardPulse,
-                        seekForwardPulse = seekForwardPulse,
-                        consumedSeekBackwardPulse = consumedSeekBackwardPulse,
-                        consumedSeekForwardPulse = consumedSeekForwardPulse,
-                        onConsumeSeekBackward = onConsumeSeekBackward,
-                        onConsumeSeekForward = onConsumeSeekForward,
-                        lastSeekAmountSeconds = lastSeekAmountSeconds,
-                        onRewindClick = {
-                            onRewindClick()
-                            lastInteractionTime = System.currentTimeMillis()
-                        },
-                        onForwardClick = {
-                            onForwardClick()
-                            lastInteractionTime = System.currentTimeMillis()
-                        },
-                        onPlayPauseClick = {
-                            onPlayPauseCenterClick()
-                            lastInteractionTime = System.currentTimeMillis()
-                        },
-                        modifier = Modifier.align(Alignment.Center),
-                        spacing = 24.dp
-                    )
-                }
-                mediaInfo()
-                visualizer()
-                seekBar()
-                controls()
-                secondaryActions()
-            }
-        }
+        return
     }
+
+    val player = controller
+    val title = com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(
+        currentAudio?.name,
+        stringResource(R.string.unknown_title),
+    )
+    val artist = com.mohamedaminelouati.oplayer.util.MetadataCleaner.cleanArtist(currentAudio?.artist, "")
+    val album = com.mohamedaminelouati.oplayer.util.MetadataCleaner.cleanArtist(currentAudio?.album, "")
+    val subtitle = listOf(artist, album).filter { it.isNotBlank() }.joinToString(" • ")
+    val badge = currentAudio?.name
+        ?.substringAfterLast('.', "")
+        ?.uppercase()
+        ?.takeIf { it.isNotEmpty() }
+    val accent = skin.accentColor
+    val shownPosition = if (pendingSeekPosition >= 0) pendingSeekPosition else currentPosition
+
+    val state = PlayerSkinState(
+        title = title,
+        subtitle = subtitle,
+        badge = badge,
+        artwork = albumArtUri,
+        isPlaying = isPlaying,
+        hasPrevious = hasPrevious,
+        hasNext = hasNext,
+        positionMs = shownPosition,
+        durationMs = duration,
+        isShuffle = isShuffle,
+        repeatMode = repeatMode,
+        isFavorite = isFavorite,
+        showFavorite = true,
+        waveform = waveform,
+        isVideoMode = videoMode,
+        videoAvailable = videoAvailable,
+        accent = accent,
+    )
+    val actions = PlayerSkinActions(
+        onPlayPause = onPlayPauseClick,
+        onPrevious = {
+            if (player.mediaItemCount > 1) player.seekToPreviousMediaItem() else player.seekToPrevious()
+        },
+        onNext = {
+            if (player.mediaItemCount > 1) player.seekToNextMediaItem() else player.seekToNext()
+        },
+        onSeek = { target ->
+            if (onSeekTo != null) {
+                onSeekTo(target)
+            } else {
+                onSeekPreview(if (duration > 0) target.toFloat() / duration.toFloat() else 0f)
+                onSeekFinished()
+            }
+        },
+        onToggleShuffle = onToggleShuffle ?: onCyclePlaybackMode,
+        onCycleRepeat = onCycleRepeat ?: onCyclePlaybackMode,
+        onOpenQueue = onOpenQueue,
+        onToggleFavorite = onToggleFavorite,
+        onOpenEqualizer = onOpenEqualizer,
+        onOpenLyrics = onOpenLyrics,
+        onModeChange = onVideoModeChange,
+        onRewind = onRewindClick,
+        onForward = onForwardClick,
+        onPlayPauseCenter = onPlayPauseCenterClick,
+    )
+
+    PlayerSkinBody(
+        skin = skin,
+        state = state,
+        actions = actions,
+        modifier = Modifier.padding(padding),
+        videoContent = videoContent,
+    )
 }

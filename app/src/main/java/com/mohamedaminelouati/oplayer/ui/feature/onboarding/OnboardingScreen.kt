@@ -51,6 +51,12 @@ import com.mohamedaminelouati.oplayer.data.AppTheme
 import com.mohamedaminelouati.oplayer.data.ThemePreferences
 import com.mohamedaminelouati.oplayer.data.UserProfile
 import com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinActions
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinBody
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinSelector
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinState
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.accentColor
 import kotlinx.coroutines.launch
 
 private val allGenres = listOf(
@@ -87,6 +93,7 @@ fun OnboardingScreen(
     var appTheme by remember { mutableStateOf(AppTheme.SYSTEM) }
     var artworkShape by remember { mutableStateOf("rounded") }
     var controlsStyle by remember { mutableStateOf("classic") }
+    var playerSkin by remember { mutableStateOf(PlayerSkin.DEFAULT) }
     var seekBarStyle by remember { mutableStateOf(SeekBarStyle.LINE.key) }
 
     val context = LocalContext.current
@@ -144,7 +151,7 @@ fun OnboardingScreen(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    repeat(9) { index ->
+                    repeat(10) { index ->
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -372,6 +379,54 @@ fun OnboardingScreen(
                             )
                         }
                         7 -> {
+                            Text("Estilo del reproductor", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Elige la piel del reproductor. Abajo la ves en vivo antes de continuar.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+                            )
+                            PlayerSkinSelector(
+                                selected = playerSkin,
+                                onSelect = { choice ->
+                                    playerSkin = choice
+                                    scope.launch { prefs.savePlayerSkin(choice.key) }
+                                },
+                                horizontal = false,
+                            )
+                            Spacer(Modifier.height(14.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(260.dp)
+                                    .clip(RoundedCornerShape(18.dp)),
+                            ) {
+                                PlayerSkinBody(
+                                    skin = playerSkin,
+                                    state = PlayerSkinState(
+                                        title = "Nota de voz",
+                                        subtitle = "Spatial Audio",
+                                        badge = "24-bit FLAC",
+                                        isPlaying = true,
+                                        positionMs = 3_000L,
+                                        durationMs = 56_000L,
+                                        isFavorite = true,
+                                        showFavorite = true,
+                                        accent = playerSkin.accentColor,
+                                    ),
+                                    actions = PlayerSkinActions(
+                                        onPlayPause = {},
+                                        onPrevious = {},
+                                        onNext = {},
+                                        onSeek = {},
+                                        onToggleShuffle = {},
+                                        onCycleRepeat = {},
+                                        onOpenQueue = {},
+                                    ),
+                                )
+                            }
+                        }
+                        8 -> {
                             Text("Barra de progreso", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Text(
                                 "Elige el estilo de la barra del reproductor.",
@@ -433,10 +488,10 @@ fun OnboardingScreen(
                     Spacer(Modifier.weight(1f))
                     Button(
                         onClick = {
-                            if (step < 8) step++ else finish()
+                            if (step < 9) step++ else finish()
                         },
                     ) {
-                        Text(if (step < 8) "Siguiente" else "Empezar")
+                        Text(if (step < 9) "Siguiente" else "Empezar")
                     }
                 }
             }

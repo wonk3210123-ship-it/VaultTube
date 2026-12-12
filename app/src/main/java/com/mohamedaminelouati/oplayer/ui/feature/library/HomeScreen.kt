@@ -71,6 +71,7 @@ fun HomeScreen(
     onVideoClick: (String, Long, String?) -> Unit,
     onAudioClick: (String, Long, String?) -> Unit,
     onSettingsClick: () -> Unit,
+    onOpenDownloads: () -> Unit = {},
     bottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
     isFocused: Boolean = true,
     initialTab: MediaTab? = null,
@@ -80,6 +81,16 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     
     var selectedTab by rememberSaveable(initialTab) { mutableStateOf(initialTab ?: MediaTab.AUDIOS) }
+    // SOL-2026-12-12-022
+    var scrollToTopTick by remember { mutableIntStateOf(0) }
+    var showAccountCenter by remember { mutableStateOf(false) }
+    var showFilters by remember { mutableStateOf(false) }
+    var libraryFilters by remember { mutableStateOf(LibraryFilters()) }
+    val downloadedMedia by remember {
+        com.mohamedaminelouati.oplayer.data.AppDatabase.getDatabase(context)
+            .appDao().getDownloadedMediaFlow()
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val downloadedTitles = remember(downloadedMedia) { downloadedMedia.map { it.title }.toSet() }
 
     val showRecentHistoryOnHome by viewModel.showRecentHistoryOnHome.collectAsStateWithLifecycle()
     val showHistoryTab by viewModel.showHistoryTab.collectAsStateWithLifecycle()
@@ -1208,6 +1219,10 @@ fun HomeScreen(
         }
     }
 
+    val filteredAudios = remember(sortedAudios, libraryFilters) {
+        sortedAudios.filteredBy(libraryFilters)
+    }
+
     val currentItemCount = when {
         showFullHistoryScreen -> sortedHistory.size
         selectedPlaylistForDetails != null -> sortedPlaylistItems.size
@@ -1217,7 +1232,7 @@ fun HomeScreen(
             else sortedVideoFolders.size
         }
         selectedTab == MediaTab.AUDIOS -> {
-            if (selectedAudioFolder != null || (searchQuery.isNotEmpty() && searchScope == SearchScope.CURRENT_TYPE)) sortedAudios.size
+            if (selectedAudioFolder != null || (searchQuery.isNotEmpty() && searchScope == SearchScope.CURRENT_TYPE)) filteredAudios.size
             else sortedAudioFolders.size
         }
         selectedTab == MediaTab.PLAYLISTS -> sortedPlaylists.size
@@ -1408,6 +1423,9 @@ fun HomeScreen(
 
     CompositionLocalProvider(LocalPlaybackProgress provides playbackProgressMap) {
         Scaffold(
+        // SOL-2026-12-12-021 (DEC-01/ERR-07): el Scaffold de MainActivity ya reserva la
+        // barra inferior; repetir el inset aqui dejaba la banda negra sobre el mini reproductor.
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         topBar = {
             HomeHeader(
                 pagerState = pagerState,
@@ -1432,8 +1450,21 @@ fun HomeScreen(
                 currentSortOrder = currentSortOrder,
                 currentTabViewMode = currentTabViewMode,
                 itemCount = currentItemCount,
+                totalBytes = if (selectedTab == MediaTab.AUDIOS) sortedAudios.sumOf { it.size } else 0L,
                 onBackClick = onHeaderBack,
                 onSettingsClick = onSettingsClick,
+                onLogoClick = { scrollToTopTick++ },
+                onProfileClick = { showAccountCenter = true },
+                onImportClick = { selectedTab = MediaTab.FOLDERS },
+                onShuffleClick = {
+                    if (sortedAudios.isNotEmpty()) {
+                        audioViewModel.playAudios(sortedAudios, sortedAudios.indices.random())
+                    }
+                },
+                onOpenDownloads = onOpenDownloads,
+                onFoldersClick = { selectedTab = MediaTab.FOLDERS },
+                onFiltersClick = { showFilters = true },
+                filtersActive = libraryFilters.isActive,
                 viewModel = viewModel,
                 isSelectionMode = isSelectionMode,
                 selectedCount = selectedKeys.size,
@@ -1514,6 +1545,27 @@ fun HomeScreen(
             }
         }
     ) { padding ->
+        // SOL-2026-12-12-022: centro de cuentas (el avatar ya no abre Ajustes).
+        if (showFilters) {
+            LibraryFiltersSheet(
+                filters = libraryFilters,
+                onChange = { libraryFilters = it },
+                onDismiss = { showFilters = false },
+            )
+        }
+        if (showAccountCenter) {
+            AccountCenterSheet(
+                onDismiss = { showAccountCenter = false },
+                onOpenSettings = {
+                    showAccountCenter = false
+                    onSettingsClick()
+                },
+                onOpenDownloads = {
+                    showAccountCenter = false
+                    onOpenDownloads()
+                },
+            )
+        }
         if (showFullHistoryScreen) {
             val pageViewMode by remember("tab_history") {
                 viewModel.getFolderViewMode("tab_history")
@@ -1586,6 +1638,7 @@ fun HomeScreen(
         } else {
             HomeTabPager(
                 pagerState = pagerState,
+                scrollToTopTick = scrollToTopTick,
                 activeTabs = activeTabs,
                 isLoading = isLoading,
                 searchQuery = searchQuery,
@@ -1602,7 +1655,8 @@ fun HomeScreen(
                 sortedVideoFolders = sortedVideoFolders,
                 sortedAudioFolders = sortedAudioFolders,
                 sortedVideos = sortedVideos,
-                sortedAudios = sortedAudios,
+                sortedAudios = filteredAudios,
+                downloadedTitles = downloadedTitles,
                 sortedPlaylists = sortedPlaylists,
                 favoriteUris = favoriteUris,
                 favoriteArtworks = mostPlayed.filter { favoriteUris.contains(it.mediaUri) }

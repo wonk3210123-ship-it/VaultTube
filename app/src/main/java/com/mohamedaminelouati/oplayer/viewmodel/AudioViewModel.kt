@@ -700,6 +700,20 @@ class AudioViewModel @Inject constructor(
         viewModelScope.launch { themePreferences.saveControlsStyle(style) }
     }
 
+    /** SOL-2026-12-12-020: piel del reproductor. */
+    val playerSkin: StateFlow<com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin> =
+        themePreferences.playerSkin
+            .map { com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.fromKey(it) }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5000),
+                com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.DEFAULT,
+            )
+
+    fun setPlayerSkin(skin: com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin) {
+        viewModelScope.launch { themePreferences.savePlayerSkin(skin.key) }
+    }
+
     fun setBrightnessScope(scope: BrightnessScope) {
         viewModelScope.launch { themePreferences.saveBrightnessScope(scope) }
     }

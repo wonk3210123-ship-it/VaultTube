@@ -1535,6 +1535,21 @@ fun SettingsPlaybackSection(
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
+                // SOL-2026-12-12-020: piel del reproductor con vista previa en vivo.
+                val playerSkin by audioViewModel.playerSkin.collectAsStateWithLifecycle()
+                SettingHeader(
+                    title = "Piel del reproductor",
+                    subtitle = "Glass, Editorial o Swiss; se aplica al tocar",
+                    icon = Icons.Default.Tune
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinSelector(
+                    selected = playerSkin,
+                    onSelect = { audioViewModel.setPlayerSkin(it) },
+                    horizontal = false,
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
                 val settingsContext = androidx.compose.ui.platform.LocalContext.current
                 val hiddenMedia by com.mohamedaminelouati.oplayer.data.HiddenMediaStore.hidden
                     .collectAsStateWithLifecycle()

@@ -51,6 +51,12 @@ fun NowPlayingBar(
         MediaUtils.isVideoMediaItem(currentMediaItem)
     }
 
+    // Al cambiar de pista el mini reproductor vuelve a mostrarse: antes quedaba oculto
+    // para siempre y dejaba su franja vacia (DEC-01).
+    androidx.compose.runtime.LaunchedEffect(currentMediaItem?.mediaId) {
+        hidden = false
+    }
+
     Column(modifier = modifier.fillMaxWidth()) {
         AnimatedVisibility(
             visible = currentMediaItem != null && !hidden,

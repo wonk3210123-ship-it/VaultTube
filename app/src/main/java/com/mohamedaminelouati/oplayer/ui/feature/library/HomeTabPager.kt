@@ -151,6 +151,8 @@ fun HomeTabPager(
     videosByUri: Map<String, VideoModel>,
     audiosByUri: Map<String, AudioModel>,
     downloadCovers: Map<String, String> = emptyMap(),
+    downloadedTitles: Set<String> = emptySet(),
+    scrollToTopTick: Int = 0,
     isVideoPlaying: Boolean,
     isAudioPlaying: Boolean,
     activeVideoUri: String?,
@@ -422,6 +424,14 @@ fun HomeTabPager(
         LaunchedEffect(currentSortOrder, currentSelectedFolder, selectedPlaylistForDetails, searchQuery, searchScope) {
             listState.scrollToItem(0)
             gridState.scrollToItem(0)
+        }
+
+        // SOL-2026-12-12-022: tocar el logo devuelve la lista al inicio.
+        LaunchedEffect(scrollToTopTick) {
+            if (scrollToTopTick > 0) {
+                listState.animateScrollToItem(0)
+                gridState.animateScrollToItem(0)
+            }
         }
 
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(
@@ -959,6 +969,21 @@ fun HomeTabPager(
                                     audio = audio,
                                     coverUrl = downloadCovers[uriStr],
                                     isPlaying = isAudioPlaying && activeAudioUri == uriStr,
+                                    // SOL-2026-12-12-022: favorito y cola desde la propia fila.
+                                    isFavorite = favoriteUris.contains(uriStr),
+                                    isDownloaded = downloadedTitles.contains(audio.name),
+                                    onToggleFavorite = {
+                                        audioViewModel.toggleFavorite(
+                                            mediaUri = uriStr,
+                                            title = com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(audio.name, audio.name),
+                                            artist = audio.artist,
+                                            artworkUri = com.mohamedaminelouati.oplayer.util.MediaUtils
+                                                .albumArtUri(audio.albumId)?.toString(),
+                                            isVideo = false,
+                                        )
+                                    },
+                                    onPlayNext = { audioViewModel.enqueueNext(uriStr, audio.name) },
+                                    onAddToQueue = { audioViewModel.enqueueEnd(uriStr, audio.name) },
                                     onClick = {
                                         runWithMediaAuth(uriStr) {
                                             val index = sortedAudios.indexOfFirst { it.id == audio.id }.coerceAtLeast(0)

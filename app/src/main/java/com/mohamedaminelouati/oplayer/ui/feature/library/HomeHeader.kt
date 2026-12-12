@@ -54,8 +54,17 @@ fun HomeHeader(
     currentSortOrder: MediaSortOrder,
     currentTabViewMode: Int,
     itemCount: Int,
+    totalBytes: Long = 0L,
     onBackClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onLogoClick: () -> Unit = {},
+    onProfileClick: (() -> Unit)? = null,
+    onImportClick: () -> Unit = {},
+    onShuffleClick: () -> Unit = {},
+    onOpenDownloads: () -> Unit = {},
+    onFoldersClick: () -> Unit = {},
+    onFiltersClick: () -> Unit = {},
+    filtersActive: Boolean = false,
     viewModel: VideoViewModel,
     isSelectionMode: Boolean = false,
     selectedCount: Int = 0,
@@ -121,7 +130,7 @@ fun HomeHeader(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(16.dp))
-                                .clickable(onClick = onSettingsClick)
+                                .clickable(onClick = onLogoClick)
                                 .padding(vertical = 4.dp, horizontal = 6.dp)
                         ) {
                             ModernOmegaIcon()
@@ -149,7 +158,7 @@ fun HomeHeader(
                     val avatarModifier = Modifier
                         .size(32.dp)
                         .clip(CircleShape)
-                        .clickable(onClick = onSettingsClick)
+                        .clickable(onClick = onProfileClick ?: onSettingsClick)
                     if (profile.photoUri != null) {
                         coil.compose.AsyncImage(
                             model = profile.photoUri,
@@ -199,6 +208,24 @@ fun HomeHeader(
         Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(value = searchQuery, onValueChange = { onSearchQueryChange(it) }, modifier = Modifier.weight(1f), placeholder = { Text(stringResource(R.string.search_placeholder), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis) }, leadingIcon = { Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.primary) }, trailingIcon = { if (searchQuery.isNotEmpty()) { IconButton(onClick = { onSearchQueryChange("") }) { Icon(Icons.Default.Close, null) } } }, shape = RoundedCornerShape(20.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MaterialTheme.colorScheme.primary, unfocusedBorderColor = Color.Transparent, focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f), unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)), singleLine = true, textStyle = MaterialTheme.typography.bodyLarge)
             if ((selectedTab == MediaTab.VIDEOS || selectedTab == MediaTab.AUDIOS) && !showFullHistoryScreen) {
+                Spacer(modifier = Modifier.width(8.dp))
+                IconButton(
+                    onClick = onFiltersClick,
+                    modifier = Modifier.background(
+                        if (filtersActive) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                        },
+                        CircleShape,
+                    ),
+                ) {
+                    Icon(
+                        Icons.Default.FilterAlt,
+                        contentDescription = "Filtros",
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 Spacer(modifier = Modifier.width(8.dp))
                 val defaultSearchScope by viewModel.defaultSearchScope.collectAsStateWithLifecycle()
                 val isCustomSearchFilter = searchScope != defaultSearchScope
@@ -356,6 +383,19 @@ fun HomeHeader(
                 }
             }
         }
+        // SOL-2026-12-12-022: fila de acciones rapidas de la biblioteca.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            QuickActionPill("+ Importar", onImportClick, Modifier.weight(1f))
+            QuickActionPill("Aleatorio", onShuffleClick, Modifier.weight(1f))
+            QuickActionPill("Descargas", onOpenDownloads, Modifier.weight(1f))
+            QuickActionPill("Carpetas", onFoldersClick, Modifier.weight(1f))
+        }
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             val sectionLabel = if (showFullHistoryScreen) {
                 stringResource(R.string.tab_history)
@@ -371,8 +411,53 @@ fun HomeHeader(
                 }
             } else if (selectedPlaylistForDetails != null) stringResource(R.string.tab_playlists) else if (selectedTab == MediaTab.VIDEOS) stringResource(R.string.tab_videos) else stringResource(R.string.tab_audios)
             Text(text = sectionLabel, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
-            Text(text = stringResource(R.string.items_count, itemCount), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = if (totalBytes > 0) {
+                    stringResource(R.string.items_count, itemCount) + " • " + formatBytesShort(totalBytes)
+                } else {
+                    stringResource(R.string.items_count, itemCount)
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+        }
+    }
+}
+
+private fun formatBytesShort(bytes: Long): String {
+    val mb = bytes / (1024.0 * 1024.0)
+    return if (mb >= 1024.0) "%.1f GB".format(mb / 1024.0) else "%.0f MB".format(mb)
+}
+
+/** Accion rapida de la biblioteca, con borde como en la referencia. */
+@Composable
+private fun QuickActionPill(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    androidx.compose.material3.Surface(
+        onClick = onClick,
+        modifier = modifier.height(34.dp),
+        shape = RoundedCornerShape(50),
+        color = Color.Transparent,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+        ),
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

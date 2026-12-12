@@ -13,6 +13,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -357,10 +359,44 @@ fun VideoListItem(
     }
 }
 
+/**
+ * Calidad aproximada del archivo: kbps calculados con tamano y duracion + extension.
+ * MediaStore no guarda el bitrate, asi que se estima para mostrarlo en la fila.
+ */
+private fun audioQualityLabel(audio: AudioModel): String? {
+    val extension = audio.name.substringAfterLast('.', "").uppercase().takeIf { it.isNotBlank() }
+    val kbps = if (audio.duration > 0 && audio.size > 0) {
+        ((audio.size * 8) / (audio.duration / 1000).coerceAtLeast(1) / 1000).toInt()
+    } else {
+        0
+    }
+    return when {
+        kbps > 0 && extension != null -> "$kbps kbps $extension"
+        extension != null -> extension
+        else -> null
+    }
+}
+
+/** Origen de la pista segun la ruta; el color coral lo pone la fila. */
+private fun audioSourceLabel(audio: AudioModel): String {
+    val path = audio.path
+    return when {
+        path.contains("YT Music", ignoreCase = true) -> "YT Music"
+        path.contains("YouTube", ignoreCase = true) -> "YouTube"
+        path.contains("VaultTube", ignoreCase = true) -> "VaultTube"
+        else -> "Local"
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AudioListItem(
     audio: AudioModel,
+    isFavorite: Boolean = false,
+    isDownloaded: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null,
+    onPlayNext: (() -> Unit)? = null,
+    onAddToQueue: (() -> Unit)? = null,
     coverUrl: String? = null,
     isPlaying: Boolean = false,
     onClick: () -> Unit,
@@ -400,24 +436,24 @@ fun AudioListItem(
         MediaUtils.albumArtUri(audio.albumId)
     }
 
-    Card(
+    // SOL-2026-12-12-022: fila plana como la referencia, sin tarjeta ni sombra.
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                when {
+                    isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.18f)
+                    isPlaying -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                    else -> Color.Transparent
+                },
+            )
             .combinedClickable(
                 onClick = {
                     if (isSelectionMode) onToggleSelect() else onClick()
                 },
                 onLongClick = onToggleSelect
             ),
-        shape = RoundedCornerShape(24.dp),
-        border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.18f)
-                            else if (isPlaying) MaterialTheme.colorScheme.surfaceVariant 
-                            else MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
             modifier = Modifier
@@ -520,13 +556,48 @@ fun AudioListItem(
                     color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (audio.artist.isNotBlank()) {
+                // SOL-2026-12-12-022: titulo + artista, duracion, calidad y origen.
+                val metaLine = buildList {
+                    add(com.mohamedaminelouati.oplayer.util.MediaUtils.formatDuration(audio.duration))
+                    audioQualityLabel(audio)?.let { add(it) }
+                }.joinToString(" • ")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (audio.artist.isNotBlank()) {
+                        Text(
+                            text = audio.artist,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Text(
+                            text = " • ",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        )
+                    }
                     Text(
-                        text = audio.artist,
+                        text = metaLine,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = " • ",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    )
+                    Text(
+                        text = audioSourceLabel(audio),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
                     )
                 }
                 if (playbackProgress > 0f) {
@@ -554,6 +625,35 @@ fun AudioListItem(
                         )
                     }
                 } else {
+                    if (isPlaying) {
+                        Icon(
+                            Icons.Default.GraphicEq,
+                            contentDescription = "Reproduciendo",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                    if (isDownloaded) {
+                        Icon(
+                            Icons.Default.CheckCircle,
+                            contentDescription = "Descargada",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .padding(start = 6.dp)
+                                .size(16.dp),
+                        )
+                    }
+                    // En la referencia el corazon solo se ve cuando la pista ya es favorita.
+                    if (isFavorite && onToggleFavorite != null) {
+                        IconButton(onClick = onToggleFavorite) {
+                            Icon(
+                                imageVector = Icons.Default.Favorite,
+                                contentDescription = "Favorito",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
                     Box {
                         IconButton(onClick = { showMenu = true }) {
                             Icon(
@@ -575,6 +675,42 @@ fun AudioListItem(
                             },
                             leadingIcon = { Icon(Icons.Default.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
                         )
+                        if (onPlayNext != null) {
+                            DropdownMenuItem(
+                                text = { Text("Reproducir a continuación") },
+                                onClick = {
+                                    showMenu = false
+                                    onPlayNext()
+                                },
+                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                            )
+                        }
+                        if (onAddToQueue != null) {
+                            DropdownMenuItem(
+                                text = { Text("Añadir a la cola") },
+                                onClick = {
+                                    showMenu = false
+                                    onAddToQueue()
+                                },
+                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                            )
+                        }
+                        if (onToggleFavorite != null) {
+                            DropdownMenuItem(
+                                text = { Text(if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos") },
+                                onClick = {
+                                    showMenu = false
+                                    onToggleFavorite()
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            )
+                        }
                         DropdownMenuItem(
                             text = { Text(if (isInPlaylistView) stringResource(R.string.menu_remove_from_playlist) else stringResource(R.string.menu_add_to_playlist)) },
                             onClick = {

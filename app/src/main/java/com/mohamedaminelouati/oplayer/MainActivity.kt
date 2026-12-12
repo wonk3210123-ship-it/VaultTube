@@ -339,6 +339,12 @@ class MainActivity : FragmentActivity() {
                                         navController.navigate(Screen.AudioPlayer.createRoute(audioUri)) {
                                             popUpTo(Screen.Player.route) { inclusive = true }
                                         }
+                                    },
+                                    onSectionSelected = { target ->
+                                        navController.previousBackStackEntry
+                                            ?.savedStateHandle
+                                            ?.set("section", AppSection.indexOf(target))
+                                        navController.popBackStack()
                                     }
                                 )
                             }
@@ -443,6 +449,9 @@ class MainActivity : FragmentActivity() {
                                     remoteChannel = remote?.artist,
                                     remoteChannelId = remote?.channelId,
                                     remoteThumbnail = remote?.artworkUrl,
+                                    remoteDuration = remote?.duration,
+                                    remoteViews = remote?.views,
+                                    remotePublished = remote?.published,
                                     onBack = {
                                         if (!navController.popBackStack()) {
                                             navController.navigate(Screen.Main.route) {
@@ -660,6 +669,18 @@ fun MainScreen(
     }
 
     var section by rememberSaveable { mutableStateOf(AppSection.PLAYER) }
+    // Bloque B4: el reproductor devuelve la seccion elegida en su barra inferior.
+    val sectionRequest by navController.currentBackStackEntry
+        ?.savedStateHandle
+        ?.getStateFlow("section", -1)
+        ?.collectAsStateWithLifecycle()
+        ?: remember { mutableIntStateOf(-1) }
+    LaunchedEffect(sectionRequest) {
+        if (sectionRequest >= 0) {
+            section = AppSection.fromIndex(sectionRequest)
+            navController.currentBackStackEntry?.savedStateHandle?.set("section", -1)
+        }
+    }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var showSwitcher by remember { mutableStateOf(false) }
     val youtubeState = remember { YouTubeSectionState() }
@@ -802,6 +823,7 @@ fun MainScreen(
                                 navController.navigate(Screen.AudioPlayer.createRoute(audioUri, from = from, pos = pos))
                             },
                             onSettingsClick = { settingsOpen = true },
+                            onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
                             isFocused = isCurrent,
                             initialTab = initialTab,
                             onSelectionModeChange = { isSelectionActive = it }
@@ -821,6 +843,7 @@ fun MainScreen(
                                         videoId = item.videoId,
                                         channelId = item.channelId,
                                         duration = item.duration,
+                                        views = item.viewsText,
                                     )
                                 )
                             },

@@ -106,6 +106,16 @@ class VideoViewModel @Inject constructor(
     fun cycleRepeatMode() = playbackConnection.cycleRepeatMode()
     fun setRepeatMode(mode: PlayerRepeatMode) = playbackConnection.setRepeatMode(mode)
 
+    /** SOL-2026-12-12-021: la piel elegida tambien manda en el reproductor de video. */
+    val playerSkin: StateFlow<com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin> =
+        themePreferences.playerSkin
+            .map { com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.fromKey(it) }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5000),
+                com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.DEFAULT,
+            )
+
     private val _selectedFolder = MutableStateFlow<String?>(null)
     val selectedFolder: StateFlow<String?> = _selectedFolder.asStateFlow()
 

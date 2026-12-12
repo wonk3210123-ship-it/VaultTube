@@ -22,6 +22,8 @@ data class YouTubeItem(
     val channelId: String? = null,
     val kind: YouTubeKind = YouTubeKind.VIDEO,
     val browseId: String? = null,
+    // Bloque C: canal · vistas en la tarjeta del feed.
+    val viewsText: String? = null,
 ) {
     val isPlayable: Boolean get() = kind == YouTubeKind.VIDEO || kind == YouTubeKind.SHORT || kind == YouTubeKind.SONG
     val stableKey: String get() = browseId ?: videoId.ifBlank { "$kind:$title" }
@@ -32,8 +34,9 @@ data class YouTubeShelf(
     val items: List<YouTubeItem>,
 )
 
+// SOL-2026-12-12-021: en YouTube Music no entra ningun video ni Short, solo musica.
 internal fun List<YouTubeItem>.musicOnlyItems(): List<YouTubeItem> =
-    filterNot { it.kind == YouTubeKind.VIDEO }
+    filterNot { it.kind == YouTubeKind.VIDEO || it.kind == YouTubeKind.SHORT }
 
 internal fun List<YouTubeShelf>.musicOnlyShelves(): List<YouTubeShelf> = mapNotNull { shelf ->
     val music = shelf.items.musicOnlyItems()
@@ -836,6 +839,7 @@ object InnerTubeClient {
             thumbnailUrl = thumbOf(video.obj("thumbnail")),
             duration = video.obj("lengthText")?.str("simpleText"),
             channelId = channelId,
+            viewsText = textOf(video.obj("viewCountText")),
         )
     }
 

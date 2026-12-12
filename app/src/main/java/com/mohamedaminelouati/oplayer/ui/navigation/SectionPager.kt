@@ -60,16 +60,28 @@ fun SectionPager(
                         val fromRight = down.position.x >= size.width - edgeWidth
                         if (!fromLeft && !fromRight) return@awaitEachGesture
                         var totalDx = 0f
+                        var totalDy = 0f
                         var active = false
                         while (true) {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             if (!change.pressed) break
-                            totalDx += change.positionChange().x
-                            if (!active && abs(totalDx) > viewConfiguration.touchSlop) active = true
+                            val delta = change.positionChange()
+                            totalDx += delta.x
+                            totalDy += delta.y
+                            if (!active &&
+                                (abs(totalDx) > viewConfiguration.touchSlop ||
+                                    abs(totalDy) > viewConfiguration.touchSlop)
+                            ) {
+                                // VT-501: el gesto vertical pertenece a la lista o al video que
+                                // hay debajo; solo el horizontal cambia de seccion.
+                                if (abs(totalDx) <= abs(totalDy)) break
+                                active = true
+                            }
                             if (active) change.consume()
                         }
                         if (!active) return@awaitEachGesture
+                        if (abs(totalDx) <= abs(totalDy)) return@awaitEachGesture
                         if (abs(totalDx) < size.width * EDGE_SWIPE_DISTANCE_FRACTION) {
                             return@awaitEachGesture
                         }
