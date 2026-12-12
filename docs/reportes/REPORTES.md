@@ -1,15 +1,16 @@
 # Reportes — VaultTube
 
-**Última actualización:** 2026-12-09 21:55
+**Última actualización:** 2026-12-12
 **Repo:** `C:\Users\USER\VaultTube` · **Rama:** `master`
 **App de prueba:** Xiaomi 12 `cupid`, Android 13 · 1.6.0 (`versionCode 8`)
+**Pendientes por fase:** `PENDIENTES-POR-FASE-2026-12-11.md` · 177 puntos con casilla para marcar.
 
 ## Resumen
 
 | Estado | Cantidad |
 |---|---|
-| pendiente | 27 |
-| en-curso | 0 |
+| pendiente | 30 |
+| en-curso | 1 |
 | hecho | 0 |
 | bloqueado | 0 |
 | descartado | 0 |
@@ -38,6 +39,10 @@
 | SOL-2026-12-09-014 | 2026-12-09 | alta / Should | pendiente | Control de reproductor súper completo (como Lark) | `solicitudes/2026-12-09-014.md` |
 | SOL-2026-12-09-015 | 2026-12-09 | alta / Should | pendiente | Miniaturas vacías en la pestaña Videos | `solicitudes/2026-12-09-015.md` |
 | SOL-2026-12-09-016 | 2026-12-09 | alta / Must | pendiente | Biblioteca: igualar estructura y medidas a Lark (colores propios) | `solicitudes/2026-12-09-016.md` |
+| SOL-2026-12-11-017 | 2026-12-11 | pendiente de definir / MoSCoW: pendiente | pendiente | Reproductor: iniciar trabajo en la sección Reproductor | `solicitudes/2026-12-11-017.md` |
+| SOL-2026-12-11-018 | 2026-12-11 | máxima / Must | pendiente | Resolver todo el documento de decisiones y errores | `solicitudes/2026-12-11-018.md` |
+| SOL-2026-12-12-020 | 2026-12-12 | máxima / Must | pendiente | Reproductor: 3 temas con vista previa + paquete de correcciones (Shorts, YT Music, Mi Música, biblioteca solo música, descargas, onboarding) | `solicitudes/2026-12-12-020.md` |
+| SOL-2026-12-12-019 | 2026-12-12 | pendiente de definir / MoSCoW: pendiente | pendiente | Trabajar hoy todo el reporte abierto | `solicitudes/2026-12-12-019.md` |
 
 ## Estudios
 

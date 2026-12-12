@@ -30,6 +30,30 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
 ## [No publicado]
 
+### Añadido — pieles del reproductor (SOL-2026-12-12-020)
+
+- **Motor de pieles `PlayerSkin`**: Glass Spatial, Editorial Capsule y Swiss Grid comparten el
+  mismo estado de reproducción y las mismas acciones; se guarda en `player_skin`.
+- **Selector con vista previa** en el onboarding (paso 7 de 10) y en Ajustes › Reproducción.
+- **Píldora Audio | Vídeo** en la cabecera del reproductor: cambia el contenedor central entre
+  carátula y superficie 16:9 sin salir de la pantalla.
+- **Metadatos completos**: título, subtítulo artista/álbum e insignia de formato; favorito y
+  añadir a la cola sobre la carátula.
+- **Biblioteca solo música**: `IS_MUSIC` + exclusión de WhatsApp, Telegram, Messenger y
+  grabadoras de voz.
+
+### Cambiado
+
+- La cola de reproducción aparece una sola vez, en el dock inferior; se quitó el acceso
+  duplicado de la cabecera.
+
+### Corregido
+
+- Gestos: el swipe de sección se cierra en Shorts y ya no captura arrastres verticales.
+- Shorts: se pausa el clip anterior, se respeta el fallback de solo audio, hay reintento en vez
+  de spinner infinito y la caché no desaloja el clip en reproducción.
+- Vídeos en la pestaña Audio: filtro en la consulta y cruce con la tabla de vídeos.
+
 
 ### Corregido — reproductor colgado y crash de hilo
 
