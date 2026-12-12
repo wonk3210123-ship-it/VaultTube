@@ -309,7 +309,8 @@
 ## 10. Estado del release 1.7.0
 
 - Versión: **1.7.0** (`versionCode 9`).
-- Compilación: `:app:test` + `:app:assembleRelease` (pendiente de confirmar en esta sesión).
-- Publicación: **pre-release en GitHub** para no marcar como estable algo sin probar.
+- Compilación: `:app:test` + `:app:assembleRelease` en verde (commit `5ede2ea`).
+- Publicación: **pre-release** https://github.com/wonk3210123-ship-it/VaultTube/releases/tag/v1.7.0
+- APK adjunto: `app-release.apk` (5,93 MB, firmado).
 - Pendiente antes de estable: ERR-20 (YT Music), ERR-21 (PiP) y prueba completa en el Xiaomi.
 
