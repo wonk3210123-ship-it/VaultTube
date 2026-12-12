@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -39,78 +40,56 @@ fun HomeDashboard(
     val availableTabs = remember(showHistoryTab) {
         if (showHistoryTab) MediaTab.entries else MediaTab.entries.filter { it != MediaTab.HISTORY }
     }
-    val tabHeight = 56.dp
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(tabHeight),
-            shape = RoundedCornerShape(tabHeight / 2),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            BoxWithConstraints(
-                modifier = Modifier.fillMaxSize().padding(4.dp)
-            ) {
-                val tabWidth = maxWidth / availableTabs.size
-                val tabWidthPx = with(androidx.compose.ui.platform.LocalDensity.current) { tabWidth.toPx() }
-                
-                Box(
+            itemsIndexed(availableTabs) { index, tab ->
+                val isSelected = pagerState.targetPage == index
+                val contentColor = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                val tabLabel = when (tab) {
+                    MediaTab.VIDEOS -> stringResource(R.string.tab_videos)
+                    MediaTab.AUDIOS -> stringResource(R.string.tab_audios)
+                    MediaTab.PLAYLISTS -> stringResource(R.string.tab_playlists)
+                    MediaTab.FOLDERS -> "Carpetas"
+                    MediaTab.ARTISTS -> "Artistas"
+                    MediaTab.ALBUMS -> "Álbumes"
+                    MediaTab.HISTORY -> stringResource(R.string.tab_history)
+                }
+                Surface(
                     modifier = Modifier
-                        .width(tabWidth)
-                        .fillMaxHeight()
-                        .offset {
-                            val fraction = pagerState.currentPage + pagerState.currentPageOffsetFraction
-                            androidx.compose.ui.unit.IntOffset((tabWidthPx * fraction).toInt(), 0)
-                        }
-                        .background(
-                            color = MaterialTheme.colorScheme.primary,
-                            shape = RoundedCornerShape((tabHeight - 8.dp) / 2)
-                        )
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically
+                        .height(36.dp)
+                        .clickable(
+                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                            indication = null,
+                            onClick = { onTabSelected(tab) },
+                        ),
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    },
                 ) {
-                    availableTabs.forEachIndexed { index, tab ->
-                        val isSelected = pagerState.targetPage == index
-                        val contentColor by animateColorAsState(
-                            if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                            label = "tabContent"
+                    Box(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = tabLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = contentColor,
+                            fontSize = 15.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
                         )
-
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clickable(
-                                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                                    indication = null,
-                                    onClick = { onTabSelected(tab) }
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val tabLabel = when (tab) {
-                                MediaTab.VIDEOS -> stringResource(R.string.tab_videos)
-                                MediaTab.AUDIOS -> stringResource(R.string.tab_audios)
-                                MediaTab.PLAYLISTS -> stringResource(R.string.tab_playlists)
-                                MediaTab.HISTORY -> stringResource(R.string.tab_history)
-                            }
-                            Text(
-                                text = tabLabel,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = contentColor,
-                                fontSize = if (availableTabs.size > 3) 12.sp else 14.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center
-                            )
-                        }
                     }
                 }
             }

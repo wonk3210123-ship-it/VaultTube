@@ -111,6 +111,11 @@ private fun VideoRail(
     }
 }
 
+private val LIBRARY_CONTENT_TOP = 4.dp
+private val LIBRARY_ITEM_SPACING = 8.dp
+private const val AUDIO_TAB_VIEW_MODE = 1
+private const val VIDEO_TAB_VIEW_MODE = 2
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun HomeTabPager(
@@ -184,6 +189,8 @@ fun HomeTabPager(
     val securityLockType by viewModel.securityLockType.collectAsStateWithLifecycle()
     val securityLockedFolders by viewModel.securityLockedFolders.collectAsStateWithLifecycle()
     val securityLockedMedia by viewModel.securityLockedMedia.collectAsStateWithLifecycle()
+    val privatePlaylistIds by com.mohamedaminelouati.oplayer.data.PrivatePlaylistStore.ids
+        .collectAsStateWithLifecycle()
 
     var pendingAuthAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
@@ -322,6 +329,56 @@ fun HomeTabPager(
     val isSearchingGlobal = searchQuery.isNotEmpty() && (searchScope == SearchScope.CURRENT_TYPE || searchScope == SearchScope.ALL_MEDIA)
     HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize().padding(padding), beyondViewportPageCount = preloadNeighborPages, userScrollEnabled = currentSelectedFolder == null && selectedPlaylistForDetails == null && !isSearchingGlobal && !isSelectionMode) { page ->
         val pageTab = activeTabs.getOrNull(page) ?: activeTabs.first()
+        when (pageTab) {
+            MediaTab.FOLDERS -> {
+                FolderCollections(
+                    videoFolders = sortedVideoFolders,
+                    audioFolders = sortedAudioFolders,
+                    onOpenVideoFolder = { folder ->
+                        runWithFolderAuth(folder.path) {
+                            if (folder.subFolders.isNotEmpty() && !folder.isFlattened) {
+                                viewModel.navigateIntoFolder(folder.path)
+                            } else {
+                                viewModel.setSelectedFolder(folder.path)
+                            }
+                            val target = activeTabs.indexOf(MediaTab.VIDEOS)
+                            if (target >= 0) scope.launch { pagerState.animateScrollToPage(target) }
+                        }
+                    },
+                    onOpenAudioFolder = { folder ->
+                        runWithFolderAuth(folder.path) {
+                            if (folder.subFolders.isNotEmpty() && !folder.isFlattened) {
+                                audioViewModel.navigateIntoFolder(folder.path)
+                            } else {
+                                audioViewModel.setSelectedFolder(folder.path)
+                            }
+                            val target = activeTabs.indexOf(MediaTab.AUDIOS)
+                            if (target >= 0) scope.launch { pagerState.animateScrollToPage(target) }
+                        }
+                    },
+                )
+                return@HorizontalPager
+            }
+            MediaTab.ARTISTS -> {
+                ArtistCollections(audios) { tracks ->
+                    if (tracks.isNotEmpty()) {
+                        audioViewModel.playAudios(tracks, 0)
+                        onAudioClick(tracks.first().uri.toString(), -1L, "artist")
+                    }
+                }
+                return@HorizontalPager
+            }
+            MediaTab.ALBUMS -> {
+                AlbumCollections(audios) { tracks ->
+                    if (tracks.isNotEmpty()) {
+                        audioViewModel.playAudios(tracks, 0)
+                        onAudioClick(tracks.first().uri.toString(), -1L, "album")
+                    }
+                }
+                return@HorizontalPager
+            }
+            else -> Unit
+        }
         val isSearchingAllMedia = searchQuery.isNotEmpty() && (pageTab == MediaTab.VIDEOS || pageTab == MediaTab.AUDIOS) && searchScope == SearchScope.ALL_MEDIA
         val isSearchingTabMedia = searchQuery.isNotEmpty() && (pageTab == MediaTab.VIDEOS || pageTab == MediaTab.AUDIOS) && searchScope == SearchScope.CURRENT_TYPE
         // Vídeos y audios muestran sus archivos directamente; solo listas e historial viven en "nivel carpeta".
@@ -342,12 +399,19 @@ fun HomeTabPager(
             else -> "default"
         }
         val pageViewMode by remember(pageContextKey) {
-            viewModel.getFolderViewMode(pageContextKey)
+            val studyDefault = when (pageContextKey) {
+                "tab_audios" -> AUDIO_TAB_VIEW_MODE
+                "tab_videos" -> VIDEO_TAB_VIEW_MODE
+                else -> null
+            }
+            viewModel.getFolderViewMode(pageContextKey, studyDefault)
         }.collectAsStateWithLifecycle(initialValue = viewModel.defaultViewMode.value)
 
         val pageSortedFolders = remember(pageTab, sortedVideoFolders, sortedAudioFolders) {
             if (pageTab == MediaTab.VIDEOS) sortedVideoFolders else if (pageTab == MediaTab.AUDIOS) sortedAudioFolders else emptyList()
         }
+        val pageRecentPlayback = remember(recentPlayback, pageTab) { recentPlayback.forTab(pageTab) }
+        val pageAllMedia = remember(sortedAllMedia, pageTab) { sortedAllMedia.forTab(pageTab) }
 
         val scrollContextKey = remember(pageTab, currentSelectedFolder, selectedPlaylistForDetails, currentSortOrder) {
             "${pageTab.name}_${currentSelectedFolder ?: "root"}_${selectedPlaylistForDetails?.id ?: "none"}_${currentSortOrder.name}"
@@ -370,7 +434,7 @@ fun HomeTabPager(
         ) {
             if (isFolderLevel && pageSortedFolders.isEmpty() && pageTab != MediaTab.PLAYLISTS && pageTab != MediaTab.HISTORY) {
                 EmptyState(searchQuery.isNotEmpty(), true)
-            } else if (isSearchingAllMedia && sortedAllMedia.isEmpty()) {
+            } else if (isSearchingAllMedia && pageAllMedia.isEmpty()) {
                 EmptyState(searchQuery.isNotEmpty(), false)
             } else if (selectedPlaylistForDetails != null && sortedPlaylistItems.isEmpty()) {
                 EmptyState(searchQuery.isNotEmpty(), false)
@@ -380,15 +444,15 @@ fun HomeTabPager(
                 if (pageViewMode == 1 || pageViewMode == 2) {
                     val cols = if (pageViewMode == 1) 2 else 1
                     val ratio = if (pageViewMode == 1) 1f else (16f / 9f)
-                    LazyVerticalGrid(state = gridState, columns = GridCells.Fixed(cols), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp + bottomPadding), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LazyVerticalGrid(state = gridState, columns = GridCells.Fixed(cols), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = LIBRARY_CONTENT_TOP, end = 16.dp, bottom = 16.dp + bottomPadding), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(LIBRARY_ITEM_SPACING)) {
                         if (isFolderLevel) {
-                            if (showRecentHistoryOnHome && pageTab != MediaTab.PLAYLISTS && pageTab != MediaTab.HISTORY && recentPlayback.isNotEmpty()) {
+                            if (showRecentHistoryOnHome && pageTab != MediaTab.PLAYLISTS && pageTab != MediaTab.HISTORY && pageRecentPlayback.isNotEmpty()) {
                                 item(span = { GridItemSpan(cols) }) {
                                     RecentPlaybackSection(
-                                        recentPlayback = recentPlayback,
+                                        recentPlayback = pageRecentPlayback,
                                         onItemClick = { item, index ->
                                             runWithMediaAuth(item.uri) {
-                                                viewModel.playHistory(recentPlayback, index, videos, audios, audiosByUri = audiosByUri)
+                                                viewModel.playHistory(pageRecentPlayback, index, videos, audios, audiosByUri = audiosByUri)
                                                 val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(item.uri)
                                                 if (item.mediaType == "video") onVideoClick(encodedUri, item.position, "history") else onAudioClick(encodedUri, item.position, "history")
                                             }
@@ -431,6 +495,13 @@ fun HomeTabPager(
                                             playlist = playlist,
                                             onClick = { onOpenPlaylist(playlist) },
                                             onDelete = { playlistToDelete = playlist },
+                                            isPrivate = privatePlaylistIds.contains(playlist.id.toString()),
+                                            onTogglePrivate = {
+                                                com.mohamedaminelouati.oplayer.data.PrivatePlaylistStore.toggle(
+                                                    context,
+                                                    playlist.id,
+                                                )
+                                            },
                                             aspectRatio = ratio,
                                             isSelectionMode = isSelectionMode,
                                             isSelected = selectedKeys.contains(playlist.id.toString()),
@@ -500,7 +571,7 @@ fun HomeTabPager(
                                 )
                             }
                         } else if (isSearchingAllMedia) {
-                            items(sortedAllMedia, key = { it.searchKey }) { item ->
+                            items(pageAllMedia, key = { it.searchKey }) { item ->
                                 when (item) {
                                     is SearchMediaItem.Video -> {
                                         val uriStr = item.uri.toString()
@@ -513,8 +584,8 @@ fun HomeTabPager(
                                             animatedVisibilityScope = animatedVisibilityScope,
                                             onClick = { uri ->
                                                 runWithMediaAuth(uriStr) {
-                                                    val index = sortedAllMedia.indexOf(item).coerceAtLeast(0)
-                                                    viewModel.playMixedMedia(sortedAllMedia, index)
+                                                    val index = pageAllMedia.indexOf(item).coerceAtLeast(0)
+                                                    viewModel.playMixedMedia(pageAllMedia, index)
                                                     onVideoClick(uri, -1L, "search")
                                                 }
                                             },
@@ -538,8 +609,8 @@ fun HomeTabPager(
                                             isPlaying = isAudioPlaying && activeAudioUri == uriStr,
                                             onClick = { uri ->
                                                 runWithMediaAuth(uriStr) {
-                                                    val index = sortedAllMedia.indexOf(item).coerceAtLeast(0)
-                                                    audioViewModel.playMixedMedia(sortedAllMedia, index)
+                                                    val index = pageAllMedia.indexOf(item).coerceAtLeast(0)
+                                                    audioViewModel.playMixedMedia(pageAllMedia, index)
                                                     onAudioClick(uri, -1L, "search")
                                                 }
                                             },
@@ -615,14 +686,14 @@ fun HomeTabPager(
                         }
                     }
                 } else {
-                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp + bottomPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (showRecentHistoryOnHome && isFolderLevel && pageTab != MediaTab.PLAYLISTS && pageTab != MediaTab.HISTORY && recentPlayback.isNotEmpty()) {
+                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = LIBRARY_CONTENT_TOP, end = 16.dp, bottom = 16.dp + bottomPadding), verticalArrangement = Arrangement.spacedBy(LIBRARY_ITEM_SPACING)) {
+                        if (showRecentHistoryOnHome && isFolderLevel && pageTab != MediaTab.PLAYLISTS && pageTab != MediaTab.HISTORY && pageRecentPlayback.isNotEmpty()) {
                             item {
                                 RecentPlaybackSection(
-                                    recentPlayback = recentPlayback,
+                                    recentPlayback = pageRecentPlayback,
                                     onItemClick = { item, index ->
                                         runWithMediaAuth(item.uri) {
-                                            viewModel.playHistory(recentPlayback, index, videos, audios, audiosByUri = audiosByUri)
+                                            viewModel.playHistory(pageRecentPlayback, index, videos, audios, audiosByUri = audiosByUri)
                                             val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(item.uri)
                                             if (item.mediaType == "video") onVideoClick(encodedUri, item.position, "history") else onAudioClick(encodedUri, item.position, "history")
                                         }
@@ -721,6 +792,13 @@ fun HomeTabPager(
                                             playlist = playlist,
                                             onClick = { onOpenPlaylist(playlist) },
                                             onDelete = { playlistToDelete = playlist },
+                                            isPrivate = privatePlaylistIds.contains(playlist.id.toString()),
+                                            onTogglePrivate = {
+                                                com.mohamedaminelouati.oplayer.data.PrivatePlaylistStore.toggle(
+                                                    context,
+                                                    playlist.id,
+                                                )
+                                            },
                                             isSelectionMode = isSelectionMode,
                                             isSelected = selectedKeys.contains(playlist.id.toString()),
                                             onToggleSelect = { onToggleSelect(playlist.id.toString()) }
@@ -788,7 +866,7 @@ fun HomeTabPager(
                                 )
                             }
                         } else if (isSearchingAllMedia) {
-                            items(sortedAllMedia, key = { it.searchKey }) { item ->
+                            items(pageAllMedia, key = { it.searchKey }) { item ->
                                 when (item) {
                                     is SearchMediaItem.Video -> {
                                         val uriStr = item.uri.toString()
@@ -801,8 +879,8 @@ fun HomeTabPager(
                                             animatedVisibilityScope = animatedVisibilityScope,
                                             onClick = {
                                                 runWithMediaAuth(uriStr) {
-                                                    val index = sortedAllMedia.indexOf(item).coerceAtLeast(0)
-                                                    viewModel.playMixedMedia(sortedAllMedia, index)
+                                                    val index = pageAllMedia.indexOf(item).coerceAtLeast(0)
+                                                    viewModel.playMixedMedia(pageAllMedia, index)
                                                     val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(uriStr)
                                                     onVideoClick(encodedUri, -1L, "search")
                                                 }
@@ -826,8 +904,8 @@ fun HomeTabPager(
                                             isPlaying = isAudioPlaying && activeAudioUri == uriStr,
                                             onClick = {
                                                 runWithMediaAuth(uriStr) {
-                                                    val index = sortedAllMedia.indexOf(item).coerceAtLeast(0)
-                                                    audioViewModel.playMixedMedia(sortedAllMedia, index)
+                                                    val index = pageAllMedia.indexOf(item).coerceAtLeast(0)
+                                                    audioViewModel.playMixedMedia(pageAllMedia, index)
                                                     val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(uriStr)
                                                     onAudioClick(encodedUri, -1L, "search")
                                                 }

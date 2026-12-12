@@ -143,6 +143,44 @@ fun HomeHeader(
                 }
             },
             actions = {
+                val profile by com.mohamedaminelouati.oplayer.data.UserProfilePreferences.state
+                    .collectAsStateWithLifecycle()
+                run {
+                    val avatarModifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onSettingsClick)
+                    if (profile.photoUri != null) {
+                        coil.compose.AsyncImage(
+                            model = profile.photoUri,
+                            contentDescription = "Perfil",
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = avatarModifier,
+                        )
+                    } else {
+                        Box(
+                            modifier = avatarModifier.background(MaterialTheme.colorScheme.primary),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (profile.name.isNotBlank()) {
+                                Text(
+                                    text = profile.name.take(1).uppercase(),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Person,
+                                    contentDescription = "Perfil",
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
                 if (currentSelectedFolder == null && selectedPlaylistForDetails == null && !showFullHistoryScreen) {
                     IconButton(onClick = onSettingsClick) {
                         Icon(
@@ -326,6 +364,9 @@ fun HomeHeader(
                     MediaTab.VIDEOS -> stringResource(R.string.tab_videos)
                     MediaTab.AUDIOS -> stringResource(R.string.tab_audios)
                     MediaTab.PLAYLISTS -> stringResource(R.string.tab_playlists)
+                    MediaTab.FOLDERS -> "Carpetas"
+                    MediaTab.ARTISTS -> "Artistas"
+                    MediaTab.ALBUMS -> "Álbumes"
                     MediaTab.HISTORY -> stringResource(R.string.tab_history)
                 }
             } else if (selectedPlaylistForDetails != null) stringResource(R.string.tab_playlists) else if (selectedTab == MediaTab.VIDEOS) stringResource(R.string.tab_videos) else stringResource(R.string.tab_audios)

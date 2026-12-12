@@ -59,7 +59,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class MediaTab { AUDIOS, VIDEOS, PLAYLISTS, HISTORY }
+enum class MediaTab { AUDIOS, VIDEOS, PLAYLISTS, FOLDERS, ARTISTS, ALBUMS, HISTORY }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
@@ -100,19 +100,22 @@ fun HomeScreen(
         pageCount = { activeTabs.size }
     )
 
-    LaunchedEffect(pagerState.currentPage) {
-        if (pagerState.currentPage in activeTabs.indices) {
-            val newTab = activeTabs[pagerState.currentPage]
-            if (newTab != selectedTab && newTab != MediaTab.HISTORY) {
-                previousTabBeforeHistory = null
+    LaunchedEffect(pagerState, activeTabs) {
+        snapshotFlow { pagerState.settledPage }.collect { page ->
+            if (page in activeTabs.indices) {
+                val newTab = activeTabs[page]
+                if (newTab != selectedTab && newTab != MediaTab.HISTORY) {
+                    previousTabBeforeHistory = null
+                }
+                selectedTab = newTab
             }
-            selectedTab = newTab
         }
     }
 
     LaunchedEffect(selectedTab, activeTabs) {
         val targetIndex = activeTabs.indexOf(selectedTab)
-        if (targetIndex != -1 && targetIndex != pagerState.currentPage) {
+        val alreadySettled = pagerState.currentPage == targetIndex && pagerState.currentPageOffsetFraction == 0f
+        if (targetIndex != -1 && !alreadySettled) {
             pagerState.animateScrollToPage(targetIndex)
         }
     }
@@ -152,6 +155,8 @@ fun HomeScreen(
     var isProcessing by remember { mutableStateOf(false) }
     
     var showAddToPlaylistDialog by remember { mutableStateOf(false) }
+    var showNewPlaylistDialog by remember { mutableStateOf(false) }
+    var newPlaylistName by remember { mutableStateOf("") }
     var mediaPendingPlaylist by remember { mutableStateOf<Pair<String, String>?>(null) }
     var folderPendingPlaylist by remember { mutableStateOf<Pair<String, String>?>(null) }
     var selectedPlaylistForDetails by remember { mutableStateOf<Playlist?>(null) }
@@ -290,35 +295,42 @@ fun HomeScreen(
         }
     }
 
-    val sortedVideos = remember(videosInFolder, videos, searchQuery, searchScope, selectedVideoFolder, currentSortOrder) {
+    val hiddenUris by com.mohamedaminelouati.oplayer.data.HiddenMediaStore.hidden.collectAsStateWithLifecycle()
+    val trashedUris by com.mohamedaminelouati.oplayer.data.TrashStore.trashed.collectAsStateWithLifecycle()
+
+    val sortedVideos = remember(videosInFolder, videos, searchQuery, searchScope, selectedVideoFolder, currentSortOrder, hiddenUris, trashedUris) {
         val isSearchingAllVideos = searchQuery.isNotEmpty() && searchScope == SearchScope.CURRENT_TYPE
         val sourceList = when {
             isSearchingAllVideos -> videos
             selectedVideoFolder != null -> videosInFolder
             else -> videos
-        }
+        }.filterNot { hiddenUris.contains(it.uri.toString()) || trashedUris.contains(it.uri.toString()) }
         val list = if (searchQuery.isEmpty()) sourceList
         else sourceList.filter { it.name.contains(searchQuery, ignoreCase = true) }
         list.sortedWithOrder(currentSortOrder)
     }
 
-    val sortedAudios = remember(audiosInFolder, audios, searchQuery, searchScope, selectedAudioFolder, currentSortOrder) {
+    val sortedAudios = remember(audiosInFolder, audios, searchQuery, searchScope, selectedAudioFolder, currentSortOrder, hiddenUris, trashedUris) {
         val isSearchingAllAudios = searchQuery.isNotEmpty() && searchScope == SearchScope.CURRENT_TYPE
         val sourceList = when {
             isSearchingAllAudios -> audios
             selectedAudioFolder != null -> audiosInFolder
             else -> audios
-        }
+        }.filterNot { hiddenUris.contains(it.uri.toString()) || trashedUris.contains(it.uri.toString()) }
         val list = if (searchQuery.isEmpty()) sourceList
         else sourceList.filter { it.name.contains(searchQuery, ignoreCase = true) }
         list.sortedWithOrder(currentSortOrder)
     }
 
-    val sortedAllMedia = remember(videos, audios, searchQuery, searchScope, currentSortOrder) {
+    val sortedAllMedia = remember(videos, audios, searchQuery, searchScope, currentSortOrder, hiddenUris, trashedUris) {
         if (searchQuery.isEmpty() || searchScope != SearchScope.ALL_MEDIA) emptyList<SearchMediaItem>()
         else {
-            val matchingVideos = videos.filter { it.name.contains(searchQuery, ignoreCase = true) }.map { SearchMediaItem.Video(it) }
-            val matchingAudios = audios.filter { it.name.contains(searchQuery, ignoreCase = true) }.map { SearchMediaItem.Audio(it) }
+            val matchingVideos = videos.filterNot { hiddenUris.contains(it.uri.toString()) || trashedUris.contains(it.uri.toString()) }
+                .filter { it.name.contains(searchQuery, ignoreCase = true) }
+                .map { SearchMediaItem.Video(it) }
+            val matchingAudios = audios.filterNot { hiddenUris.contains(it.uri.toString()) || trashedUris.contains(it.uri.toString()) }
+                .filter { it.name.contains(searchQuery, ignoreCase = true) }
+                .map { SearchMediaItem.Audio(it) }
             val combined: List<SearchMediaItem> = matchingVideos + matchingAudios
             when (currentSortOrder) {
                 MediaSortOrder.NAME_ASC -> combined.sortedBy { it.name.lowercase() }
@@ -407,7 +419,7 @@ fun HomeScreen(
         when {
             showFullHistoryScreen -> sortedHistory.map { it.uri }
             selectedPlaylistForDetails != null -> sortedPlaylistItems.map { it.id.toString() }
-            searchQuery.isNotEmpty() && searchScope == SearchScope.ALL_MEDIA && (selectedTab == MediaTab.VIDEOS || selectedTab == MediaTab.AUDIOS) -> sortedAllMedia.map { it.uri.toString() }
+            searchQuery.isNotEmpty() && searchScope == SearchScope.ALL_MEDIA && (selectedTab == MediaTab.VIDEOS || selectedTab == MediaTab.AUDIOS) -> sortedAllMedia.forTab(selectedTab).map { it.uri.toString() }
             selectedTab == MediaTab.VIDEOS -> sortedVideos.map { it.uri.toString() }
             selectedTab == MediaTab.AUDIOS -> sortedAudios.map { it.uri.toString() }
             selectedTab == MediaTab.PLAYLISTS -> sortedPlaylists.map { it.id.toString() }
@@ -501,7 +513,7 @@ fun HomeScreen(
                 }
             }
             searchQuery.isNotEmpty() && searchScope == SearchScope.ALL_MEDIA && (selectedTab == MediaTab.VIDEOS || selectedTab == MediaTab.AUDIOS) -> {
-                val list = sortedAllMedia.filter { selectedKeys.contains(it.uri.toString()) }
+                val list = sortedAllMedia.forTab(selectedTab).filter { selectedKeys.contains(it.uri.toString()) }
                 if (list.isNotEmpty()) {
                     viewModel.playMixedMedia(list, 0)
                     val first = list.first()
@@ -1104,6 +1116,35 @@ fun HomeScreen(
         )
     }
 
+    if (showNewPlaylistDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showNewPlaylistDialog = false },
+            title = { Text("Nueva lista") },
+            text = {
+                androidx.compose.material3.OutlinedTextField(
+                    value = newPlaylistName,
+                    onValueChange = { newPlaylistName = it },
+                    label = { Text("Nombre") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val name = newPlaylistName.trim()
+                        if (name.isNotEmpty()) {
+                            audioViewModel.createPlaylist(name)
+                            showNewPlaylistDialog = false
+                        }
+                    },
+                ) { Text("Crear") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNewPlaylistDialog = false }) { Text("Cancelar") }
+            },
+        )
+    }
+
     if (showAddToPlaylistDialog) {
         if (batchPendingPlaylist != null) {
             AddToPlaylistFromHomeDialog(
@@ -1180,6 +1221,9 @@ fun HomeScreen(
             else sortedAudioFolders.size
         }
         selectedTab == MediaTab.PLAYLISTS -> sortedPlaylists.size
+        selectedTab == MediaTab.FOLDERS -> sortedVideoFolders.size + sortedAudioFolders.size
+        selectedTab == MediaTab.ARTISTS -> audios.map { it.artist.ifBlank { "Desconocido" } }.distinct().size
+        selectedTab == MediaTab.ALBUMS -> audios.map { it.album.ifBlank { "Sin álbum" } }.distinct().size
         selectedTab == MediaTab.HISTORY -> sortedHistory.size
         else -> currentFolders.size
     }
@@ -1450,6 +1494,23 @@ fun HomeScreen(
         floatingActionButton = {
             if (!hasPermission) {
                 ExtendedFloatingActionButton(modifier = Modifier.padding(bottom = 80.dp), text = { Text(stringResource(R.string.grant_access)) }, icon = { Icon(Icons.Default.AddCircle, null) }, onClick = { launcher.launch(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) arrayOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)) }, containerColor = Color.White, contentColor = Color(0xFF1A1A1A), shape = RoundedCornerShape(16.dp))
+            } else if (selectedTab == MediaTab.PLAYLISTS &&
+                currentSelectedFolder == null &&
+                selectedPlaylistForDetails == null &&
+                !showFullHistoryScreen
+            ) {
+                ExtendedFloatingActionButton(
+                    modifier = Modifier.padding(bottom = 80.dp),
+                    text = { Text("Nueva lista") },
+                    icon = { Icon(Icons.Default.Add, null) },
+                    onClick = {
+                        newPlaylistName = ""
+                        showNewPlaylistDialog = true
+                    },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shape = RoundedCornerShape(16.dp),
+                )
             }
         }
     ) { padding ->

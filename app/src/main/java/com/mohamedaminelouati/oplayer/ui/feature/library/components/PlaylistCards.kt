@@ -34,6 +34,8 @@ fun PlaylistListItem(
     playlist: Playlist,
     onClick: () -> Unit,
     onDelete: () -> Unit,
+    isPrivate: Boolean = false,
+    onTogglePrivate: () -> Unit = {},
     isSelectionMode: Boolean = false,
     isSelected: Boolean = false,
     onToggleSelect: () -> Unit = {}
@@ -92,6 +94,14 @@ fun PlaylistListItem(
                     )
                 }
             } else {
+                if (isPrivate) {
+                    Icon(
+                        imageVector = Icons.Default.Lock,
+                        contentDescription = "Privado",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
                 Box {
                     IconButton(onClick = { showMenu = true }) {
                         Icon(
@@ -105,6 +115,14 @@ fun PlaylistListItem(
                         expanded = showMenu,
                         onDismissRequest = { showMenu = false }
                     ) {
+                        DropdownMenuItem(
+                            text = { Text(if (isPrivate) "Quitar privada" else "Marcar privada") },
+                            onClick = {
+                                showMenu = false
+                                onTogglePrivate()
+                            },
+                            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                        )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_delete_playlist)) },
                             onClick = {
@@ -126,6 +144,8 @@ fun PlaylistGridCard(
     playlist: Playlist,
     onClick: () -> Unit,
     onDelete: () -> Unit,
+    isPrivate: Boolean = false,
+    onTogglePrivate: () -> Unit = {},
     aspectRatio: Float = 1f,
     isSelectionMode: Boolean = false,
     isSelected: Boolean = false,
@@ -154,6 +174,14 @@ fun PlaylistGridCard(
     ) {
         val truncation = LocalTextTruncationMode.current
         Box(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+            if (isPrivate) {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = "Privado",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp).align(Alignment.TopEnd),
+                )
+            }
             Text(
                 text = playlist.name,
                 style = MaterialTheme.typography.titleMedium,
@@ -209,6 +237,14 @@ fun PlaylistGridCard(
                         expanded = showMenu,
                         onDismissRequest = { showMenu = false }
                     ) {
+                        DropdownMenuItem(
+                            text = { Text(if (isPrivate) "Quitar privada" else "Marcar privada") },
+                            onClick = {
+                                showMenu = false
+                                onTogglePrivate()
+                            },
+                            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                        )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_delete_playlist)) },
                             onClick = {

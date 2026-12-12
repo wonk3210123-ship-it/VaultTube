@@ -2,6 +2,7 @@ package com.mohamedaminelouati.oplayer.ui.feature.player
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,6 +29,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mohamedaminelouati.oplayer.R
 import com.mohamedaminelouati.oplayer.media.PlayerRepeatMode
+
+enum class ControlsStyle { CLASSIC, COMPACT }
+
+val LocalControlsStyle = compositionLocalOf { ControlsStyle.CLASSIC }
 
 /**
  * Fila de controles de reproduccion compartida por el reproductor local y el de
@@ -56,16 +62,87 @@ fun MusicPlayerControls(
     onPrimaryColor: Color = Color.Black,
     showNavigationBarPadding: Boolean = false,
 ) {
-    Box(
+    val compact = LocalControlsStyle.current == ControlsStyle.COMPACT
+    val playSize = if (compact) 64.dp else 76.dp
+    val playIconSize = if (compact) 32.dp else 40.dp
+    val sideIconSize = if (compact) 30.dp else 36.dp
+    val sideButtonSize = if (compact) 40.dp else 48.dp
+    val centerSpacer = if (compact) 72.dp else 84.dp
+    val verticalPadding = if (compact) 6.dp else 12.dp
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .then(if (showNavigationBarPadding) Modifier.navigationBarsPadding() else Modifier)
-            .padding(horizontal = 8.dp, vertical = 12.dp),
+            .padding(horizontal = 8.dp, vertical = verticalPadding),
     ) {
-        Row(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // VT-436: el icono mide 36 dp pero el boton conserva las 48 dp
+                    // minimas de area tactil que pide la guia de accesibilidad.
+                    IconButton(
+                        onClick = onPreviousClick,
+                        enabled = hasPrevious,
+                        modifier = Modifier.size(sideButtonSize),
+                    ) {
+                        Icon(
+                            Icons.Default.SkipPrevious,
+                            contentDescription = stringResource(R.string.action_previous),
+                            modifier = Modifier.size(sideIconSize),
+                            tint = if (hasPrevious) Color.White else Color.White.copy(alpha = 0.3f),
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.size(centerSpacer))
+
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(
+                        onClick = onNextClick,
+                        enabled = hasNext,
+                        modifier = Modifier.size(sideButtonSize),
+                    ) {
+                        Icon(
+                            Icons.Default.SkipNext,
+                            contentDescription = stringResource(R.string.action_next),
+                            modifier = Modifier.size(sideIconSize),
+                            tint = if (hasNext) Color.White else Color.White.copy(alpha = 0.3f),
+                        )
+                    }
+                }
+            }
+
+            FilledIconButton(
+                onClick = onPlayPauseClick,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(playSize),
+                shape = CircleShape,
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = Color.White,
+                    contentColor = onPrimaryColor,
+                ),
+            ) {
+                Icon(
+                    if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    contentDescription = stringResource(R.string.action_play_pause),
+                    modifier = Modifier.size(playIconSize),
+                )
+            }
+        }
+
+        if (onCyclePlaybackMode != null || onCycleRepeatMode != null) {
             Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onCyclePlaybackMode != null) {
@@ -81,62 +158,8 @@ fun MusicPlayerControls(
                         activeColor = activeColor,
                     )
                 }
-                // VT-436: el icono mide 36 dp pero el boton conserva las 48 dp
-                // minimas de area tactil que pide la guia de accesibilidad.
-                IconButton(
-                    onClick = onPreviousClick,
-                    enabled = hasPrevious,
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Icon(
-                        Icons.Default.SkipPrevious,
-                        contentDescription = stringResource(R.string.action_previous),
-                        modifier = Modifier.size(36.dp),
-                        tint = if (hasPrevious) Color.White else Color.White.copy(alpha = 0.3f),
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.size(84.dp))
-
-            Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(
-                    onClick = onNextClick,
-                    enabled = hasNext,
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Icon(
-                        Icons.Default.SkipNext,
-                        contentDescription = stringResource(R.string.action_next),
-                        modifier = Modifier.size(36.dp),
-                        tint = if (hasNext) Color.White else Color.White.copy(alpha = 0.3f),
-                    )
-                }
             }
         }
-
-        FilledIconButton(
-            onClick = onPlayPauseClick,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(76.dp),
-            shape = CircleShape,
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = Color.White,
-                contentColor = onPrimaryColor,
-            ),
-        ) {
-            Icon(
-                if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                contentDescription = stringResource(R.string.action_play_pause),
-                modifier = Modifier.size(40.dp),
-            )
-        }
-
     }
 }
 

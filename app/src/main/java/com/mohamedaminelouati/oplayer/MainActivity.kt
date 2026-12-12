@@ -624,6 +624,10 @@ fun MainScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.LaunchedEffect(Unit) {
         com.mohamedaminelouati.oplayer.data.UserProfilePreferences.init(context)
+        com.mohamedaminelouati.oplayer.data.HiddenMediaStore.init(context)
+        com.mohamedaminelouati.oplayer.data.TrashStore.init(context)
+        com.mohamedaminelouati.oplayer.data.PrivatePlaylistStore.init(context)
+        com.mohamedaminelouati.oplayer.data.MetadataOverridesStore.init(context)
     }
     val userProfile by com.mohamedaminelouati.oplayer.data.UserProfilePreferences.state.collectAsStateWithLifecycle()
     if (!userProfile.onboardingDone) {
@@ -661,6 +665,7 @@ fun MainScreen(
     val youtubeState = remember { YouTubeSectionState() }
     val youtubeMusicState = remember { YouTubeSectionState() }
     val reduceMotion = rememberReduceMotion()
+    val isShortsActive = section == AppSection.YOUTUBE && youtubeState.selectedTab == YouTubeSectionState.SHORTS_TAB
     val sectionGate = rememberSectionScrollGate()
     val pagerState = rememberPagerState(
         initialPage = AppSection.indexOf(section),
@@ -678,7 +683,8 @@ fun MainScreen(
     // Y tocar la barra mueve el pager hasta la seccion elegida.
     LaunchedEffect(section) {
         val target = AppSection.indexOf(section)
-        if (pagerState.currentPage != target) pagerState.animateScrollToPage(target)
+        val alreadySettled = pagerState.currentPage == target && pagerState.currentPageOffsetFraction == 0f
+        if (!alreadySettled) pagerState.animateScrollToPage(target)
     }
 
     val mainBarItems = listOf(
@@ -693,7 +699,7 @@ fun MainScreen(
             Column {
                 // VT-435: con "reducir movimiento" no se anima el mini reproductor.
                 AnimatedVisibility(
-                    visible = currentMediaItem != null && !isSelectionActive,
+                    visible = currentMediaItem != null && !isSelectionActive && !isShortsActive,
                     enter = if (reduceMotion) EnterTransition.None
                     else slideInVertically(initialOffsetY = { it }) + fadeIn(),
                     exit = if (reduceMotion) ExitTransition.None

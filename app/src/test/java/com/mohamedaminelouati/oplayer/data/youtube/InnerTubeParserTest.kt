@@ -111,6 +111,34 @@ class InnerTubeParserTest {
         assertEquals("song123", item.videoId)
         assertEquals("Canción 1", item.title)
         assertEquals("Cantante", item.channel)
-        assertEquals(YouTubeKind.VIDEO, item.kind)
+        assertEquals(YouTubeKind.SONG, item.kind)
+        assertTrue(item.isPlayable)
+    }
+
+    @Test
+    fun `musicOnlyItems descarta tarjetas de video y conserva canciones`() {
+        val items = listOf(
+            YouTubeItem("v1", "Video suelto", "", null, null, kind = YouTubeKind.VIDEO),
+            YouTubeItem("s1", "Canción", "", null, null, kind = YouTubeKind.SONG),
+            YouTubeItem("a1", "Álbum", "", null, null, kind = YouTubeKind.ALBUM, browseId = "OLAK5uy_a1"),
+        )
+
+        val music = items.musicOnlyItems()
+
+        assertEquals(listOf("s1", "a1"), music.map { it.videoId })
+    }
+
+    @Test
+    fun `musicOnlyShelves elimina estantes que quedan sin musica`() {
+        val shelves = listOf(
+            YouTubeShelf("Solo videos", listOf(YouTubeItem("v1", "Video", "", null, null, kind = YouTubeKind.VIDEO))),
+            YouTubeShelf("Mix", listOf(YouTubeItem("s1", "Canción", "", null, null, kind = YouTubeKind.SONG))),
+        )
+
+        val music = shelves.musicOnlyShelves()
+
+        assertEquals(1, music.size)
+        assertEquals("Mix", music.first().title)
+        assertEquals(listOf("s1"), music.first().items.map { it.videoId })
     }
 }

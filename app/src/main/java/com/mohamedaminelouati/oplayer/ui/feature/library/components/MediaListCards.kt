@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -125,7 +126,14 @@ fun VideoListItem(
                     modifier = Modifier
                         .size(56.dp)
                         .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.align(Alignment.Center).size(24.dp),
+                    )
                     val context = LocalContext.current
                     val imageRequest = remember(video.id, coverUrl) {
                         if (coverUrl != null) {
@@ -143,7 +151,9 @@ fun VideoListItem(
                                 rememberSharedContentState(key = "video_thumb_${video.uri}"),
                                 animatedVisibilityScope = animatedVisibilityScope
                             ),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Crop,
+                        error = ColorPainter(Color.Transparent),
+                        placeholder = ColorPainter(Color.Transparent),
                     )
 
                     if (isPlaying) {
@@ -281,6 +291,28 @@ fun VideoListItem(
                                     MediaUtils.shareMedia(context, listOf(video.uri), "video/*")
                                 },
                                 leadingIcon = { Icon(Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Ocultar") },
+                                onClick = {
+                                    showMenu = false
+                                    com.mohamedaminelouati.oplayer.data.HiddenMediaStore.toggle(
+                                        context,
+                                        video.uri.toString(),
+                                    )
+                                },
+                                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Mover a papelera") },
+                                onClick = {
+                                    showMenu = false
+                                    com.mohamedaminelouati.oplayer.data.TrashStore.moveToTrash(
+                                        context,
+                                        video.uri.toString(),
+                                    )
+                                },
+                                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.menu_information)) },
@@ -566,6 +598,28 @@ fun AudioListItem(
                                 MediaUtils.shareMedia(context, listOf(audio.uri), "audio/*")
                             },
                             leadingIcon = { Icon(Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Ocultar") },
+                            onClick = {
+                                showMenu = false
+                                com.mohamedaminelouati.oplayer.data.HiddenMediaStore.toggle(
+                                    context,
+                                    audio.uri.toString(),
+                                )
+                            },
+                            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Mover a papelera") },
+                            onClick = {
+                                showMenu = false
+                                com.mohamedaminelouati.oplayer.data.TrashStore.moveToTrash(
+                                    context,
+                                    audio.uri.toString(),
+                                )
+                            },
+                            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.menu_information)) },

@@ -49,6 +49,10 @@ import coil.request.videoFrameMillis
 import com.mohamedaminelouati.oplayer.util.MediaUtils
 import kotlinx.coroutines.delay
 
+private val AUDIO_MINI_HEIGHT = 48.dp
+private val AUDIO_MINI_CORNER = 16.dp
+private val AUDIO_MINI_ARTWORK = 40.dp
+
 @Composable
 fun AudioMiniPlayer(
     mediaItem: MediaItem,
@@ -64,6 +68,7 @@ fun AudioMiniPlayer(
     var hasNext by remember { mutableStateOf(mediaController?.hasNextMediaItem() ?: false) }
     var hasPrevious by remember { mutableStateOf(mediaController?.hasPreviousMediaItem() ?: false) }
     var shuffleEnabled by remember { mutableStateOf(mediaController?.shuffleModeEnabled ?: false) }
+    var showRemaining by remember { mutableStateOf(false) }
 
     LaunchedEffect(isPlaying, mediaItem, mediaController) {
         val player = mediaController ?: return@LaunchedEffect
@@ -111,12 +116,12 @@ fun AudioMiniPlayer(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(64.dp)
+            .height(AUDIO_MINI_HEIGHT)
             .shadow(
                 elevation = 0.dp,
-                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
+                shape = RoundedCornerShape(topStart = AUDIO_MINI_CORNER, topEnd = AUDIO_MINI_CORNER)
             )
-            .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+            .clip(RoundedCornerShape(topStart = AUDIO_MINI_CORNER, topEnd = AUDIO_MINI_CORNER))
             .clickable { onBarClick() }
             .pointerInput(Unit) {
                 var totalDragX = 0f
@@ -147,7 +152,7 @@ fun AudioMiniPlayer(
                 )
             },
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.86f),
-        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+        shape = RoundedCornerShape(topStart = AUDIO_MINI_CORNER, topEnd = AUDIO_MINI_CORNER),
         border = BorderStroke(
             width = 0.5.dp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
@@ -175,7 +180,7 @@ fun AudioMiniPlayer(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(AUDIO_MINI_ARTWORK)
                         .graphicsLayer {
                             scaleX = artworkScale * bounce
                             scaleY = artworkScale * bounce
@@ -234,15 +239,17 @@ fun AudioMiniPlayer(
                         color = MaterialTheme.colorScheme.onSurface,
                         behaviour = MarqueeBehaviour.ELLIPSIS_ONLY,
                     )
-                    if (mediaArtist.isNotBlank()) {
-                        Text(
-                            text = mediaArtist,
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        )
-                    }
+                    val timeText = MediaUtils.formatDuration(
+                        if (showRemaining) (duration - position).coerceAtLeast(0L) else position,
+                    )
+                    Text(
+                        text = if (mediaArtist.isNotBlank()) "$mediaArtist · $timeText" else timeText,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.clickable { showRemaining = !showRemaining },
+                    )
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {

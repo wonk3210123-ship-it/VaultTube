@@ -625,6 +625,10 @@ class ThemePreferences(private val context: Context) {
     }
 
     fun getFolderViewMode(folderKey: String, defaultMode: Int? = null): Flow<Int> = context.dataStore.data.map { preferences ->
+        val userOverride = preferences[booleanPreferencesKey("view_mode_user_$folderKey")] == true
+        if (!userOverride && folderKey == "tab_videos") {
+            return@map 2
+        }
         val mode = preferences[intPreferencesKey("view_mode_$folderKey")]
         if (mode != null) {
             mode
@@ -639,6 +643,26 @@ class ThemePreferences(private val context: Context) {
         context.dataStore.edit { preferences ->
             preferences[intPreferencesKey("view_mode_$folderKey")] = mode
             preferences[booleanPreferencesKey("grid_view_$folderKey")] = (mode != 0)
+            preferences[booleanPreferencesKey("view_mode_user_$folderKey")] = true
+        }
+    }
+
+    /**
+     * Densidad de la biblioteca medida en el estudio: Audios en rejilla de dos
+     * columnas y Videos a una columna 16:9. Se aplica en cada arranque hasta que
+     * el usuario cambie la vista de esa pestaña; a partir de ahi se respeta su
+     * eleccion. Es idempotente para que un cierre del proceso no la deshaga.
+     */
+    suspend fun applyLibraryStudyLayoutOnce() {
+        context.dataStore.edit { preferences ->
+            if (preferences[booleanPreferencesKey("view_mode_user_tab_audios")] != true) {
+                preferences[intPreferencesKey("view_mode_tab_audios")] = 0
+                preferences[booleanPreferencesKey("grid_view_tab_audios")] = false
+            }
+            if (preferences[booleanPreferencesKey("view_mode_user_tab_videos")] != true) {
+                preferences[intPreferencesKey("view_mode_tab_videos")] = 2
+                preferences[booleanPreferencesKey("grid_view_tab_videos")] = true
+            }
         }
     }
 

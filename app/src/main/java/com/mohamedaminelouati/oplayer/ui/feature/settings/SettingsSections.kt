@@ -1514,7 +1514,7 @@ fun SettingsPlaybackSection(
                 val controlsStyle by audioViewModel.controlsStyle.collectAsStateWithLifecycle()
                 SettingHeader(
                     title = "Estilo de los controles",
-                    subtitle = "Clásico, compacto o extendido",
+                    subtitle = "Clásico o compacto",
                     icon = Icons.Default.Tune
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -1522,7 +1522,6 @@ fun SettingsPlaybackSection(
                     val styles = listOf(
                         "classic" to "Clásico",
                         "compact" to "Compacto",
-                        "extended" to "Extendido",
                     )
                     styles.forEachIndexed { index, (key, label) ->
                         SettingsSegmentedButton(
@@ -1532,6 +1531,81 @@ fun SettingsPlaybackSection(
                             count = styles.size,
                             label = label
                         )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+                val settingsContext = androidx.compose.ui.platform.LocalContext.current
+                val hiddenMedia by com.mohamedaminelouati.oplayer.data.HiddenMediaStore.hidden
+                    .collectAsStateWithLifecycle()
+                SettingHeader(
+                    title = "Archivos ocultos",
+                    subtitle = if (hiddenMedia.isEmpty()) {
+                        "No hay archivos ocultos"
+                    } else {
+                        "${hiddenMedia.size} elementos ocultos"
+                    },
+                    icon = Icons.Default.Lock,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                hiddenMedia.forEach { hiddenUri ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = hiddenUri.substringAfterLast('/'),
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            onClick = {
+                                com.mohamedaminelouati.oplayer.data.HiddenMediaStore.restore(
+                                    settingsContext,
+                                    hiddenUri,
+                                )
+                            },
+                        ) { Text("Restaurar") }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+                val trashedMedia by com.mohamedaminelouati.oplayer.data.TrashStore.trashed
+                    .collectAsStateWithLifecycle()
+                SettingHeader(
+                    title = "Papelera",
+                    subtitle = if (trashedMedia.isEmpty()) "Vacía" else "${trashedMedia.size} elementos",
+                    icon = Icons.Default.Delete,
+                )
+                if (trashedMedia.isNotEmpty()) {
+                    TextButton(
+                        onClick = {
+                            com.mohamedaminelouati.oplayer.data.TrashStore.empty(settingsContext)
+                        },
+                    ) { Text("Vaciar papelera") }
+                }
+                trashedMedia.forEach { trashedUri ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = trashedUri.substringAfterLast('/'),
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            onClick = {
+                                com.mohamedaminelouati.oplayer.data.TrashStore.restore(
+                                    settingsContext,
+                                    trashedUri,
+                                )
+                            },
+                        ) { Text("Restaurar") }
                     }
                 }
             }

@@ -253,8 +253,8 @@
     <string name="setting_speed_scope_sub">Aplicar la velocidad globalmente o por carpeta</string>
     <string name="setting_up_next_expanded">Expandir lista A continuación por defecto</string>
     <string name="setting_up_next_expanded_sub">Abrir la cola A continuación completamente expandida en modo vertical</string>
-    <string name="setting_volume_boost">Amplificación de volumen (200%)</string>
-    <string name="setting_volume_boost_sub">Permitir amplificación de volumen hasta 200% mediante gestos</string>
+    <string name="setting_volume_boost">Amplificación de volumen (300%)</string>
+    <string name="setting_volume_boost_sub">Permitir amplificación de volumen hasta 300% mediante gestos</string>
     <string name="setting_audio_normalization">Normalización de audio</string>
     <string name="setting_audio_normalization_sub">Equilibrar y nivelar el volumen entre diferentes archivos</string>
     <string name="setting_normalization_level">Nivel objetivo</string>

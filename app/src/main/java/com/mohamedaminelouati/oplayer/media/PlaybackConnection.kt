@@ -33,6 +33,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private const val FADE_STEPS = 9
+private const val FADE_STEP_MILLIS = 20L
+
 @Singleton
 class PlaybackConnection @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -69,6 +72,7 @@ class PlaybackConnection @Inject constructor(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var progressJob: Job? = null
+    private var volumeFadeJob: Job? = null
 
     init {
         scope.launch {
@@ -298,10 +302,63 @@ class PlaybackConnection @Inject constructor(
         if (controller.playbackState == Player.STATE_ENDED) {
             controller.seekTo(0L)
         }
+        volumeFadeJob?.cancel()
+        controller.volume = 0f
         controller.play()
+        volumeFadeJob = scope.launch {
+            repeat(FADE_STEPS) { step ->
+                delay(FADE_STEP_MILLIS)
+                controller.volume = (step + 1).toFloat() / FADE_STEPS
+            }
+        }
     }
-    fun pause() = _mediaController.value?.pause()
+
+    fun pause() {
+        val controller = _mediaController.value ?: return
+        volumeFadeJob?.cancel()
+        volumeFadeJob = scope.launch {
+            repeat(FADE_STEPS) { step ->
+                controller.volume = 1f - (step + 1).toFloat() / FADE_STEPS
+                delay(FADE_STEP_MILLIS)
+            }
+            controller.pause()
+            controller.volume = 1f
+        }
+    }
     fun stop() = _mediaController.value?.stop()
+
+    /** Inserta un medio justo después del actual (VT-280). */
+    fun enqueueNext(uri: String, title: String, isVideo: Boolean) {
+        val controller = _mediaController.value ?: return
+        val index = (controller.currentMediaItemIndex + 1)
+            .coerceIn(0, controller.mediaItemCount)
+        controller.addMediaItem(index, buildQueueItem(uri, title, isVideo))
+    }
+
+    /** Añade un medio al final de la cola (VT-280). */
+    fun enqueueEnd(uri: String, title: String, isVideo: Boolean) {
+        val controller = _mediaController.value ?: return
+        controller.addMediaItem(buildQueueItem(uri, title, isVideo))
+    }
+
+    private fun buildQueueItem(uri: String, title: String, isVideo: Boolean): MediaItem {
+        val metadata = androidx.media3.common.MediaMetadata.Builder()
+            .setTitle(title)
+            .setMediaType(
+                if (isVideo) {
+                    androidx.media3.common.MediaMetadata.MEDIA_TYPE_VIDEO
+                } else {
+                    androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC
+                },
+            )
+            .build()
+        return MediaItem.Builder()
+            .setUri(uri)
+            .setMediaId(uri)
+            .setMimeType(if (isVideo) "video/*" else "audio/*")
+            .setMediaMetadata(metadata)
+            .build()
+    }
 
     /**
      * Reproduce un enlace remoto (YouTube) usando el mismo servicio Media3.

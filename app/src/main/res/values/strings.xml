@@ -255,8 +255,8 @@
     <string name="setting_speed_scope_sub">Apply playback speed globally or per folder</string>
     <string name="setting_up_next_expanded">Expand Up Next list by default</string>
     <string name="setting_up_next_expanded_sub">Open the Up Next queue fully expanded in portrait mode</string>
-    <string name="setting_volume_boost">Volume Boost (200%)</string>
-    <string name="setting_volume_boost_sub">Allow volume amplification up to 200% using gestures</string>
+    <string name="setting_volume_boost">Volume Boost (300%)</string>
+    <string name="setting_volume_boost_sub">Allow volume amplification up to 300% using gestures</string>
     <string name="setting_audio_normalization">Audio Normalization</string>
     <string name="setting_audio_normalization_sub">Balance and equalize volume levels across different media</string>
     <string name="setting_normalization_level">Target Level</string>

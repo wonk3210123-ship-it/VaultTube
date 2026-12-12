@@ -10,7 +10,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 
-enum class YouTubeKind { VIDEO, SHORT, ALBUM, ARTIST, PLAYLIST, MIX }
+enum class YouTubeKind { VIDEO, SHORT, SONG, ALBUM, ARTIST, PLAYLIST, MIX }
 
 data class YouTubeItem(
     val videoId: String,
@@ -23,7 +23,7 @@ data class YouTubeItem(
     val kind: YouTubeKind = YouTubeKind.VIDEO,
     val browseId: String? = null,
 ) {
-    val isPlayable: Boolean get() = kind == YouTubeKind.VIDEO || kind == YouTubeKind.SHORT
+    val isPlayable: Boolean get() = kind == YouTubeKind.VIDEO || kind == YouTubeKind.SHORT || kind == YouTubeKind.SONG
     val stableKey: String get() = browseId ?: videoId.ifBlank { "$kind:$title" }
 }
 
@@ -31,6 +31,14 @@ data class YouTubeShelf(
     val title: String,
     val items: List<YouTubeItem>,
 )
+
+internal fun List<YouTubeItem>.musicOnlyItems(): List<YouTubeItem> =
+    filterNot { it.kind == YouTubeKind.VIDEO }
+
+internal fun List<YouTubeShelf>.musicOnlyShelves(): List<YouTubeShelf> = mapNotNull { shelf ->
+    val music = shelf.items.musicOnlyItems()
+    if (music.isEmpty()) null else shelf.copy(items = music)
+}
 
 data class YouTubePage(
     val items: List<YouTubeItem>,
@@ -198,9 +206,9 @@ object InnerTubeClient {
                 }
             }
         if (results.isEmpty()) {
-            val fallback = LinkedHashMap<String, YouTubeItem>()
-            collectVideoRenderers(root, fallback, 0)
-            results.putAll(fallback)
+            val all = LinkedHashMap<String, YouTubeItem>()
+            collectVideoRenderers(root, all, 0)
+            results.putAll(all.values.toList().musicOnlyItems().associateBy { it.stableKey })
         }
         return results.values.toList()
     }
@@ -217,7 +225,7 @@ object InnerTubeClient {
         val root = post("$MUSIC_BROWSE_URL?key=$API_KEY", body)
         val shelves = mutableListOf<YouTubeShelf>()
         collectShelves(root, shelves)
-        return shelves to findContinuationToken(root)
+        return shelves.musicOnlyShelves() to findContinuationToken(root)
     }
 
     /** Inicio adicional de YouTube Music para el scroll infinito. */
@@ -259,7 +267,7 @@ object InnerTubeClient {
         val shelves = mutableListOf<YouTubeShelf>()
         collectShelves(root, shelves)
         if (shelves.isEmpty()) fallbackShelf(root)?.let { shelves.add(it) }
-        return shelves
+        return shelves.musicOnlyShelves()
     }
 
     /**
@@ -355,7 +363,7 @@ object InnerTubeClient {
         val root = post("$MUSIC_BROWSE_URL?key=$API_KEY", body)
         val shelves = mutableListOf<YouTubeShelf>()
         collectShelves(root, shelves)
-        return shelves.filter { it.items.isNotEmpty() }
+        return shelves.musicOnlyShelves().filter { it.items.isNotEmpty() }
     }
 
     /** Página de álbum de YouTube Music: sus canciones en orden. */
@@ -366,7 +374,7 @@ object InnerTubeClient {
         }
         val root = post("$MUSIC_BROWSE_URL?key=$API_KEY", body)
         val items = LinkedHashMap<String, YouTubeItem>()
-        collectVideoRenderers(root, items, 0)
+        collectMusicRenderers(root, items, 0)
         val title = textOf(root.obj("header")?.obj("musicDetailHeaderRenderer")?.obj("title"))
             ?: textOf(root.obj("header")?.obj("musicResponsiveHeaderRenderer")?.obj("title"))
             ?: "Álbum"
@@ -381,7 +389,7 @@ object InnerTubeClient {
         }
         val root = post("$MUSIC_BROWSE_URL?key=$API_KEY", body)
         val out = LinkedHashMap<String, YouTubeItem>()
-        collectVideoRenderers(root, out, 0)
+        collectMusicRenderers(root, out, 0)
         return out.values.toList()
     }
 
@@ -394,7 +402,7 @@ object InnerTubeClient {
         }
         val root = post("$MUSIC_BROWSE_URL?key=$API_KEY", body)
         val out = LinkedHashMap<String, YouTubeItem>()
-        collectVideoRenderers(root, out, 0)
+        collectMusicRenderers(root, out, 0)
         return out.values.toList()
     }
 
@@ -483,6 +491,16 @@ object InnerTubeClient {
         textOf(header.obj("musicCarouselShelfBasicHeaderRenderer")?.obj("title"))?.let { return it }
         textOf(header.obj("musicShelfRenderer")?.obj("title"))?.let { return it }
         return ""
+    }
+
+    private fun collectMusicRenderers(
+        element: JsonElement?,
+        out: MutableMap<String, YouTubeItem>,
+        depth: Int = 0,
+    ) {
+        val collected = LinkedHashMap<String, YouTubeItem>()
+        collectVideoRenderers(element, collected, depth)
+        collected.values.toList().musicOnlyItems().forEach { out.putIfAbsent(it.stableKey, it) }
     }
 
     private fun collectVideoRenderers(
@@ -842,7 +860,7 @@ object InnerTubeClient {
             val thumb = thumbOf(
                 responsive.obj("thumbnail")?.obj("musicThumbnailRenderer")?.obj("thumbnail"),
             ) ?: thumbOf(responsive.obj("thumbnail"))
-            return YouTubeItem(id, title, channel, thumb, duration, kind = YouTubeKind.VIDEO)
+            return YouTubeItem(id, title, channel, thumb, duration, kind = YouTubeKind.SONG)
         }
 
         val twoRow = item.obj("musicTwoRowItemRenderer") ?: return null
@@ -856,10 +874,10 @@ object InnerTubeClient {
             browseId?.startsWith("MPRE") == true -> YouTubeKind.PLAYLIST
             browseId?.startsWith("OLAK5uy_") == true -> YouTubeKind.ALBUM
             browseId?.startsWith("RD") == true -> YouTubeKind.MIX
-            videoId != null -> YouTubeKind.VIDEO
+            videoId != null -> YouTubeKind.SONG
             else -> YouTubeKind.ALBUM
         }
-        val playable = kind == YouTubeKind.VIDEO || kind == YouTubeKind.SHORT
+        val playable = kind == YouTubeKind.VIDEO || kind == YouTubeKind.SHORT || kind == YouTubeKind.SONG
         val thumb = thumbOf(
             twoRow.obj("thumbnail")?.obj("musicThumbnailRenderer")?.obj("thumbnail"),
         ) ?: thumbOf(twoRow.obj("thumbnail"))

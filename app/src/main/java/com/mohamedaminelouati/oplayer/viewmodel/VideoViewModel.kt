@@ -58,6 +58,10 @@ class VideoViewModel @Inject constructor(
     val eqManager: com.mohamedaminelouati.oplayer.media.EqManager
 ) : AndroidViewModel(application) {
 
+    init {
+        viewModelScope.launch { themePreferences.applyLibraryStudyLayoutOnce() }
+    }
+
     val playlists: StateFlow<List<Playlist>> = playlistUseCases.getPlaylists()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -975,13 +979,25 @@ class VideoViewModel @Inject constructor(
         }
     }
 
+    fun enqueueNext(uri: String, title: String) {
+        playbackConnection.enqueueNext(uri, title, isVideo = true)
+    }
+
+    fun enqueueEnd(uri: String, title: String) {
+        playbackConnection.enqueueEnd(uri, title, isVideo = true)
+    }
+
     fun playMixedMedia(items: List<com.mohamedaminelouati.oplayer.data.SearchMediaItem>, startIndex: Int) {
+        val videoItems = items.filterIsInstance<com.mohamedaminelouati.oplayer.data.SearchMediaItem.Video>()
+        if (videoItems.isEmpty()) return
+        val clickedUri = items.getOrNull(startIndex)?.uri
+        val safeIndex = videoItems.indexOfFirst { it.uri == clickedUri }.coerceAtLeast(0)
         viewModelScope.launch {
             val savePosition = themePreferences.savePositionOnQuit.first()
-            val startPos = if (savePosition && startIndex in items.indices) {
-                getSavedPosition(items[startIndex].uri.toString())
+            val startPos = if (savePosition) {
+                getSavedPosition(videoItems[safeIndex].uri.toString())
             } else 0L
-            playbackConnection.playMixedMedia(items, startIndex, startPos)
+            playbackConnection.playMixedMedia(videoItems, safeIndex, startPos)
         }
     }
 

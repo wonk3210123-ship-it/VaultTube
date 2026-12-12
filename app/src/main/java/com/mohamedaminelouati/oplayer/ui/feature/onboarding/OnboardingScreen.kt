@@ -36,16 +36,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.mohamedaminelouati.oplayer.data.AppTheme
+import com.mohamedaminelouati.oplayer.data.ThemePreferences
 import com.mohamedaminelouati.oplayer.data.UserProfile
+import com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle
+import kotlinx.coroutines.launch
 
 private val allGenres = listOf(
     "Pop", "Rock", "Urbano", "Electrónica", "Indie", "Rap", "Jazz",
@@ -78,6 +84,14 @@ fun OnboardingScreen(
     var artists by remember { mutableStateOf(initial.artists) }
     var interests by remember { mutableStateOf(initial.interests) }
     var artistInput by remember { mutableStateOf("") }
+    var appTheme by remember { mutableStateOf(AppTheme.SYSTEM) }
+    var artworkShape by remember { mutableStateOf("rounded") }
+    var controlsStyle by remember { mutableStateOf("classic") }
+    var seekBarStyle by remember { mutableStateOf(SeekBarStyle.LINE.key) }
+
+    val context = LocalContext.current
+    val prefs = remember { ThemePreferences(context) }
+    val scope = rememberCoroutineScope()
 
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) photoUri = uri.toString()
@@ -130,7 +144,7 @@ fun OnboardingScreen(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    repeat(5) { index ->
+                    repeat(9) { index ->
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -292,6 +306,92 @@ fun OnboardingScreen(
                                 }
                             }
                         }
+                        4 -> {
+                            Text("Elige el tema", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Puedes cambiarlo después en Ajustes.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
+                            )
+                            ChoiceChips(
+                                options = listOf(
+                                    AppTheme.SYSTEM.name to "Sistema",
+                                    AppTheme.LIGHT.name to "Claro",
+                                    AppTheme.DARK.name to "Oscuro",
+                                ),
+                                selected = appTheme.name,
+                                onSelect = { key ->
+                                    appTheme = AppTheme.valueOf(key)
+                                    scope.launch { prefs.saveTheme(appTheme) }
+                                },
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            com.mohamedaminelouati.oplayer.ui.theme.ThemePreviewCard()
+                        }
+                        5 -> {
+                            Text("Forma de la carátula", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Así se verán las portadas en el reproductor y en la biblioteca.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
+                            )
+                            ChoiceChips(
+                                options = listOf(
+                                    "rounded" to "Redondeada",
+                                    "square" to "Cuadrada",
+                                    "circle" to "Circular",
+                                    "vinyl" to "Vinilo",
+                                ),
+                                selected = artworkShape,
+                                onSelect = { shape ->
+                                    artworkShape = shape
+                                    scope.launch { prefs.saveArtworkShape(shape) }
+                                },
+                            )
+                        }
+                        6 -> {
+                            Text("Estilo de los controles", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Clásico deja más aire; compacto muestra todo más junto.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
+                            )
+                            ChoiceChips(
+                                options = listOf(
+                                    "classic" to "Clásico",
+                                    "compact" to "Compacto",
+                                ),
+                                selected = controlsStyle,
+                                onSelect = { style ->
+                                    controlsStyle = style
+                                    scope.launch { prefs.saveControlsStyle(style) }
+                                },
+                            )
+                        }
+                        7 -> {
+                            Text("Barra de progreso", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Elige el estilo de la barra del reproductor.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
+                            )
+                            ChoiceChips(
+                                options = listOf(
+                                    SeekBarStyle.LINE.key to "Línea",
+                                    SeekBarStyle.DOTS.key to "Puntos",
+                                    SeekBarStyle.WAVE.key to "Onda",
+                                ),
+                                selected = seekBarStyle,
+                                onSelect = { style ->
+                                    seekBarStyle = style
+                                    scope.launch { prefs.saveSeekBarStyle(style) }
+                                },
+                            )
+                        }
                         else -> {
                             Text("Todo listo", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Text(
@@ -333,13 +433,31 @@ fun OnboardingScreen(
                     Spacer(Modifier.weight(1f))
                     Button(
                         onClick = {
-                            if (step < 4) step++ else finish()
+                            if (step < 8) step++ else finish()
                         },
                     ) {
-                        Text(if (step < 4) "Siguiente" else "Empezar")
+                        Text(if (step < 8) "Siguiente" else "Empezar")
                     }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChoiceChips(
+    options: List<Pair<String, String>>,
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (key, label) ->
+            FilterChip(
+                selected = selected == key,
+                onClick = { onSelect(key) },
+                label = { Text(label) },
+            )
         }
     }
 }

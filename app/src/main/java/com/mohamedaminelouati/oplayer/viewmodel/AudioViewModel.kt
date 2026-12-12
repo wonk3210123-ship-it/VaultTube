@@ -805,13 +805,25 @@ class AudioViewModel @Inject constructor(
         }
     }
 
+    fun enqueueNext(uri: String, title: String) {
+        playbackConnection.enqueueNext(uri, title, isVideo = false)
+    }
+
+    fun enqueueEnd(uri: String, title: String) {
+        playbackConnection.enqueueEnd(uri, title, isVideo = false)
+    }
+
     fun playMixedMedia(items: List<com.mohamedaminelouati.oplayer.data.SearchMediaItem>, startIndex: Int) {
+        val audioItems = items.filterIsInstance<com.mohamedaminelouati.oplayer.data.SearchMediaItem.Audio>()
+        if (audioItems.isEmpty()) return
+        val clickedUri = items.getOrNull(startIndex)?.uri
+        val safeIndex = audioItems.indexOfFirst { it.uri == clickedUri }.coerceAtLeast(0)
         viewModelScope.launch {
             val savePosition = themePreferences.savePositionOnQuit.first()
-            val startPos = if (savePosition && startIndex in items.indices) {
-                getSavedPosition(items[startIndex].uri.toString())
+            val startPos = if (savePosition) {
+                getSavedPosition(audioItems[safeIndex].uri.toString())
             } else 0L
-            playbackConnection.playMixedMedia(items, startIndex, startPos)
+            playbackConnection.playMixedMedia(audioItems, safeIndex, startPos)
         }
     }
 

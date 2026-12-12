@@ -2,7 +2,34 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
+## [1.7.0] — 2026-12-12
+
+### Añadido
+
+- **Biblioteca:** archivos ocultos con restauración, papelera con borrado lógico y listas
+  privadas; avatar del perfil en la cabecera; botón «Nueva lista»; leyenda de pistas en las
+  tarjetas de listas.
+- **Reproductor:** menú Más con cola, temporizador y compartir; chip de velocidad; «A continuación»;
+  deslizar carátula; doble toque favorito; vinilo giratorio; overlay de volumen con EQ; edición
+  de metadatos con sobrescritura local; fundido de volumen al play/pausa; ahorro de energía.
+- **Búsqueda:** por voz, accesos rápidos, sugerencias del historial y filtros por tipo.
+- **Onboarding:** 9 pasos con tema, carátula, controles y barra; `ThemePreviewCard`.
+- **YT Music:** canciones en tarjetas cuadradas y descarte de vídeos sueltos.
+
+### Corregido
+
+- Pager de sección y de biblioteca que podían quedarse a medio camino.
+- Canciones de YT Music pintadas como vídeo 16:9.
+- Preferencia de vista de Audios: abre en lista y respeta el toggle.
+- Botones duplicados en Shorts; vídeos en la pestaña Audios.
+
+### Notas
+
+- Release **sin validar en el teléfono** (ERR-20 abierto: YT Music no abre el reproductor al
+  tocar una canción). No promover a estable hasta probarla.
+
 ## [No publicado]
+
 
 ### Corregido — reproductor colgado y crash de hilo
 

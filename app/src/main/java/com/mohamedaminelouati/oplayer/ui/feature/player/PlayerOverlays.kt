@@ -261,7 +261,8 @@ fun VerticalIndicator(
     visible: Boolean, 
     text: String,
     color: Color = Color.White,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onEqualizerClick: (() -> Unit)? = null,
 ) {
     val animatedValue by animateFloatAsState(targetValue = value)
     AnimatedVisibility(
@@ -302,6 +303,19 @@ fun VerticalIndicator(
             }
             Spacer(modifier = Modifier.height(12.dp))
             Icon(icon, null, tint = Color.White, modifier = Modifier.size(24.dp))
+            if (onEqualizerClick != null) {
+                androidx.compose.material3.IconButton(
+                    onClick = onEqualizerClick,
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Icon(
+                        imageVector = androidx.compose.material.icons.Icons.Default.GraphicEq,
+                        contentDescription = "Ecualizador",
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
         }
     }
 }

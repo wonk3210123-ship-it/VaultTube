@@ -1314,7 +1314,8 @@ fun VideoPlayerScreen(
             visible = isVolumeVisible && !isLocked,
             text = (volume * 100).toInt().toString(),
             color = if (volume > 1f) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
-            modifier = Modifier.align(Alignment.CenterEnd)
+            modifier = Modifier.align(Alignment.CenterEnd),
+            onEqualizerClick = { showEqualizerDialog = true },
         )
         
         VerticalIndicator(

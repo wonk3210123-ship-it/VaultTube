@@ -772,6 +772,9 @@ fun AudioPlayerScreen(
                 }
             }
     ) {
+    val controlsStyleRaw by viewModel.controlsStyle.collectAsStateWithLifecycle(initialValue = "classic")
+    val controlsStyle = if (controlsStyleRaw == "compact") ControlsStyle.COMPACT else ControlsStyle.CLASSIC
+
         Scaffold(
             containerColor = Color.Black,
             topBar = {
@@ -826,6 +829,7 @@ fun AudioPlayerScreen(
         ) { padding ->
             AudioPlayerContent(
                 padding = padding,
+                controlsStyle = controlsStyle,
                 controller = controller,
                 onRetryController = { viewModel.ensureController() },
                 onExitWithoutController = onBack,
@@ -921,7 +925,8 @@ fun AudioPlayerScreen(
             color = if (volume > 1f) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .padding(end = 16.dp)
+                .padding(end = 16.dp),
+            onEqualizerClick = { showEqualizerDialog = true },
         )
         
         VerticalIndicator(

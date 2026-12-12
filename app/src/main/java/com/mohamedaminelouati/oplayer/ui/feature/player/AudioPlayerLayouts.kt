@@ -203,7 +203,8 @@ fun AudioPlayerContent(
     onOpenEqualizer: () -> Unit = {},
     onOpenLyrics: () -> Unit = {},
     onRetryController: () -> Unit = {},
-    onExitWithoutController: () -> Unit = {}
+    onExitWithoutController: () -> Unit = {},
+    controlsStyle: ControlsStyle = ControlsStyle.CLASSIC,
 ) {
     if (controller == null) {
         var slowStart by remember { mutableStateOf(false) }
@@ -363,66 +364,33 @@ fun AudioPlayerContent(
         }
 
         val seekBar: @Composable () -> Unit = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-                androidx.compose.material3.Slider(
-                    value = if (duration > 0) {
-                        val pos = if (pendingSeekPosition >= 0) pendingSeekPosition else currentPosition
-                        pos.toFloat() / duration.toFloat()
-                    } else 0f,
-                    onValueChange = onSeekPreview,
-                    onValueChangeFinished = onSeekFinished,
-                    valueRange = 0f..1f,
-                    thumb = {
-                        Box(
-                            modifier = Modifier
-                                .size(12.dp)
-                                .background(Color.White, CircleShape)
-                        )
-                    },
-                    track = { sliderState ->
-                        androidx.compose.material3.SliderDefaults.Track(
-                            colors = androidx.compose.material3.SliderDefaults.colors(
-                                activeTrackColor = MaterialTheme.colorScheme.primary,
-                                inactiveTrackColor = Color.White.copy(alpha = 0.24f)
-                            ),
-                            sliderState = sliderState,
-                            modifier = Modifier.height(6.dp)
-                        )
-                    }
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = formatDuration(currentPosition),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White.copy(alpha = 0.6f)
-                    )
-                    Text(
-                        text = formatDuration(duration),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White.copy(alpha = 0.6f)
-                    )
-                }
-            }
+            com.mohamedaminelouati.oplayer.ui.common.UnifiedSeekBar(
+                positionMs = if (pendingSeekPosition >= 0) pendingSeekPosition else currentPosition,
+                durationMs = duration,
+                onSeek = { milliseconds ->
+                    onSeekPreview(if (duration > 0) milliseconds.toFloat() / duration.toFloat() else 0f)
+                },
+                onSeeking = { seeking -> if (!seeking) onSeekFinished() },
+                modifier = Modifier.fillMaxWidth(),
+                activeColor = MaterialTheme.colorScheme.primary,
+                inactiveColor = Color.White.copy(alpha = 0.24f),
+            )
         }
 
         val controls: @Composable () -> Unit = {
-            MusicPlayerControls(
-                isPlaying = isPlaying,
-                hasPrevious = hasPrevious,
-                hasNext = hasNext,
-                onPlayPauseClick = onPlayPauseClick,
-                onPreviousClick = { player.seekToPrevious() },
-                onNextClick = { player.seekToNext() },
-                playbackMode = PlaybackMode.of(isShuffle, repeatMode),
-                onCyclePlaybackMode = onCyclePlaybackMode,
-                modifier = Modifier.padding(bottom = if (isLandscape) 8.dp else 32.dp),
-            )
+            androidx.compose.runtime.CompositionLocalProvider(LocalControlsStyle provides controlsStyle) {
+                MusicPlayerControls(
+                    isPlaying = isPlaying,
+                    hasPrevious = hasPrevious,
+                    hasNext = hasNext,
+                    onPlayPauseClick = onPlayPauseClick,
+                    onPreviousClick = { player.seekToPrevious() },
+                    onNextClick = { player.seekToNext() },
+                    playbackMode = PlaybackMode.of(isShuffle, repeatMode),
+                    onCyclePlaybackMode = onCyclePlaybackMode,
+                    modifier = Modifier.padding(bottom = if (isLandscape) 8.dp else 32.dp),
+                )
+            }
         }
 
         val secondaryActions: @Composable () -> Unit = {

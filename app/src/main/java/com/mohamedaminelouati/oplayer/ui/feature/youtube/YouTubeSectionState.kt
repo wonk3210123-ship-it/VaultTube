@@ -11,6 +11,10 @@ import com.mohamedaminelouati.oplayer.data.youtube.YouTubeShelf
  * el inicio y los resultados se conservan al cambiar de sección.
  */
 class YouTubeSectionState {
+    companion object {
+        const val SHORTS_TAB = 1
+    }
+
     var query by mutableStateOf("")
     var items by mutableStateOf<List<YouTubeItem>>(emptyList())
     var shelves by mutableStateOf<List<YouTubeShelf>>(emptyList())

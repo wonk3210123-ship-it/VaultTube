@@ -1,6 +1,15 @@
 package com.mohamedaminelouati.oplayer.ui.feature.player
 
 import androidx.compose.animation.core.animateFloat
+import android.content.Context
+import android.content.Intent
+import android.database.ContentObserver
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -14,19 +23,31 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +63,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,7 +73,7 @@ import coil.compose.AsyncImage
 import com.mohamedaminelouati.oplayer.media.PlaybackConnection
 import kotlinx.coroutines.delay
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun MusicNowPlayingScreen(
     playbackConnection: PlaybackConnection,
@@ -61,6 +83,7 @@ fun MusicNowPlayingScreen(
     val controller by playbackConnection.mediaController.collectAsStateWithLifecycle()
     val currentItem by playbackConnection.currentMediaItem.collectAsStateWithLifecycle()
     val isPlaying by playbackConnection.isPlaying.collectAsStateWithLifecycle()
+    var powerSave by remember { mutableStateOf(false) }
 
     var position by remember { mutableFloatStateOf(0f) }
     var duration by remember { mutableFloatStateOf(0f) }
@@ -87,18 +110,39 @@ fun MusicNowPlayingScreen(
         label = "artTint",
     )
     val beat = rememberBeatPulse(isPlaying)
-    val title = com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(
-        currentItem?.mediaMetadata?.title?.toString(),
-        "Reproduciendo",
+    val vinylTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "vinyl")
+    val vinylRotation by vinylTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(
+                durationMillis = 12000,
+                easing = androidx.compose.animation.core.LinearEasing,
+            ),
+        ),
+        label = "vinylRotation",
     )
-    val artist = currentItem?.mediaMetadata?.artist?.toString().orEmpty()
-    val album = currentItem?.mediaMetadata?.albumTitle?.toString().orEmpty()
+    val overrides by com.mohamedaminelouati.oplayer.data.MetadataOverridesStore.overrides
+        .collectAsStateWithLifecycle()
+    val currentUri = currentItem?.localConfiguration?.uri?.toString()
+    val metadataOverride = currentUri?.let { overrides[it] }
+    val title = metadataOverride?.title?.takeIf { it.isNotBlank() }
+        ?: com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(
+            currentItem?.mediaMetadata?.title?.toString(),
+            "Reproduciendo",
+        )
+    val artist = metadataOverride?.artist?.takeIf { it.isNotBlank() }
+        ?: currentItem?.mediaMetadata?.artist?.toString().orEmpty()
+    val album = metadataOverride?.album?.takeIf { it.isNotBlank() }
+        ?: currentItem?.mediaMetadata?.albumTitle?.toString().orEmpty()
 
     val localContext = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { com.mohamedaminelouati.oplayer.data.ThemePreferences(localContext) }
     val seekBarStyle by prefs.seekBarStyle.collectAsStateWithLifecycle(initialValue = "line")
     val audioViewModel: com.mohamedaminelouati.oplayer.viewmodel.AudioViewModel =
         androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    val controlsStyleRaw by audioViewModel.controlsStyle.collectAsStateWithLifecycle(initialValue = "classic")
+    val controlsStyle = if (controlsStyleRaw == "compact") ControlsStyle.COMPACT else ControlsStyle.CLASSIC
     val favoriteUris by audioViewModel.favoriteUris.collectAsStateWithLifecycle()
     val artworkShape by audioViewModel.artworkShape.collectAsStateWithLifecycle()
     var isFavorite by remember { mutableStateOf(false) }
@@ -118,6 +162,62 @@ fun MusicNowPlayingScreen(
     androidx.compose.runtime.LaunchedEffect(Unit) { appeared = true }
     var showCoverFlow by remember { mutableStateOf(false) }
     var focusMode by rememberSaveable { mutableStateOf(false) }
+    var showSpeedDialog by remember { mutableStateOf(false) }
+    var playbackSpeed by remember { mutableFloatStateOf(1f) }
+    var dragAccumulator by remember { mutableFloatStateOf(0f) }
+    var volumeVisible by remember { mutableStateOf(false) }
+    var volumeFraction by remember { mutableFloatStateOf(0f) }
+    var showMoreSheet by remember { mutableStateOf(false) }
+    var showQueueSheet by remember { mutableStateOf(false) }
+    var showSleepDialog by remember { mutableStateOf(false) }
+    var showMetadataDialog by remember { mutableStateOf(false) }
+    var editTitle by remember { mutableStateOf("") }
+    var editArtist by remember { mutableStateOf("") }
+    var editAlbum by remember { mutableStateOf("") }
+
+    val toggleFavorite: () -> Unit = {
+        val favoriteUri = currentItem?.localConfiguration?.uri?.toString()
+        if (favoriteUri != null) {
+            val next = !isFavorite
+            isFavorite = next
+            audioViewModel.toggleFavorite(
+                mediaUri = favoriteUri,
+                title = title,
+                artist = artist.ifBlank { null },
+                artworkUri = artwork?.toString(),
+                isVideo = false,
+            )
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val powerManager = localContext.getSystemService(Context.POWER_SERVICE) as PowerManager
+        while (true) {
+            powerSave = powerManager.isPowerSaveMode
+            delay(2000)
+        }
+    }
+
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val resolver = localContext.contentResolver
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                val audioManager = localContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                volumeFraction = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max
+                volumeVisible = true
+            }
+        }
+        resolver.registerContentObserver(Settings.System.CONTENT_URI, true, observer)
+        onDispose { resolver.unregisterContentObserver(observer) }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(volumeVisible) {
+        if (volumeVisible) {
+            delay(1500)
+            volumeVisible = false
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         if (artwork != null) {
@@ -133,7 +233,7 @@ fun MusicNowPlayingScreen(
         com.mohamedaminelouati.oplayer.ui.common.MeshGradientBackground(
             primary = animatedTint,
             secondary = tintSecondary,
-            beat = beat,
+            beat = if (powerSave) 0f else beat,
         )
 
         Column(
@@ -156,6 +256,9 @@ fun MusicNowPlayingScreen(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
                     )
+                    IconButton(onClick = { showMoreSheet = true }) {
+                        Icon(Icons.Default.MoreVert, contentDescription = "Más opciones")
+                    }
                     IconButton(onClick = { focusMode = true }) {
                         Icon(Icons.Default.Fullscreen, contentDescription = "Modo Focus")
                     }
@@ -188,9 +291,28 @@ fun MusicNowPlayingScreen(
                         scaleX = coverScale
                         scaleY = coverScale
                         alpha = coverScale
+                        if (artworkShape == "vinyl" && isPlaying) rotationZ = vinylRotation
+                    }
+                    .pointerInput(controller) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { dragAccumulator = 0f },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                dragAccumulator += dragAmount
+                            },
+                            onDragEnd = {
+                                if (dragAccumulator > 120f) {
+                                    controller?.seekToPreviousMediaItem()
+                                } else if (dragAccumulator < -120f) {
+                                    controller?.seekToNextMediaItem()
+                                }
+                                dragAccumulator = 0f
+                            },
+                        )
                     }
                     .combinedClickable(
                         onClick = {},
+                        onDoubleClick = { toggleFavorite() },
                         onLongClick = { showCoverFlow = true },
                     )
                     // VT-509: forma de caratula elegida en Ajustes.
@@ -244,16 +366,7 @@ fun MusicNowPlayingScreen(
                         }
                         com.mohamedaminelouati.oplayer.ui.common.AnimatedHeart(
                             isFavorite = isFavorite,
-                            onCheckedChange = {
-                                isFavorite = it
-                                audioViewModel.toggleFavorite(
-                                    mediaUri = favoriteUri,
-                                    title = title,
-                                    artist = artist.ifBlank { null },
-                                    artworkUri = artwork?.toString(),
-                                    isVideo = false,
-                                )
-                            },
+                            onCheckedChange = { toggleFavorite() },
                             modifier = Modifier.padding(start = 8.dp),
                         )
                     }
@@ -296,35 +409,234 @@ fun MusicNowPlayingScreen(
                 animate = isPlaying,
             )
 
+            Spacer(Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
+                AssistChip(
+                    onClick = { showSpeedDialog = true },
+                    label = {
+                        Text(
+                            String.format(java.util.Locale.US, "%.2f×", playbackSpeed),
+                        )
+                    },
+                )
+                val nextTitle = controller?.let { player ->
+                    val nextIndex = player.currentMediaItemIndex + 1
+                    if (nextIndex < player.mediaItemCount) {
+                        player.getMediaItemAt(nextIndex).mediaMetadata.title?.toString()
+                    } else {
+                        null
+                    }
+                }
+                if (!nextTitle.isNullOrBlank()) {
+                    Text(
+                        text = "A continuación: $nextTitle",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
             Spacer(Modifier.height(12.dp))
 
-            MusicPlayerControls(
-                isPlaying = isPlaying,
-                hasPrevious = (controller?.mediaItemCount ?: 0) > 1 ||
-                    (controller?.hasPreviousMediaItem() ?: false),
-                hasNext = (controller?.mediaItemCount ?: 0) > 1 ||
-                    (controller?.hasNextMediaItem() ?: false),
-                onPlayPauseClick = { if (isPlaying) controller?.pause() else controller?.play() },
-                onPreviousClick = {
-                    if ((controller?.mediaItemCount ?: 0) > 1) {
-                        controller?.seekToPreviousMediaItem()
-                    } else {
-                        controller?.seekToPrevious()
-                    }
-                },
-                onNextClick = {
-                    if ((controller?.mediaItemCount ?: 0) > 1) {
-                        controller?.seekToNextMediaItem()
-                    } else {
-                        controller?.seekToNext()
-                    }
-                },
-                playbackMode = controller.currentPlaybackMode(),
-                onCyclePlaybackMode = { controller?.cyclePlaybackMode() },
-                activeColor = animatedTint,
-                showNavigationBarPadding = true,
-            )
+            androidx.compose.runtime.CompositionLocalProvider(LocalControlsStyle provides controlsStyle) {
+                MusicPlayerControls(
+                    isPlaying = isPlaying,
+                    hasPrevious = (controller?.mediaItemCount ?: 0) > 1 ||
+                        (controller?.hasPreviousMediaItem() ?: false),
+                    hasNext = (controller?.mediaItemCount ?: 0) > 1 ||
+                        (controller?.hasNextMediaItem() ?: false),
+                    onPlayPauseClick = { if (isPlaying) controller?.pause() else controller?.play() },
+                    onPreviousClick = {
+                        if ((controller?.mediaItemCount ?: 0) > 1) {
+                            controller?.seekToPreviousMediaItem()
+                        } else {
+                            controller?.seekToPrevious()
+                        }
+                    },
+                    onNextClick = {
+                        if ((controller?.mediaItemCount ?: 0) > 1) {
+                            controller?.seekToNextMediaItem()
+                        } else {
+                            controller?.seekToNext()
+                        }
+                    },
+                    playbackMode = controller.currentPlaybackMode(),
+                    onCyclePlaybackMode = { controller?.cyclePlaybackMode() },
+                    activeColor = animatedTint,
+                    showNavigationBarPadding = true,
+                )
+            }
         }
+
+        VerticalIndicator(
+            value = volumeFraction,
+            icon = Icons.AutoMirrored.Filled.VolumeUp,
+            visible = volumeVisible,
+            text = (volumeFraction * 100).toInt().toString(),
+            modifier = Modifier.align(Alignment.CenterEnd),
+        )
+    }
+
+    if (showMetadataDialog) {
+        AlertDialog(
+            onDismissRequest = { showMetadataDialog = false },
+            title = { Text("Editar metadatos") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = editTitle,
+                        onValueChange = { editTitle = it },
+                        label = { Text("Título") },
+                        singleLine = true,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = editArtist,
+                        onValueChange = { editArtist = it },
+                        label = { Text("Artista") },
+                        singleLine = true,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = editAlbum,
+                        onValueChange = { editAlbum = it },
+                        label = { Text("Álbum") },
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val uri = currentUri
+                        if (uri != null) {
+                            com.mohamedaminelouati.oplayer.data.MetadataOverridesStore.save(
+                                localContext,
+                                uri,
+                                com.mohamedaminelouati.oplayer.data.MediaMetadataOverride(
+                                    title = editTitle.trim(),
+                                    artist = editArtist.trim(),
+                                    album = editAlbum.trim(),
+                                ),
+                            )
+                        }
+                        showMetadataDialog = false
+                    },
+                ) { Text("Guardar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showMetadataDialog = false }) { Text("Cancelar") }
+            },
+        )
+    }
+
+    if (showSpeedDialog) {
+        PlaybackSpeedDialog(
+            currentSpeed = playbackSpeed,
+            onDismiss = { showSpeedDialog = false },
+            onConfirm = { newSpeed, _, _ ->
+                playbackSpeed = newSpeed
+                controller?.setPlaybackSpeed(newSpeed)
+                showSpeedDialog = false
+            },
+        )
+    }
+
+    if (showMoreSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showMoreSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                if (artist.isNotBlank()) {
+                    Text(artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Spacer(Modifier.height(12.dp))
+                SheetAction("Cola de reproducción") {
+                    showMoreSheet = false
+                    showQueueSheet = true
+                }
+                SheetAction("Temporizador de sueño") {
+                    showMoreSheet = false
+                    showSleepDialog = true
+                }
+                SheetAction("Editar metadatos") {
+                    showMoreSheet = false
+                    editTitle = title
+                    editArtist = artist
+                    editAlbum = album
+                    showMetadataDialog = true
+                }
+                SheetAction("Compartir") {
+                    showMoreSheet = false
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, "$title · $artist")
+                    }
+                    send.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    localContext.startActivity(Intent.createChooser(send, "Compartir"))
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+    }
+
+    if (showQueueSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(onDismissRequest = { showQueueSheet = false }, sheetState = sheetState) {
+            val count = controller?.mediaItemCount ?: 0
+            val currentIndex = controller?.currentMediaItemIndex ?: 0
+            LazyColumn(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                item {
+                    Text(
+                        "Cola de reproducción",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                }
+                items(count) { index ->
+                    val item = controller?.getMediaItemAt(index)
+                    val isCurrent = index == currentIndex
+                    Text(
+                        text = item?.mediaMetadata?.title?.toString() ?: "Pista ${index + 1}",
+                        color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                controller?.seekTo(index, 0L)
+                                showQueueSheet = false
+                            }
+                            .padding(vertical = 12.dp),
+                    )
+                }
+            }
+        }
+    }
+
+    if (showSleepDialog) {
+        SleepTimerDialog(
+            currentMinutes = 0,
+            stopAfterCurrent = false,
+            onDismiss = { showSleepDialog = false },
+            onConfirm = { minutes ->
+                audioViewModel.setSleepTimer(minutes)
+                showSleepDialog = false
+            },
+            onStopAfterCurrentToggle = { enabled -> audioViewModel.setStopAfterCurrent(enabled) },
+        )
     }
 
     if (showCoverFlow) {
@@ -341,6 +653,18 @@ fun MusicNowPlayingScreen(
             onSelect = { showCoverFlow = false },
         )
     }
+}
+
+@Composable
+private fun SheetAction(label: String, onClick: () -> Unit) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 14.dp),
+    )
 }
 
 @Composable
