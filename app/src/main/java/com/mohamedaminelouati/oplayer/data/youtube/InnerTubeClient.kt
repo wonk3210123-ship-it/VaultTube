@@ -839,7 +839,8 @@ object InnerTubeClient {
             thumbnailUrl = thumbOf(video.obj("thumbnail")),
             duration = video.obj("lengthText")?.str("simpleText"),
             channelId = channelId,
-            viewsText = textOf(video.obj("viewCountText")),
+            viewsText = textOf(video.obj("viewCountText"))
+                ?: textOf(video.obj("shortViewCountText")),
         )
     }
 

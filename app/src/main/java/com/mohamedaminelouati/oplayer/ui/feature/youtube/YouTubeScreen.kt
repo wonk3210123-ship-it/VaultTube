@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
@@ -74,6 +75,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
@@ -939,6 +942,9 @@ fun YouTubeScreen(
                     onToggleSaved = { toggleSaved(it) },
                     onToggleSubscribe = { toggleSubscribe(it) },
                     onDownload = { openDownload(it) },
+                    onBack = { state.selectedTab = 0 },
+                    onSearch = { state.searchExpanded = true },
+                    onRefresh = { loadMoreShorts(force = true) },
                 )
             }
             state.selectedTab == 2 && musicMode -> {
@@ -1692,6 +1698,9 @@ internal fun ShortsPager(
     onToggleSaved: (YouTubeItem) -> Unit,
     onToggleSubscribe: (YouTubeItem) -> Unit,
     onDownload: (YouTubeItem) -> Unit,
+    onBack: () -> Unit = {},
+    onSearch: () -> Unit = {},
+    onRefresh: () -> Unit = {},
 ) {
     if (playbackConnection == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -1827,6 +1836,64 @@ internal fun ShortsPager(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+        // Bloque F: cabecera limpia de Shorts, sin la cabecera general de YouTube.
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    Icons.Default.ArrowBack,
+                    contentDescription = "Atrás",
+                    tint = androidx.compose.ui.graphics.Color.White,
+                )
+            }
+            Text(
+                text = "Shorts",
+                color = androidx.compose.ui.graphics.Color.White,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = "Para ti",
+                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onSearch) {
+                Icon(
+                    Icons.Default.Search,
+                    contentDescription = "Buscar",
+                    tint = androidx.compose.ui.graphics.Color.White,
+                )
+            }
+            IconButton(onClick = {
+                runCatching {
+                    context.startActivity(
+                        Intent("android.settings.CAST_SETTINGS")
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }) {
+                Icon(
+                    Icons.Default.Cast,
+                    contentDescription = "Transmitir",
+                    tint = androidx.compose.ui.graphics.Color.White,
+                )
+            }
+            IconButton(onClick = onRefresh) {
+                Icon(
+                    Icons.Default.Refresh,
+                    contentDescription = "Actualizar",
+                    tint = androidx.compose.ui.graphics.Color.White,
+                )
+            }
+        }
         if (items.isEmpty()) {
             Column(
                 modifier = Modifier.align(Alignment.Center).padding(24.dp),
@@ -1967,6 +2034,11 @@ internal fun ShortsPager(
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    ShortsProgressBar(
+                        controller = controller,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -2809,4 +2881,52 @@ internal fun YouTubeSearchDialog(
             }
         }
     }
+}
+
+/** Bloque F: barra de progreso de Shorts con tiempos y arrastre para buscar. */
+@Composable
+private fun ShortsProgressBar(
+    controller: androidx.media3.common.Player?,
+    modifier: Modifier = Modifier,
+) {
+    var position by remember { mutableStateOf(0L) }
+    var duration by remember { mutableStateOf(0L) }
+    LaunchedEffect(controller) {
+        while (true) {
+            position = controller?.currentPosition ?: 0L
+            duration = controller?.duration?.takeIf { it > 0L } ?: 0L
+            kotlinx.coroutines.delay(500L)
+        }
+    }
+    Column(modifier = modifier) {
+        Slider(
+            value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+            onValueChange = { fraction ->
+                if (duration > 0L) controller?.seekTo((fraction * duration).toLong())
+            },
+            colors = SliderDefaults.colors(
+                thumbColor = androidx.compose.ui.graphics.Color.White,
+                activeTrackColor = androidx.compose.ui.graphics.Color.White,
+                inactiveTrackColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.3f),
+            ),
+        )
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = formatShortsTime(position),
+                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f),
+                style = MaterialTheme.typography.labelSmall,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = formatShortsTime(duration),
+                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f),
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+    }
+}
+
+private fun formatShortsTime(ms: Long): String {
+    val total = (ms / 1000).coerceAtLeast(0)
+    return "%d:%02d".format(total / 60, total % 60)
 }

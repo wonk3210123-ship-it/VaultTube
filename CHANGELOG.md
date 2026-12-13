@@ -2,6 +2,25 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
+## [1.8.0] — 2026-12-12
+
+### Añadido
+
+- **Reproductor de vídeo:** fila de herramientas con −10 s, +10 s, velocidad, pantalla completa y
+  refuerzo de audio; botón Cast (selector del sistema); botón de YouTube también en vertical.
+- **Ventana flotante de vídeo** arrastrable en la pantalla principal, con play/pausa, expandir y
+  cerrar.
+- **Shorts:** cabecera limpia, barra de progreso con tiempos y actualización del feed.
+- **YouTube:** avatar de perfil con menú, chips de filtro, canal · vistas y scroll infinito
+  acumulado con aviso de fin.
+- **Mi Música:** filtro «Día».
+- **Notificación:** carátula del álbum en audio local y permiso `POST_NOTIFICATIONS` en Android 13+.
+
+### Corregido
+
+- El audio se pausaba al cambiar de Vídeo a Audio en el reproductor.
+- Las vistas no aparecían en las tarjetas de YouTube.
+
 ## [1.7.0] — 2026-12-12
 
 ### Añadido

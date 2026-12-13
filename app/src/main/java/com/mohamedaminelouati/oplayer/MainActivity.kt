@@ -92,6 +92,13 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Bloque L: sin este permiso la notificación multimedia no aparece en Android 13+.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1001)
+        }
         setContent {
 
             val themeViewModel: ThemeViewModel = hiltViewModel()
@@ -913,6 +920,21 @@ fun MainScreen(
                     }
                 }
             }
+        }
+        // Bloque E: mini ventana de video arrastrable en la pantalla principal.
+        if (!settingsOpen && section == AppSection.PLAYER && !isSelectionActive) {
+            com.mohamedaminelouati.oplayer.ui.common.FloatingVideoWindow(
+                playbackConnection = playbackConnection,
+                onExpand = {
+                    currentMediaItem?.localConfiguration?.uri?.let { uri ->
+                        navController.navigate(Screen.Player.createRoute(uri.toString()))
+                    }
+                },
+                modifier = Modifier
+                    .align(androidx.compose.ui.Alignment.BottomEnd)
+                    .padding(padding)
+                    .padding(12.dp),
+            )
         }
         }
     }

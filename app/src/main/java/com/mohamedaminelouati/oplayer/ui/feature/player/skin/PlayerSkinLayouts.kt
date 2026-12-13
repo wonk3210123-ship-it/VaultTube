@@ -23,11 +23,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Repeat
@@ -82,6 +88,11 @@ data class PlayerSkinState(
     val videoAvailable: Boolean = false,
     val accent: Color = GlassAccent,
     val nextTitle: String? = null,
+    // Bloque B: herramientas de video en la piel.
+    val showVideoTools: Boolean = false,
+    val playbackSpeed: Float = 1f,
+    val isVolumeBoost: Boolean = false,
+    val isFullscreen: Boolean = false,
 )
 
 class PlayerSkinActions(
@@ -99,6 +110,9 @@ class PlayerSkinActions(
     val onRewind: () -> Unit = {},
     val onForward: () -> Unit = {},
     val onPlayPauseCenter: () -> Unit = {},
+    val onToggleFullscreen: () -> Unit = {},
+    val onOpenSpeed: () -> Unit = {},
+    val onToggleVolumeBoost: () -> Unit = {},
 )
 
 private val GlassAccent = Color(0xFF00E5FF)
@@ -319,8 +333,73 @@ private fun DockItem(
     }
 }
 
-// ---------------------------------------------------------------- Tema 1: Glass
+/** Bloque B: herramientas de video (−10, +10, velocidad, pantalla completa y refuerzo). */
+@Composable
+private fun VideoToolsRow(
+    state: PlayerSkinState,
+    actions: PlayerSkinActions,
+    accent: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    if (!state.showVideoTools) return
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = 0.08f))
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        TransportIcon(
+            Icons.Default.Replay10,
+            "Retroceder 10 s",
+            true,
+            contentColor,
+            actions.onRewind,
+            24.dp,
+        )
+        TransportIcon(
+            Icons.Default.Forward10,
+            "Avanzar 10 s",
+            true,
+            contentColor,
+            actions.onForward,
+            24.dp,
+        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .clickable(onClick = actions.onOpenSpeed)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+        ) {
+            Text(
+                text = "${state.playbackSpeed}x",
+                color = contentColor,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        TransportIcon(
+            Icons.Default.Fullscreen,
+            "Pantalla completa",
+            true,
+            contentColor,
+            actions.onToggleFullscreen,
+            24.dp,
+        )
+        TransportIcon(
+            if (state.isVolumeBoost) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
+            "Refuerzo de audio",
+            true,
+            if (state.isVolumeBoost) accent else contentColor,
+            actions.onToggleVolumeBoost,
+            24.dp,
+        )
+    }
+}
 
+// ---------------------------------------------------------------- Tema 1: Glass
 @Composable
 private fun GlassSkin(
     state: PlayerSkinState,
@@ -464,6 +543,7 @@ private fun GlassSkin(
                 )
             }
             Spacer(Modifier.height(12.dp))
+            VideoToolsRow(state, actions, accent, Color.White, Modifier.fillMaxWidth())
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
@@ -641,6 +721,7 @@ private fun EditorialSkin(
                 )
             }
             Spacer(Modifier.height(12.dp))
+            VideoToolsRow(state, actions, EditorialAccent, Color.White, Modifier.fillMaxWidth())
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -771,6 +852,7 @@ private fun SwissSkin(
             }
         }
         Spacer(Modifier.height(12.dp))
+        VideoToolsRow(state, actions, SwissAccent, Color.White, Modifier.fillMaxWidth())
         Row(
             modifier = Modifier
                 .fillMaxWidth()

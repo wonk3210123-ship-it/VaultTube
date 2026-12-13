@@ -77,6 +77,7 @@ import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 enum class ProfilePeriod(val label: String, val storyLabel: String) {
+    DAY("Día", "Tu día"),
     WEEK("Semana", "Tu semana"),
     MONTH("Mes", "Tu mes"),
     YEAR("Año", "Tu año"),
@@ -85,6 +86,7 @@ enum class ProfilePeriod(val label: String, val storyLabel: String) {
 private fun periodStart(period: ProfilePeriod): String {
     val today = LocalDate.now()
     val from = when (period) {
+        ProfilePeriod.DAY -> today
         ProfilePeriod.WEEK -> today.minusDays(6)
         ProfilePeriod.MONTH -> today.withDayOfMonth(1)
         ProfilePeriod.YEAR -> today.withDayOfYear(1)

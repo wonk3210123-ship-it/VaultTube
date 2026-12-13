@@ -1117,6 +1117,11 @@ class PlaybackConnection @Inject constructor(
                             .setArtist(audio?.artist ?: "")
                             .setAlbumTitle(audio?.album ?: "")
                             .setAlbumArtist("")
+                            .setArtworkUri(
+                                audio?.albumId
+                                    ?.takeIf { it > 0L }
+                                    ?.let { com.mohamedaminelouati.oplayer.util.MediaUtils.albumArtUri(it) },
+                            )
                             .setMediaType(androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC)
                             .build()
                     )

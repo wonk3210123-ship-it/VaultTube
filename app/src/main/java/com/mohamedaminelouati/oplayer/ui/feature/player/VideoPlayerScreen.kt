@@ -178,6 +178,7 @@ fun VideoPlayerScreen(
     var showSubtitleDialog by remember { mutableStateOf(false) }
     // Bloque B: pildora Audio | Video real dentro de la piel, sin cambiar de pantalla.
     var skinVideoMode by remember(videoUri) { mutableStateOf(true) }
+    var resumeAfterModeSwitch by remember { mutableStateOf(false) }
     var showQualityDialog by remember { mutableStateOf(false) }
     var currentTracks by remember { mutableStateOf(mediaController?.currentTracks ?: Tracks.EMPTY) }
     var showQueueSheet by remember { mutableStateOf(false) }
@@ -1501,6 +1502,23 @@ fun VideoPlayerScreen(
                             }
                         }
                         IconButton(onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent("android.settings.CAST_SETTINGS")
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }.onFailure {
+                                Toast.makeText(
+                                    context,
+                                    "Este teléfono no tiene ajustes de transmisión",
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                            controlsLastInteraction = System.currentTimeMillis()
+                        }) {
+                            Icon(Icons.Default.Cast, contentDescription = "Transmitir", tint = Color.White)
+                        }
+                        IconButton(onClick = {
                             showQueueSheet = true
                             controlsLastInteraction = System.currentTimeMillis()
                         }) {
@@ -1851,6 +1869,14 @@ fun VideoPlayerScreen(
         )
         }
 
+        LaunchedEffect(skinVideoMode, resumeAfterModeSwitch) {
+            if (!skinVideoMode && resumeAfterModeSwitch) {
+                kotlinx.coroutines.delay(250)
+                mediaController?.play()
+                resumeAfterModeSwitch = false
+            }
+        }
+
         // Bloque B: en vertical manda la piel; los controles de arriba son los de video.
         if (!isLandscape) {
             val portraitState = PlayerSkinState(
@@ -1876,6 +1902,10 @@ fun VideoPlayerScreen(
                 isVideoMode = skinVideoMode && !isAudioOnly,
                 videoAvailable = !isAudioOnly,
                 accent = skinAccent,
+                showVideoTools = !isAudioOnly,
+                playbackSpeed = playbackSpeed,
+                isVolumeBoost = volumeBoostEnabled,
+                isFullscreen = false,
             )
             val portraitActions = PlayerSkinActions(
                 onPlayPause = {
@@ -1921,12 +1951,22 @@ fun VideoPlayerScreen(
                     }
                 },
                 onOpenQueue = { showQueueSheet = true },
-                onModeChange = { skinVideoMode = it },
+                onModeChange = { video ->
+                    // Al desmontar la superficie de video la reproduccion se pausa:
+                    // se recuerda el estado y se reanuda tras el cambio de modo.
+                    resumeAfterModeSwitch = mediaController?.isPlaying == true
+                    skinVideoMode = video
+                },
                 onRewind = { performSeek(-1) },
                 onForward = { performSeek(1) },
                 onPlayPauseCenter = {
                     if (mediaController?.isPlaying == true) mediaController?.pause() else mediaController?.play()
                 },
+                onToggleFullscreen = {
+                    activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                },
+                onOpenSpeed = { showPlaybackSpeedDialog = true },
+                onToggleVolumeBoost = { viewModel.toggleVolumeBoost(!volumeBoostEnabled) },
             )
             Column(modifier = Modifier.fillMaxSize()) {
             PlayerSkinBody(
@@ -1984,6 +2024,23 @@ fun VideoPlayerScreen(
                                     tint = Color.White,
                                 )
                             }
+                        }
+                        IconButton(onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent("android.settings.CAST_SETTINGS")
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }.onFailure {
+                                Toast.makeText(
+                                    context,
+                                    "Este teléfono no tiene ajustes de transmisión",
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                            controlsLastInteraction = System.currentTimeMillis()
+                        }) {
+                            Icon(Icons.Default.Cast, contentDescription = "Transmitir", tint = Color.White)
                         }
                         IconButton(onClick = {
                             showSubtitleDialog = true
