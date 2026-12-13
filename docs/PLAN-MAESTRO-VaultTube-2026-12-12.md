@@ -228,7 +228,7 @@ A → B → C → D → E → F → G → H → I → J → L → K
 | 19:05 | Expediente consolidado en una sola carpeta | `152fb77`; se borra `docs/reportes` y los planes viejos |
 | 23:35 | B6–B11, E y F implementados | `compileDebugKotlin` BUILD SUCCESSFUL |
 | 23:59 | **Release 1.8.0 compilada** (versionCode 10) | `app-release.apk` (19:59) |
-| 00:05 | Release 1.8.0 publicada en GitHub Releases | tag `v1.8.0` |
+| 00:05 | Release 1.8.0 publicada en GitHub Releases | tag `v1.8.0` · https://github.com/wonk3210123-ship-it/VaultTube/releases/tag/v1.8.0 |
 
 **Pendiente inmediato:** instalar la 1.8.0 cuando el teléfono vuelva a conectarse y probar E4, F4,
 L4 y el horizontal de B5. Después: G, I, J, H1–H4/H6–H9 y L1.
