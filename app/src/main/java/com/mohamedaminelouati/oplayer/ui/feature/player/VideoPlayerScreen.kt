@@ -47,7 +47,9 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
@@ -123,7 +125,7 @@ import com.mohamedaminelouati.oplayer.util.MediaUtils.formatDuration
 import com.mohamedaminelouati.oplayer.viewmodel.VideoViewModel
 
 @AndroidOptIn(UnstableApi::class)
-@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun VideoPlayerScreen(
     videoUri: String, 
@@ -449,7 +451,13 @@ fun VideoPlayerScreen(
     var seekGracePeriod by remember { mutableLongStateOf(0L) }
     var controlsLastInteraction by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var isLocked by remember { mutableStateOf(false) }
+    var showUnlockButton by remember { mutableStateOf(false) }
+    var isMuted by remember { mutableStateOf(false) }
     var playbackError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(mediaController, isMuted) {
+        mediaController?.volume = if (isMuted) 0f else 1f
+    }
 
     val isAnyDialogShown = showSleepTimerDialog || showPlaybackSpeedDialog || showPlaylistDialog ||
             showEqualizerDialog || showSubtitleDialog || showInfoDialog || showDeleteDialog || showQueueSheet || showMoreMenu
@@ -487,6 +495,20 @@ fun VideoPlayerScreen(
             playlistId != null -> viewModel.setPlaylistPlaybackSpeed(playlistId, speed)
             else -> viewModel.setFolderPlaybackSpeed(currentFolder, speed)
         }
+    }
+
+    val shareCurrentVideo: () -> Unit = {
+        val resolvedVideo = currentVideo ?: activeQueueVideos.find { it.uri.toString() == playingUri }
+        val targetUri = resolvedVideo?.uri ?: Uri.parse(playingUri)
+        MediaUtils.shareMedia(context, listOf(targetUri), "video/*")
+        controlsLastInteraction = System.currentTimeMillis()
+    }
+
+    val repeatCurrentVideo: () -> Unit = {
+        isShuffle = false
+        mediaController?.shuffleModeEnabled = false
+        viewModel.setRepeatMode(PlayerRepeatMode.ONE)
+        controlsLastInteraction = System.currentTimeMillis()
     }
 
     BackHandler(enabled = true) {
@@ -1053,7 +1075,8 @@ fun VideoPlayerScreen(
                 .pointerInput(isLocked, isRtl) {
                     if (isLocked) {
                         detectTapGestures(onTap = {
-                            isControlsVisible = !isControlsVisible
+                            showUnlockButton = true
+                            isControlsVisible = false
                             controlsLastInteraction = System.currentTimeMillis()
                         })
                     } else {
@@ -1331,10 +1354,11 @@ fun VideoPlayerScreen(
                 }
         )
 
-        if (isLocked && isControlsVisible) {
+        if (isLocked && showUnlockButton) {
             IconButton(
                 onClick = {
                     isLocked = false
+                    showUnlockButton = false
                     controlsLastInteraction = System.currentTimeMillis()
                 },
                 modifier = Modifier
@@ -1493,6 +1517,19 @@ fun VideoPlayerScreen(
                                 .weight(1f)
                                 .padding(horizontal = 8.dp)
                         )
+                        if (remoteVideoId == null) {
+                            VideoSpeedPill(
+                                playbackSpeed = playbackSpeed,
+                                onCycleSpeed = {
+                                    onSpeedChange(nextSpeed(playbackSpeed))
+                                    controlsLastInteraction = System.currentTimeMillis()
+                                },
+                                onOpenSpeedDialog = {
+                                    showPlaybackSpeedDialog = true
+                                    controlsLastInteraction = System.currentTimeMillis()
+                                },
+                            )
+                        }
                         if (remoteVideoId != null) {
                             IconButton(onClick = {
                                 showYouTubeInfo = true
@@ -1552,7 +1589,38 @@ fun VideoPlayerScreen(
                                         deleteLauncher = deleteLauncher,
                                         onRequireInternalPopup = { showDeleteDialog = true }
                                     )
-                                }
+                                },
+                                onShareClick = if (remoteVideoId == null) shareCurrentVideo else null,
+                                onRepeatVideoClick = if (remoteVideoId == null) repeatCurrentVideo else null,
+                                onSubtitlesClick = if (remoteVideoId == null) {
+                                    {
+                                        showSubtitleDialog = true
+                                        controlsLastInteraction = System.currentTimeMillis()
+                                    }
+                                } else null,
+                                onQualityClick = if (remoteVideoId == null) {
+                                    { showQualityDialog = true }
+                                } else null,
+                                onPipClick = if (remoteVideoId == null) {
+                                    { enterPiP() }
+                                } else null,
+                                onCastClick = if (remoteVideoId == null) {
+                                    {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent("android.settings.CAST_SETTINGS")
+                                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                            )
+                                        }.onFailure {
+                                            Toast.makeText(
+                                                context,
+                                                "Este teléfono no tiene ajustes de transmisión",
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                        }
+                                        controlsLastInteraction = System.currentTimeMillis()
+                                    }
+                                } else null,
                             )
                         }
                     }
@@ -1648,11 +1716,20 @@ fun VideoPlayerScreen(
                                 horizontalArrangement = Arrangement.spacedBy(32.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                IconButton(onClick = {
-                                    mediaController?.seekToPrevious()
-                                    controlsLastInteraction = System.currentTimeMillis()
-                                }, enabled = hasPrevious) {
-                                    Icon(Icons.Default.SkipPrevious, contentDescription = stringResource(R.string.action_previous), modifier = Modifier.size(36.dp), tint = if (hasPrevious) Color.White else Color.White.copy(alpha = 0.3f))
+                                if (remoteVideoId == null) {
+                                    IconButton(onClick = {
+                                        performSeek(-1)
+                                        controlsLastInteraction = System.currentTimeMillis()
+                                    }) {
+                                        Icon(Icons.Default.Replay10, contentDescription = stringResource(R.string.action_rewind_10), modifier = Modifier.size(36.dp), tint = Color.White)
+                                    }
+                                } else {
+                                    IconButton(onClick = {
+                                        mediaController?.seekToPrevious()
+                                        controlsLastInteraction = System.currentTimeMillis()
+                                    }, enabled = hasPrevious) {
+                                        Icon(Icons.Default.SkipPrevious, contentDescription = stringResource(R.string.action_previous), modifier = Modifier.size(36.dp), tint = if (hasPrevious) Color.White else Color.White.copy(alpha = 0.3f))
+                                    }
                                 }
                                 FilledIconButton(
                                     onClick = {
@@ -1679,11 +1756,20 @@ fun VideoPlayerScreen(
                                         modifier = Modifier.size(36.dp)
                                     )
                                 }
-                                IconButton(onClick = {
-                                    mediaController?.seekToNext()
-                                    controlsLastInteraction = System.currentTimeMillis()
-                                }, enabled = hasNext) {
-                                    Icon(Icons.Default.SkipNext, contentDescription = stringResource(R.string.action_next), modifier = Modifier.size(36.dp), tint = if (hasNext) Color.White else Color.White.copy(alpha = 0.3f))
+                                if (remoteVideoId == null) {
+                                    IconButton(onClick = {
+                                        performSeek(1)
+                                        controlsLastInteraction = System.currentTimeMillis()
+                                    }) {
+                                        Icon(Icons.Default.Forward10, contentDescription = stringResource(R.string.action_forward_10), modifier = Modifier.size(36.dp), tint = Color.White)
+                                    }
+                                } else {
+                                    IconButton(onClick = {
+                                        mediaController?.seekToNext()
+                                        controlsLastInteraction = System.currentTimeMillis()
+                                    }, enabled = hasNext) {
+                                        Icon(Icons.Default.SkipNext, contentDescription = stringResource(R.string.action_next), modifier = Modifier.size(36.dp), tint = if (hasNext) Color.White else Color.White.copy(alpha = 0.3f))
+                                    }
                                 }
                             }
 
@@ -1708,9 +1794,25 @@ fun VideoPlayerScreen(
                                 }
                                 IconButton(onClick = {
                                     isLocked = true
+                                    showUnlockButton = true
+                                    isControlsVisible = false
                                     controlsLastInteraction = System.currentTimeMillis()
                                 }) {
                                     Icon(Icons.Default.LockOpen, contentDescription = stringResource(R.string.action_lock), tint = Color.White)
+                                }
+                                if (remoteVideoId == null) {
+                                    IconButton(onClick = {
+                                        isMuted = !isMuted
+                                        controlsLastInteraction = System.currentTimeMillis()
+                                    }) {
+                                        Icon(
+                                            if (isMuted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+                                            contentDescription = stringResource(
+                                                if (isMuted) R.string.action_unmute else R.string.action_mute,
+                                            ),
+                                            tint = if (isMuted) skinAccent else Color.White,
+                                        )
+                                    }
                                 }
                                 IconButton(onClick = {
                                     activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -1824,6 +1926,8 @@ fun VideoPlayerScreen(
                             }
                             IconButton(onClick = {
                                 isLocked = true
+                                showUnlockButton = true
+                                isControlsVisible = false
                                 controlsLastInteraction = System.currentTimeMillis()
                             }) {
                                 Icon(Icons.Default.LockOpen, contentDescription = stringResource(R.string.action_lock), tint = Color.White)
@@ -1906,6 +2010,9 @@ fun VideoPlayerScreen(
                 playbackSpeed = playbackSpeed,
                 isVolumeBoost = volumeBoostEnabled,
                 isFullscreen = false,
+                isMuted = isMuted,
+                isLocked = isLocked,
+                isRemoteVideo = remoteVideoId != null,
             )
             val portraitActions = PlayerSkinActions(
                 onPlayPause = {
@@ -1951,6 +2058,7 @@ fun VideoPlayerScreen(
                     }
                 },
                 onOpenQueue = { showQueueSheet = true },
+                onOpenAddToPlaylist = { showQueueSheet = true },
                 onModeChange = { video ->
                     // Al desmontar la superficie de video la reproduccion se pausa:
                     // se recuerda el estado y se reanuda tras el cambio de modo.
@@ -1967,6 +2075,20 @@ fun VideoPlayerScreen(
                 },
                 onOpenSpeed = { showPlaybackSpeedDialog = true },
                 onToggleVolumeBoost = { viewModel.toggleVolumeBoost(!volumeBoostEnabled) },
+                onToggleMute = { isMuted = !isMuted },
+                onRotate = {
+                    activity?.requestedOrientation = if (isLandscape) {
+                        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    } else {
+                        ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    }
+                },
+                onLock = {
+                    isLocked = true
+                    showUnlockButton = true
+                    isControlsVisible = false
+                    controlsLastInteraction = System.currentTimeMillis()
+                },
             )
             Column(modifier = Modifier.fillMaxSize()) {
             PlayerSkinBody(
@@ -1993,7 +2115,8 @@ fun VideoPlayerScreen(
                             Text(
                                 text = remoteTitle?.takeIf { it.isNotBlank() } ?: videoName,
                                 color = Color.White,
-                                style = MaterialTheme.typography.titleSmall,
+                                style = if (remoteVideoId == null) MaterialTheme.typography.titleLarge
+                                else MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 2,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -2013,6 +2136,19 @@ fun VideoPlayerScreen(
                                 )
                             }
                         }
+                        if (remoteVideoId == null) {
+                            VideoSpeedPill(
+                                playbackSpeed = playbackSpeed,
+                                onCycleSpeed = {
+                                    onSpeedChange(nextSpeed(playbackSpeed))
+                                    controlsLastInteraction = System.currentTimeMillis()
+                                },
+                                onOpenSpeedDialog = {
+                                    showPlaybackSpeedDialog = true
+                                    controlsLastInteraction = System.currentTimeMillis()
+                                },
+                            )
+                        }
                         if (remoteVideoId != null) {
                             IconButton(onClick = {
                                 showYouTubeInfo = true
@@ -2025,40 +2161,46 @@ fun VideoPlayerScreen(
                                 )
                             }
                         }
-                        IconButton(onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent("android.settings.CAST_SETTINGS")
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                )
-                            }.onFailure {
-                                Toast.makeText(
-                                    context,
-                                    "Este teléfono no tiene ajustes de transmisión",
-                                    Toast.LENGTH_SHORT,
-                                ).show()
+                        if (remoteVideoId != null) {
+                            IconButton(onClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent("android.settings.CAST_SETTINGS")
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
+                                }.onFailure {
+                                    Toast.makeText(
+                                        context,
+                                        "Este teléfono no tiene ajustes de transmisión",
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                                controlsLastInteraction = System.currentTimeMillis()
+                            }) {
+                                Icon(Icons.Default.Cast, contentDescription = "Transmitir", tint = Color.White)
                             }
-                            controlsLastInteraction = System.currentTimeMillis()
-                        }) {
-                            Icon(Icons.Default.Cast, contentDescription = "Transmitir", tint = Color.White)
+                            IconButton(onClick = {
+                                showSubtitleDialog = true
+                                controlsLastInteraction = System.currentTimeMillis()
+                            }) {
+                                Icon(Icons.Default.Subtitles, contentDescription = stringResource(R.string.subtitles_title), tint = Color.White)
+                            }
+                            IconButton(onClick = { showQualityDialog = true }) {
+                                Icon(Icons.Default.Hd, contentDescription = "Calidad", tint = Color.White)
+                            }
+                            IconButton(onClick = enterPiP) {
+                                Icon(Icons.Default.PictureInPictureAlt, contentDescription = stringResource(R.string.action_pip), tint = Color.White)
+                            }
                         }
-                        IconButton(onClick = {
-                            showSubtitleDialog = true
-                            controlsLastInteraction = System.currentTimeMillis()
-                        }) {
-                            Icon(Icons.Default.Subtitles, contentDescription = stringResource(R.string.subtitles_title), tint = Color.White)
-                        }
-                        IconButton(onClick = { showQualityDialog = true }) {
-                            Icon(Icons.Default.Hd, contentDescription = "Calidad", tint = Color.White)
-                        }
-                        IconButton(onClick = enterPiP) {
-                            Icon(Icons.Default.PictureInPictureAlt, contentDescription = stringResource(R.string.action_pip), tint = Color.White)
-                        }
-                        IconButton(onClick = {
-                            isLocked = true
-                            controlsLastInteraction = System.currentTimeMillis()
-                        }) {
-                            Icon(Icons.Default.LockOpen, contentDescription = stringResource(R.string.action_lock), tint = Color.White)
+                        if (remoteVideoId != null) {
+                            IconButton(onClick = {
+                                isLocked = true
+                                showUnlockButton = true
+                                isControlsVisible = false
+                                controlsLastInteraction = System.currentTimeMillis()
+                            }) {
+                                Icon(Icons.Default.LockOpen, contentDescription = stringResource(R.string.action_lock), tint = Color.White)
+                            }
                         }
                         Box {
                             IconButton(onClick = {
@@ -2090,24 +2232,58 @@ fun VideoPlayerScreen(
                                         onRequireInternalPopup = { showDeleteDialog = true },
                                     )
                                 },
+                                onShareClick = if (remoteVideoId == null) shareCurrentVideo else null,
+                                onRepeatVideoClick = if (remoteVideoId == null) repeatCurrentVideo else null,
+                                onSubtitlesClick = if (remoteVideoId == null) {
+                                    {
+                                        showSubtitleDialog = true
+                                        controlsLastInteraction = System.currentTimeMillis()
+                                    }
+                                } else null,
+                                onQualityClick = if (remoteVideoId == null) {
+                                    { showQualityDialog = true }
+                                } else null,
+                                onPipClick = if (remoteVideoId == null) {
+                                    { enterPiP() }
+                                } else null,
+                                onCastClick = if (remoteVideoId == null) {
+                                    {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent("android.settings.CAST_SETTINGS")
+                                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                            )
+                                        }.onFailure {
+                                            Toast.makeText(
+                                                context,
+                                                "Este teléfono no tiene ajustes de transmisión",
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                        }
+                                        controlsLastInteraction = System.currentTimeMillis()
+                                    }
+                                } else null,
                             )
                         }
                     }
                 },
             )
             // Bloque B4: la barra de secciones sigue visible fuera de pantalla completa.
-            SectionBottomBar(
-                section = AppSection.PLAYER,
-                items = listOf(
-                    SectionBarItem("Reproductor", Icons.Default.PlayArrow),
-                    SectionBarItem("YouTube", Icons.Default.SmartDisplay),
-                    SectionBarItem("YT Music", Icons.Default.MusicNote),
-                    SectionBarItem("Mi música", Icons.Default.Person),
-                ),
-                selectedIndex = 0,
-                onItemSelected = { index -> onSectionSelected(AppSection.fromIndex(index)) },
-                onLongPress = {},
-            )
+            // En el vídeo local la sustituye la barra de píldoras de la piel.
+            if (remoteVideoId != null) {
+                SectionBottomBar(
+                    section = AppSection.PLAYER,
+                    items = listOf(
+                        SectionBarItem("Reproductor", Icons.Default.PlayArrow),
+                        SectionBarItem("YouTube", Icons.Default.SmartDisplay),
+                        SectionBarItem("YT Music", Icons.Default.MusicNote),
+                        SectionBarItem("Mi música", Icons.Default.Person),
+                    ),
+                    selectedIndex = 0,
+                    onItemSelected = { index -> onSectionSelected(AppSection.fromIndex(index)) },
+                    onLongPress = {},
+                )
+            }
             }
         }
 
@@ -2458,6 +2634,45 @@ fun VideoPlayerScreen(
                 }
             )
         }
+    }
+}
+
+private val VIDEO_SPEED_STEPS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+
+private fun nextSpeed(current: Float): Float =
+    VIDEO_SPEED_STEPS.firstOrNull { it > current + 0.01f } ?: VIDEO_SPEED_STEPS.first()
+
+@Composable
+private fun VideoSpeedPill(
+    playbackSpeed: Float,
+    onCycleSpeed: () -> Unit,
+    onOpenSpeedDialog: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 4.dp)
+            .clip(RoundedCornerShape(50))
+            .background(Color(0xFF1E1E26))
+            .combinedClickable(
+                onClick = onCycleSpeed,
+                onLongClick = onOpenSpeedDialog,
+            )
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Default.Speed,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(5.dp))
+        Text(
+            text = String.format(java.util.Locale.US, "%.1fx", playbackSpeed),
+            color = Color.White,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 

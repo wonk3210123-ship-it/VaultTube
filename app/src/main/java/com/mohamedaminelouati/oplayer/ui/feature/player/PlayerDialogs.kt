@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material3.Switch
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 
 @Composable
 fun SleepTimerDialog(
@@ -117,7 +118,9 @@ fun AddToPlaylistDialog(
     playlists: List<Playlist>,
     onDismiss: () -> Unit,
     onPlaylistSelected: (Int) -> Unit,
-    onCreatePlaylist: (String) -> Unit
+    onCreatePlaylist: (String) -> Unit,
+    onPlayNext: (() -> Unit)? = null,
+    onAddToQueue: (() -> Unit)? = null,
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
@@ -159,6 +162,30 @@ fun AddToPlaylistDialog(
         title = { Text(stringResource(R.string.menu_add_to_playlist)) },
         text = {
             Column(modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)) {
+                if (onPlayNext != null) {
+                    OutlinedButton(
+                        onClick = onPlayNext,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.action_play_next))
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                if (onAddToQueue != null) {
+                    OutlinedButton(
+                        onClick = onAddToQueue,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.menu_add_to_queue))
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
                 Button(
                     onClick = { showCreateDialog = true },
                     modifier = Modifier.fillMaxWidth(),

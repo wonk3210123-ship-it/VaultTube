@@ -751,7 +751,7 @@ class PlaybackConnection @Inject constructor(
                     .setMimeType("video/*")
                     .setMediaMetadata(
                         androidx.media3.common.MediaMetadata.Builder()
-                            .setTitle(title)
+                            .setTitle(com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(title))
                             .setArtist("")
                             .setAlbumTitle("")
                             .setAlbumArtist("")
@@ -769,8 +769,8 @@ class PlaybackConnection @Inject constructor(
                     .setMimeType("audio/*")
                     .setMediaMetadata(
                         androidx.media3.common.MediaMetadata.Builder()
-                            .setTitle(title)
-                            .setArtist("")
+                            .setTitle(com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(title))
+                            .setArtist(com.mohamedaminelouati.oplayer.util.MetadataCleaner.cleanArtist(audio?.artist, ""))
                             .setAlbumTitle("")
                             .setAlbumArtist("")
                             .setMediaType(androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC)
@@ -858,7 +858,7 @@ class PlaybackConnection @Inject constructor(
                     .setMimeType("video/*")
                     .setMediaMetadata(
                         androidx.media3.common.MediaMetadata.Builder()
-                            .setTitle(item.name)
+                            .setTitle(com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(item.name))
                             .setArtist("")
                             .setAlbumTitle("")
                             .setAlbumArtist("")
@@ -875,7 +875,7 @@ class PlaybackConnection @Inject constructor(
                     .setMimeType("audio/*")
                     .setMediaMetadata(
                         androidx.media3.common.MediaMetadata.Builder()
-                            .setTitle(item.name)
+                            .setTitle(com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(item.name))
                             .setArtist("")
                             .setAlbumTitle("")
                             .setAlbumArtist("")
@@ -951,7 +951,7 @@ class PlaybackConnection @Inject constructor(
                 .setMimeType("video/*")
                 .setMediaMetadata(
                     androidx.media3.common.MediaMetadata.Builder()
-                        .setTitle(video.name)
+                            .setTitle(com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(video.name))
                         .setArtist("")
                         .setAlbumTitle("")
                         .setAlbumArtist("")
@@ -1023,8 +1023,8 @@ class PlaybackConnection @Inject constructor(
                 .setMimeType("audio/*")
                 .setMediaMetadata(
                     androidx.media3.common.MediaMetadata.Builder()
-                        .setTitle(audio.name)
-                        .setArtist("")
+                        .setTitle(com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(audio.name))
+                        .setArtist(com.mohamedaminelouati.oplayer.util.MetadataCleaner.cleanArtist(audio.artist, ""))
                         .setAlbumTitle("")
                         .setAlbumArtist("")
                         .setMediaType(androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC)
@@ -1097,7 +1097,7 @@ class PlaybackConnection @Inject constructor(
                     .setMimeType("video/*")
                     .setMediaMetadata(
                         androidx.media3.common.MediaMetadata.Builder()
-                            .setTitle(item.name)
+                            .setTitle(com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(item.name))
                             .setArtist("")
                             .setAlbumTitle("")
                             .setAlbumArtist("")
@@ -1113,8 +1113,8 @@ class PlaybackConnection @Inject constructor(
                     .setMimeType("audio/*")
                     .setMediaMetadata(
                         androidx.media3.common.MediaMetadata.Builder()
-                            .setTitle(item.name)
-                            .setArtist(audio?.artist ?: "")
+                            .setTitle(com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(item.name))
+                            .setArtist(com.mohamedaminelouati.oplayer.util.MetadataCleaner.cleanArtist(audio?.artist, ""))
                             .setAlbumTitle(audio?.album ?: "")
                             .setAlbumArtist("")
                             .setArtworkUri(

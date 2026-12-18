@@ -710,7 +710,29 @@ fun AudioPlayerScreen(
             },
             onCreatePlaylist = { name ->
                 viewModel.createPlaylist(name)
-            }
+            },
+            onPlayNext = if (targetPlaylistUri == null && targetPlaylistUris.isEmpty() && currentAudio != null) {
+                {
+                    currentAudio?.let { audio ->
+                        viewModel.enqueueNext(
+                            audio.uri.toString(),
+                            com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(audio.name, audio.name),
+                        )
+                    }
+                    showPlaylistDialog = false
+                }
+            } else null,
+            onAddToQueue = if (targetPlaylistUri == null && targetPlaylistUris.isEmpty() && currentAudio != null) {
+                {
+                    currentAudio?.let { audio ->
+                        viewModel.enqueueEnd(
+                            audio.uri.toString(),
+                            com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(audio.name, audio.name),
+                        )
+                    }
+                    showPlaylistDialog = false
+                }
+            } else null
         )
     }
 
@@ -807,6 +829,11 @@ fun AudioPlayerScreen(
                         onAbLoop = { showAbLoopDialog = true },
                         onLyrics = { showLyricsDialog = true },
                         onInfo = { showInfoDialog = true },
+                        onShare = {
+                            currentAudio?.uri?.let { uri ->
+                                MediaUtils.shareMedia(context, listOf(uri), "audio/*")
+                            }
+                        },
                         onDeleteRequested = {
                             if (currentAudio != null) {
                                 pendingUrisToDelete = listOf(currentAudio!!.uri)
@@ -845,8 +872,11 @@ fun AudioPlayerScreen(
                 onRetryController = { viewModel.ensureController() },
                 onExitWithoutController = onBack,
                 onOpenQueue = { showQueueSheet = true },
+                onOpenAddToPlaylist = { showPlaylistDialog = true },
                 onOpenEqualizer = { showEqualizerDialog = true },
                 onOpenLyrics = { showLyricsDialog = true },
+                onOpenSleepTimer = { showSleepTimerDialog = true },
+                onOpenMore = { showMoreOptions = true },
                 currentAudio = currentAudio,
                 isPlaying = isPlaying,
                 currentPosition = currentPosition,

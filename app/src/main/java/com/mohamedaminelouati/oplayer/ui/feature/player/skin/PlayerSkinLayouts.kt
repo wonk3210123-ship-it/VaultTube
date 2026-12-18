@@ -1,36 +1,55 @@
 package com.mohamedaminelouati.oplayer.ui.feature.player.skin
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
@@ -41,6 +60,8 @@ import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,25 +69,43 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.mohamedaminelouati.oplayer.R
 import com.mohamedaminelouati.oplayer.media.PlayerRepeatMode
+import com.mohamedaminelouati.oplayer.ui.common.AnimatedHeart
+import com.mohamedaminelouati.oplayer.ui.common.MarqueeText
 import com.mohamedaminelouati.oplayer.ui.common.UnifiedSeekBar
+import com.mohamedaminelouati.oplayer.ui.common.rememberReduceMotion
 
 @Immutable
 data class PlayerSkinState(
@@ -87,12 +126,16 @@ data class PlayerSkinState(
     val isVideoMode: Boolean = false,
     val videoAvailable: Boolean = false,
     val accent: Color = GlassAccent,
+    val accentSecondary: Color? = null,
     val nextTitle: String? = null,
     // Bloque B: herramientas de video en la piel.
     val showVideoTools: Boolean = false,
     val playbackSpeed: Float = 1f,
     val isVolumeBoost: Boolean = false,
     val isFullscreen: Boolean = false,
+    val isMuted: Boolean = false,
+    val isLocked: Boolean = false,
+    val isRemoteVideo: Boolean = false,
 )
 
 class PlayerSkinActions(
@@ -113,10 +156,17 @@ class PlayerSkinActions(
     val onToggleFullscreen: () -> Unit = {},
     val onOpenSpeed: () -> Unit = {},
     val onToggleVolumeBoost: () -> Unit = {},
+    val onOpenAddToPlaylist: () -> Unit = {},
+    val onToggleMute: () -> Unit = {},
+    val onRotate: () -> Unit = {},
+    val onLock: () -> Unit = {},
+    val onOpenSleepTimer: () -> Unit = {},
+    val onOpenMore: () -> Unit = {},
 )
 
 private val GlassAccent = Color(0xFF00E5FF)
 private val GlassIndigo = Color(0xFF6366F1)
+private val GlassViolet = Color(0xFFB14BFF)
 private val GlassBackground = Color(0xFF050508)
 private val EditorialAccent = Color(0xFFFF2D9B)
 private val EditorialViolet = Color(0xFFB14BFF)
@@ -134,10 +184,16 @@ fun PlayerSkinBody(
     modifier: Modifier = Modifier,
     videoContent: @Composable (Modifier) -> Unit = {},
     topContent: @Composable () -> Unit = {},
-) = when (skin) {
-    PlayerSkin.GLASS -> GlassSkin(state, actions, modifier, videoContent, topContent)
-    PlayerSkin.EDITORIAL -> EditorialSkin(state, actions, modifier, videoContent, topContent)
-    PlayerSkin.SWISS -> SwissSkin(state, actions, modifier, videoContent, topContent)
+) {
+    if (state.isVideoMode && state.showVideoTools && !state.isRemoteVideo) {
+        LocalVideoPortraitLayout(state, actions, modifier, topContent, videoContent)
+        return
+    }
+    when (skin) {
+        PlayerSkin.GLASS -> GlassSkin(state, actions, modifier, videoContent, topContent)
+        PlayerSkin.EDITORIAL -> EditorialSkin(state, actions, modifier, videoContent, topContent)
+        PlayerSkin.SWISS -> SwissSkin(state, actions, modifier, videoContent, topContent)
+    }
 }
 
 /**
@@ -146,12 +202,476 @@ fun PlayerSkinBody(
  */
 private fun Modifier.mediaFrame(state: PlayerSkinState, fraction: Float): Modifier =
     if (state.isVideoMode) {
-        fillMaxWidth().aspectRatio(16f / 9f)
+        if (state.showVideoTools && !state.isRemoteVideo) fillMaxSize()
+        else fillMaxWidth().aspectRatio(16f / 9f)
     } else {
-        fillMaxWidth(fraction).aspectRatio(1f)
+        fillMaxWidth(fraction).aspectRatio(0.93f)
     }
 
 // ---------------------------------------------------------------- piezas comunes
+
+private fun syntheticWaveform(): List<Float> =
+    List(48) { index -> 0.35f + 0.5f * kotlin.math.abs(kotlin.math.sin(index * 0.6)).toFloat() }
+
+/** Halo pulsante detrás de la carátula: dos acentos de la portada, pulso ligado a isPlaying. */
+@Composable
+private fun ArtworkHalo(
+    isPlaying: Boolean,
+    primary: Color,
+    secondary: Color,
+    cornerRadius: Dp,
+    modifier: Modifier = Modifier,
+    spreadFraction: Float = 0.09f,
+) {
+    val reduceMotion = rememberReduceMotion()
+    val transition = rememberInfiniteTransition(label = "artworkHalo")
+    val pulse = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "artworkHaloPulse",
+    )
+    Canvas(modifier = modifier) {
+        val glow = if (isPlaying && !reduceMotion) 0.32f + pulse.value * 0.38f else 0.30f
+        val spread = size.minDimension * spreadFraction
+        drawRoundRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    primary.copy(alpha = glow),
+                    secondary.copy(alpha = glow * 0.55f),
+                    Color.Transparent,
+                ),
+                center = center,
+                radius = size.maxDimension * 0.85f,
+            ),
+            topLeft = Offset(-spread, -spread),
+            size = Size(size.width + spread * 2f, size.height + spread * 2f),
+            cornerRadius = CornerRadius(cornerRadius.toPx(), cornerRadius.toPx()),
+        )
+    }
+}
+
+@Composable
+private fun VideoControlRow(
+    state: PlayerSkinState,
+    actions: PlayerSkinActions,
+    accent: Color,
+    contentColor: Color,
+    playShape: Shape,
+    playContentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        TransportIcon(
+            Icons.Default.Fullscreen,
+            stringResource(R.string.action_fullscreen),
+            true,
+            contentColor,
+            actions.onToggleFullscreen,
+            26.dp,
+        )
+        TransportIcon(
+            Icons.Default.Replay10,
+            stringResource(R.string.action_rewind_10),
+            true,
+            contentColor,
+            actions.onRewind,
+            28.dp,
+        )
+        PlayButton(
+            isPlaying = state.isPlaying,
+            accent = accent,
+            contentColor = playContentColor,
+            shape = playShape,
+            size = 76.dp,
+            onClick = actions.onPlayPause,
+        )
+        TransportIcon(
+            Icons.Default.Forward10,
+            stringResource(R.string.action_forward_10),
+            true,
+            contentColor,
+            actions.onForward,
+            28.dp,
+        )
+        TransportIcon(
+            icon = if (state.isMuted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+            contentDescription = stringResource(
+                if (state.isMuted) R.string.action_unmute else R.string.action_mute,
+            ),
+            enabled = true,
+            tint = if (state.isMuted) accent else contentColor,
+            onClick = actions.onToggleMute,
+            size = 28.dp,
+        )
+    }
+}
+
+@Composable
+private fun VideoQuickPill(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    accent: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.08f))
+            .border(1.dp, if (selected) accent else Color.White.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = if (selected) accent else contentColor,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            label,
+            color = if (selected) accent else contentColor.copy(alpha = 0.85f),
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun VideoQuickPills(
+    state: PlayerSkinState,
+    actions: PlayerSkinActions,
+    accent: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        VideoQuickPill(
+            label = "Audio",
+            icon = Icons.Default.Headphones,
+            selected = false,
+            accent = accent,
+            contentColor = contentColor,
+            onClick = { actions.onModeChange(false) },
+            modifier = Modifier.weight(1f),
+        )
+        VideoQuickPill(
+            label = stringResource(R.string.player_action_rotate),
+            icon = Icons.Default.ScreenRotation,
+            selected = false,
+            accent = accent,
+            contentColor = contentColor,
+            onClick = actions.onRotate,
+            modifier = Modifier.weight(1f),
+        )
+        VideoQuickPill(
+            label = stringResource(R.string.action_lock),
+            icon = if (state.isLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+            selected = state.isLocked,
+            accent = accent,
+            contentColor = contentColor,
+            onClick = actions.onLock,
+            modifier = Modifier.weight(1f),
+        )
+        VideoQuickPill(
+            label = stringResource(R.string.player_action_videos),
+            icon = Icons.AutoMirrored.Filled.QueueMusic,
+            selected = false,
+            accent = accent,
+            contentColor = contentColor,
+            onClick = actions.onOpenQueue,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** Layout vertical del reproductor de vídeo local (referencia de Hernán, SOL-033). */
+@Composable
+fun LocalVideoPortraitLayout(
+    state: PlayerSkinState,
+    actions: PlayerSkinActions,
+    modifier: Modifier = Modifier,
+    topContent: @Composable () -> Unit = {},
+    videoContent: @Composable (Modifier) -> Unit = {},
+) {
+    val primary = GlassAccent
+    val secondary = GlassViolet
+    val frameShape = RoundedCornerShape(26.dp)
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Box(modifier.fillMaxSize().background(GlassBackground)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(420.dp)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            secondary.copy(alpha = 0.22f),
+                            primary.copy(alpha = 0.14f),
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp)
+                .padding(top = (if (statusTop > 0.dp) statusTop else 30.dp) + 4.dp, bottom = 56.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            topContent()
+            Spacer(Modifier.height(18.dp))
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    ArtworkHalo(
+                        isPlaying = state.isPlaying,
+                        primary = primary,
+                        secondary = secondary,
+                        cornerRadius = 26.dp,
+                        modifier = Modifier.matchParentSize(),
+                        spreadFraction = 0.04f,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .shadow(20.dp, frameShape, ambientColor = primary, spotColor = secondary)
+                            .border(
+                                width = 2.dp,
+                                brush = Brush.linearGradient(listOf(secondary, primary)),
+                                shape = frameShape,
+                            )
+                            .clip(frameShape),
+                    ) {
+                        videoContent(Modifier.fillMaxSize())
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            UnifiedSeekBar(
+                positionMs = state.positionMs,
+                durationMs = state.durationMs,
+                onSeek = actions.onSeek,
+                activeColor = primary,
+                inactiveColor = Color.White.copy(alpha = 0.18f),
+                animate = state.isPlaying,
+            )
+            Spacer(Modifier.height(10.dp))
+            // A3 (SOL-044): transporte estilo Metrolist — pantalla completa, ±10 s y botón ancho Pausar
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                TransportIcon(Icons.Default.Fullscreen, stringResource(R.string.action_fullscreen), true, Color.White, actions.onToggleFullscreen, 26.dp)
+                TransportIcon(Icons.Default.Replay10, stringResource(R.string.action_rewind_10), true, Color.White, actions.onRewind, 30.dp)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp)
+                        .height(62.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(primary)
+                        .clickable(onClick = actions.onPlayPause),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            tint = Color.Black,
+                            modifier = Modifier.size(26.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = if (state.isPlaying) "Pausar" else "Reproducir",
+                            color = Color.Black,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                TransportIcon(Icons.Default.Forward10, stringResource(R.string.action_forward_10), true, Color.White, actions.onForward, 30.dp)
+                TransportIcon(
+                    icon = if (state.isMuted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+                    contentDescription = stringResource(if (state.isMuted) R.string.action_unmute else R.string.action_mute),
+                    enabled = true,
+                    tint = if (state.isMuted) primary else Color.White,
+                    onClick = actions.onToggleMute,
+                    size = 26.dp,
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                VideoActionPill("Audio", Icons.Default.Headphones, Modifier.weight(1f)) { actions.onModeChange(false) }
+                VideoActionPill(stringResource(R.string.player_action_rotate), Icons.Default.ScreenRotation, Modifier.weight(1f), actions.onRotate)
+                VideoActionPill(
+                    label = stringResource(R.string.action_lock),
+                    icon = if (state.isLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+                    modifier = Modifier.weight(1f),
+                    onClick = actions.onLock,
+                )
+                VideoActionPill(stringResource(R.string.player_action_videos), Icons.AutoMirrored.Filled.QueueMusic, Modifier.weight(1f), actions.onOpenQueue)
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoGradientPlayButton(
+    isPlaying: Boolean,
+    primary: Color,
+    secondary: Color,
+    size: Dp,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val reduceMotion = rememberReduceMotion()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val shift by animateDpAsState(
+        targetValue = if (pressed && !reduceMotion) 6.dp else 0.dp,
+        animationSpec = tween(90),
+        label = "videoPlayShift",
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && !reduceMotion) 0.95f else 1f,
+        animationSpec = tween(90),
+        label = "videoPlayScale",
+    )
+    val glowTransition = rememberInfiniteTransition(label = "videoPlayGlow")
+    val glowPhase by glowTransition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "videoPlayGlowPhase",
+    )
+    val glowAlpha = if (reduceMotion) 0.6f else if (isPlaying || pressed) glowPhase else 0.45f
+    val glowPad = size * 0.22f
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                translationY = shift.toPx()
+                scaleX = scale
+                scaleY = scale
+            }
+            .drawBehind {
+                val spread = glowPad.toPx()
+                drawRoundRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            primary.copy(alpha = 0.55f * glowAlpha),
+                            secondary.copy(alpha = 0.55f * glowAlpha),
+                            Color.Transparent,
+                        ),
+                        center = center,
+                        radius = this.size.maxDimension * 0.9f,
+                    ),
+                    topLeft = Offset(-spread, -spread),
+                    size = Size(this.size.width + spread * 2f, this.size.height + spread * 2f),
+                    cornerRadius = CornerRadius(
+                        this.size.minDimension * 0.5f + spread,
+                        this.size.minDimension * 0.5f + spread,
+                    ),
+                )
+            }
+            .size(size)
+            .shadow(18.dp, CircleShape, ambientColor = primary, spotColor = secondary)
+            .clip(CircleShape)
+            .background(Brush.linearGradient(listOf(primary, secondary)))
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+            contentDescription = if (isPlaying) "Pausa" else "Reproducir",
+            tint = Color.White,
+            modifier = Modifier.size(size * 0.42f),
+        )
+    }
+}
+
+@Composable
+private fun VideoActionPill(
+    label: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color(0xFF1E1E26))
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = Color.White,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+/** Fondo con la carátula desenfocada y velo oscuro para toda la app. */
+@Composable
+private fun ArtworkBackdrop(artwork: Any?) {
+    if (artwork == null) return
+    Box(modifier = Modifier.fillMaxSize()) {
+        AsyncImage(
+            model = artwork,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alpha = 0.55f,
+            modifier = Modifier
+                .fillMaxSize()
+                .blur(56.dp)
+                .graphicsLayer {
+                    scaleX = 1.25f
+                    scaleY = 1.25f
+                },
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.Black.copy(alpha = 0.30f),
+                            Color.Black.copy(alpha = 0.72f),
+                        ),
+                    ),
+                ),
+        )
+    }
+}
 
 @Composable
 private fun CoverArt(state: PlayerSkinState, modifier: Modifier = Modifier) {
@@ -262,20 +782,80 @@ private fun PlayButton(
     size: androidx.compose.ui.unit.Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    accentSecondary: Color = accent,
 ) {
+    val reduceMotion = rememberReduceMotion()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressShift by animateDpAsState(
+        targetValue = if (pressed && !reduceMotion) 10.dp else 0.dp,
+        animationSpec = tween(90),
+        label = "playPressShift",
+    )
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && !reduceMotion) 0.94f else 1f,
+        animationSpec = tween(90),
+        label = "playPressScale",
+    )
+    val buttonColor by animateColorAsState(
+        targetValue = if (pressed) lerp(accent, Color.Black, 0.45f) else accent,
+        animationSpec = tween(120),
+        label = "playButtonColor",
+    )
+    val iconColor by animateColorAsState(
+        targetValue = if (pressed) Color.Black else contentColor,
+        animationSpec = tween(120),
+        label = "playIconColor",
+    )
+    val glowTransition = rememberInfiniteTransition(label = "playGlow")
+    val glowPhase by glowTransition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "playGlowPhase",
+    )
+    val glowAlpha = if (reduceMotion) 0.5f else if (pressed || isPlaying) glowPhase else 0.35f
+    val glowPad = size * 0.16f
+    val cornerPx = size * 0.5f
     Box(
         modifier = modifier
+            .graphicsLayer {
+                translationY = pressShift.toPx()
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .drawBehind {
+                val spread = glowPad.toPx()
+                drawRoundRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            accent.copy(alpha = 0.55f * glowAlpha),
+                            accentSecondary.copy(alpha = 0.70f * glowAlpha),
+                            accent.copy(alpha = 0.55f * glowAlpha),
+                        ),
+                    ),
+                    topLeft = Offset(-spread, -spread),
+                    size = Size(this.size.width + spread * 2f, this.size.height + spread * 2f),
+                    cornerRadius = CornerRadius(cornerPx.toPx(), cornerPx.toPx()),
+                )
+            }
             .size(size)
-            .shadow(18.dp, shape, ambientColor = accent, spotColor = accent)
             .clip(shape)
-            .background(accent)
-            .clickable(onClick = onClick),
+            .background(buttonColor)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
             contentDescription = if (isPlaying) "Pausa" else "Reproducir",
-            tint = contentColor,
+            tint = iconColor,
             modifier = Modifier.size(size * 0.44f),
         )
     }
@@ -409,14 +989,24 @@ private fun GlassSkin(
     topContent: @Composable () -> Unit = {},
 ) {
     val accent = state.accent
+    val secondary = state.accentSecondary ?: accent
+    val videoRedesign = state.isVideoMode && state.showVideoTools && !state.isRemoteVideo
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val haloPrimary = if (videoRedesign) GlassAccent else accent
+    val haloSecondary = if (videoRedesign) GlassViolet else secondary
+    val shape = RoundedCornerShape(28.dp)
+    val waveform = remember(state.waveform, state.isVideoMode) {
+        if (state.isVideoMode) emptyList<Float>() else state.waveform.ifEmpty { syntheticWaveform() }
+    }
     Box(modifier.fillMaxSize().background(GlassBackground)) {
+        ArtworkBackdrop(state.artwork)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(460.dp)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(accent.copy(alpha = 0.20f), GlassIndigo.copy(alpha = 0.10f), Color.Transparent),
+                        colors = listOf(haloPrimary.copy(alpha = 0.20f), haloSecondary.copy(alpha = 0.12f), Color.Transparent),
                     ),
                 ),
         )
@@ -424,136 +1014,251 @@ private fun GlassSkin(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 20.dp)
-                .padding(top = 6.dp, bottom = 14.dp),
+                .padding(top = 6.dp, bottom = (if (state.isVideoMode) 14.dp else 6.dp) + navBottom),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
             topContent()
-            AudioVideoPill(
-                state = state,
-                actions = actions,
-                container = Color.White.copy(alpha = 0.08f),
-                contentColor = Color.White,
-                accent = accent,
-            )
-            Spacer(Modifier.height(18.dp))
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Box(
-                    modifier = Modifier
-                        .mediaFrame(state, 0.88f)
-                        .shadow(26.dp, RoundedCornerShape(28.dp), ambientColor = accent, spotColor = accent)
-                        .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(28.dp))
-                        .clip(RoundedCornerShape(28.dp)),
-                ) {
-                    MediaContainer(state, actions, videoContent, Modifier.fillMaxSize())
+            if (state.isVideoMode && !videoRedesign) {
+                AudioVideoPill(
+                    state = state,
+                    actions = actions,
+                    container = Color.White.copy(alpha = 0.08f),
+                    contentColor = Color.White,
+                    accent = accent,
+                )
+            }
+            Spacer(Modifier.height(if (state.isVideoMode) 8.dp else 2.dp))
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.mediaFrame(state, if (state.isVideoMode) 0.88f else 0.94f)) {
+                    ArtworkHalo(
+                        isPlaying = state.isPlaying,
+                        primary = haloPrimary,
+                        secondary = haloSecondary,
+                        cornerRadius = 28.dp,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .shadow(
+                                if (videoRedesign) 30.dp else 26.dp,
+                                shape,
+                                ambientColor = haloPrimary,
+                                spotColor = haloSecondary,
+                            )
+                            .border(
+                                width = if (videoRedesign) 2.dp else 1.5.dp,
+                                brush = Brush.linearGradient(listOf(haloPrimary, haloSecondary)),
+                                shape = shape,
+                            )
+                            .clip(shape),
+                    ) {
+                        MediaContainer(state, actions, videoContent, Modifier.fillMaxSize())
+                    }
                 }
             }
-            Spacer(Modifier.height(18.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = state.title,
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = state.subtitle,
-                        color = accent.copy(alpha = 0.9f),
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (state.showFavorite) {
-                    IconButton(onClick = actions.onToggleFavorite) {
+            Spacer(Modifier.height(if (videoRedesign) 12.dp else 4.dp))
+            if (!videoRedesign) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        MarqueeText(
+                            text = state.title,
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = state.subtitle,
+                            color = accent.copy(alpha = 0.9f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (state.showFavorite) {
+                        AnimatedHeart(
+                            isFavorite = state.isFavorite,
+                            onCheckedChange = { next ->
+                                if (next != state.isFavorite) actions.onToggleFavorite()
+                            },
+                            activeColor = accent,
+                            inactiveColor = Color.White.copy(alpha = 0.75f),
+                        )
+                    }
+                    if (!state.isVideoMode) {
+                        IconButton(onClick = actions.onOpenLyrics) {
+                            Icon(
+                                Icons.Default.Lyrics,
+                                contentDescription = "Letras",
+                                tint = Color.White.copy(alpha = 0.75f),
+                            )
+                        }
+                    }
+                    IconButton(onClick = actions.onOpenQueue) {
                         Icon(
-                            if (state.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            contentDescription = "Favorito",
-                            tint = if (state.isFavorite) accent else Color.White.copy(alpha = 0.75f),
+                            Icons.AutoMirrored.Filled.QueueMusic,
+                            contentDescription = stringResource(R.string.queue),
+                            tint = Color.White.copy(alpha = 0.75f),
                         )
                     }
                 }
-                IconButton(onClick = actions.onOpenQueue) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.PlaylistAdd,
-                        contentDescription = "Añadir a la cola",
-                        tint = Color.White.copy(alpha = 0.75f),
-                    )
-                }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
             UnifiedSeekBar(
                 positionMs = state.positionMs,
                 durationMs = state.durationMs,
                 onSeek = actions.onSeek,
                 activeColor = accent,
                 inactiveColor = Color.White.copy(alpha = 0.22f),
-                waveform = state.waveform,
+                waveform = waveform,
                 animate = state.isPlaying,
             )
-            Spacer(Modifier.height(14.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                TransportIcon(
-                    icon = Icons.Default.Shuffle,
-                    contentDescription = "Aleatorio",
-                    enabled = true,
-                    tint = if (state.isShuffle) accent else Color.White.copy(alpha = 0.6f),
-                    onClick = actions.onToggleShuffle,
-                )
-                TransportIcon(
-                    icon = Icons.Default.SkipPrevious,
-                    contentDescription = "Anterior",
-                    enabled = state.hasPrevious,
-                    tint = Color.White,
-                    onClick = actions.onPrevious,
-                    size = 34.dp,
-                )
-                PlayButton(
-                    isPlaying = state.isPlaying,
+            Spacer(Modifier.height(8.dp))
+            if (videoRedesign) {
+                VideoControlRow(
+                    state = state,
+                    actions = actions,
                     accent = accent,
-                    contentColor = Color.Black,
-                    shape = CircleShape,
-                    size = 74.dp,
-                    onClick = actions.onPlayPause,
+                    contentColor = Color.White,
+                    playShape = CircleShape,
+                    playContentColor = Color.Black,
                 )
-                TransportIcon(
-                    icon = Icons.Default.SkipNext,
-                    contentDescription = "Siguiente",
-                    enabled = state.hasNext,
-                    tint = Color.White,
-                    onClick = actions.onNext,
-                    size = 34.dp,
-                )
-                TransportIcon(
-                    icon = repeatIcon(state.repeatMode),
-                    contentDescription = "Repetir",
-                    enabled = true,
-                    tint = if (state.repeatMode.isActive) accent else Color.White.copy(alpha = 0.6f),
-                    onClick = actions.onCycleRepeat,
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            VideoToolsRow(state, actions, accent, Color.White, Modifier.fillMaxWidth())
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(Color.White.copy(alpha = 0.08f))
-                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(50))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            ) {
-                DockItem(Icons.Default.GraphicEq, "Ecualizador", Color.White, actions.onOpenEqualizer)
-                DockItem(Icons.Default.Lyrics, "Letras", Color.White, actions.onOpenLyrics)
-                DockItem(Icons.AutoMirrored.Filled.QueueMusic, "Cola", Color.White, actions.onOpenQueue)
+                Spacer(Modifier.height(12.dp))
+                VideoQuickPills(state, actions, accent, Color.White)
+            } else {
+                // A2 (SOL-044): controles estilo Metrolist — Anterior · Pausar ancho · Siguiente
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    TransportIcon(
+                        icon = Icons.Default.SkipPrevious,
+                        contentDescription = "Anterior",
+                        enabled = true,
+                        tint = Color.White,
+                        onClick = actions.onPrevious,
+                        size = 36.dp,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 16.dp)
+                            .height(62.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(accent)
+                            .clickable(onClick = actions.onPlayPause),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                tint = Color.Black,
+                                modifier = Modifier.size(26.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (state.isPlaying) "Pausar" else "Reproducir",
+                                color = Color.Black,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                    TransportIcon(
+                        icon = Icons.Default.SkipNext,
+                        contentDescription = "Siguiente",
+                        enabled = state.hasNext,
+                        tint = Color.White,
+                        onClick = actions.onNext,
+                        size = 36.dp,
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    TransportIcon(
+                        icon = Icons.AutoMirrored.Filled.QueueMusic,
+                        contentDescription = "Fila",
+                        enabled = true,
+                        tint = Color.White,
+                        onClick = actions.onOpenQueue,
+                        size = 26.dp,
+                    )
+                    TransportIcon(
+                        icon = Icons.Default.Timer,
+                        contentDescription = "Temporizador",
+                        enabled = true,
+                        tint = Color.White,
+                        onClick = actions.onOpenSleepTimer,
+                        size = 26.dp,
+                    )
+                    TransportIcon(
+                        icon = Icons.Default.Shuffle,
+                        contentDescription = "Aleatorio",
+                        enabled = true,
+                        tint = if (state.isShuffle) accent else Color.White.copy(alpha = 0.6f),
+                        onClick = actions.onToggleShuffle,
+                        size = 26.dp,
+                    )
+                    TransportIcon(
+                        icon = Icons.Default.Lyrics,
+                        contentDescription = "Letras",
+                        enabled = true,
+                        tint = Color.White,
+                        onClick = actions.onOpenLyrics,
+                        size = 26.dp,
+                    )
+                    TransportIcon(
+                        icon = repeatIcon(state.repeatMode),
+                        contentDescription = "Repetir",
+                        enabled = true,
+                        tint = if (state.repeatMode.isActive) accent else Color.White.copy(alpha = 0.6f),
+                        onClick = actions.onCycleRepeat,
+                        size = 26.dp,
+                    )
+                    TransportIcon(
+                        icon = Icons.AutoMirrored.Filled.PlaylistAdd,
+                        contentDescription = "Añadir a la lista",
+                        enabled = true,
+                        tint = Color.White,
+                        onClick = actions.onOpenAddToPlaylist,
+                        size = 26.dp,
+                    )
+                    TransportIcon(
+                        icon = Icons.Default.MoreVert,
+                        contentDescription = "Más",
+                        enabled = true,
+                        tint = Color.White,
+                        onClick = actions.onOpenMore,
+                        size = 26.dp,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                VideoToolsRow(state, actions, accent, Color.White, Modifier.fillMaxWidth())
+                if (state.isVideoMode) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(50))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        DockItem(Icons.Default.GraphicEq, "Ecualizador", Color.White, actions.onOpenEqualizer)
+                        DockItem(Icons.Default.Lyrics, "Letras", Color.White, actions.onOpenLyrics)
+                        DockItem(Icons.AutoMirrored.Filled.QueueMusic, "Cola", Color.White, actions.onOpenQueue)
+                    }
+                }
             }
         }
     }
@@ -569,14 +1274,20 @@ private fun EditorialSkin(
     videoContent: @Composable (Modifier) -> Unit = {},
     topContent: @Composable () -> Unit = {},
 ) {
+    val videoRedesign = state.isVideoMode && state.showVideoTools && !state.isRemoteVideo
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val haloPrimary = if (videoRedesign) EditorialAccent else state.accent
+    val haloSecondary = if (videoRedesign) EditorialViolet else (state.accentSecondary ?: EditorialViolet)
+    val shape = RoundedCornerShape(26.dp)
     Box(modifier.fillMaxSize().background(EditorialBackground)) {
+        ArtworkBackdrop(state.artwork)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(420.dp)
                 .background(
                     Brush.radialGradient(
-                        listOf(EditorialViolet.copy(alpha = 0.28f), EditorialAccent.copy(alpha = 0.16f), Color.Transparent),
+                        listOf(haloSecondary.copy(alpha = 0.28f), haloPrimary.copy(alpha = 0.16f), Color.Transparent),
                     ),
                 ),
         )
@@ -584,79 +1295,108 @@ private fun EditorialSkin(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 20.dp)
-                .padding(top = 6.dp, bottom = 14.dp),
+                .padding(top = 6.dp, bottom = (if (state.isVideoMode) 14.dp else 6.dp) + navBottom),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
             topContent()
-            AudioVideoPill(
-                state = state,
-                actions = actions,
-                container = Color.White.copy(alpha = 0.10f),
-                contentColor = Color.White,
-                accent = EditorialAccent,
-            )
-            Spacer(Modifier.height(16.dp))
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Box(
-                    modifier = Modifier
-                        .mediaFrame(state, 0.88f)
-                        .shadow(24.dp, RoundedCornerShape(26.dp), ambientColor = EditorialAccent)
-                        .clip(RoundedCornerShape(26.dp)),
-                ) {
-                    MediaContainer(state, actions, videoContent, Modifier.fillMaxSize())
-                    // Franja de cristal con los metadatos dentro de la carátula.
-                    Column(
+            if (state.isVideoMode && !videoRedesign) {
+                AudioVideoPill(
+                    state = state,
+                    actions = actions,
+                    container = Color.White.copy(alpha = 0.10f),
+                    contentColor = Color.White,
+                    accent = EditorialAccent,
+                )
+            }
+            Spacer(Modifier.height(if (state.isVideoMode) 8.dp else 2.dp))
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.mediaFrame(state, if (state.isVideoMode) 0.88f else 0.94f)) {
+                    ArtworkHalo(
+                        isPlaying = state.isPlaying,
+                        primary = haloPrimary,
+                        secondary = haloSecondary,
+                        cornerRadius = 26.dp,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .background(Color.Black.copy(alpha = 0.42f))
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .fillMaxSize()
+                            .shadow(24.dp, shape, ambientColor = haloPrimary, spotColor = haloSecondary)
+                            .border(
+                                width = if (videoRedesign) 2.dp else 1.dp,
+                                brush = Brush.linearGradient(listOf(haloPrimary, haloSecondary)),
+                                shape = shape,
+                            )
+                            .clip(shape),
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = state.title,
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    text = listOfNotNull(state.subtitle, state.badge)
-                                        .filter { it.isNotBlank() }
-                                        .joinToString(" • "),
-                                    color = Color.White.copy(alpha = 0.75f),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            if (state.showFavorite) {
-                                IconButton(onClick = actions.onToggleFavorite) {
-                                    Icon(
-                                        if (state.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                        contentDescription = "Favorito",
-                                        tint = if (state.isFavorite) EditorialAccent else Color.White,
-                                        modifier = Modifier.size(22.dp),
-                                    )
+                        MediaContainer(state, actions, videoContent, Modifier.fillMaxSize())
+                        if (!videoRedesign) {
+                            // Franja de cristal con los metadatos dentro de la carátula.
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .background(Color.Black.copy(alpha = 0.42f))
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        MarqueeText(
+                                            text = state.title,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            color = Color.White,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            text = listOfNotNull(state.subtitle, state.badge)
+                                                .filter { it.isNotBlank() }
+                                                .joinToString(" • "),
+                                            color = Color.White.copy(alpha = 0.75f),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    if (state.showFavorite) {
+                                        AnimatedHeart(
+                                            isFavorite = state.isFavorite,
+                                            onCheckedChange = { next ->
+                                                if (next != state.isFavorite) actions.onToggleFavorite()
+                                            },
+                                            size = 22,
+                                            activeColor = EditorialAccent,
+                                            inactiveColor = Color.White,
+                                        )
+                                    }
+                                    if (!state.isVideoMode) {
+                                        IconButton(onClick = actions.onOpenLyrics) {
+                                            Icon(
+                                                Icons.Default.Lyrics,
+                                                contentDescription = "Letras",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(22.dp),
+                                            )
+                                        }
+                                    }
+                                    IconButton(onClick = actions.onOpenQueue) {
+                                        Icon(
+                                            Icons.AutoMirrored.Filled.QueueMusic,
+                                            contentDescription = stringResource(R.string.queue),
+                                            tint = Color.White,
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                    }
                                 }
-                            }
-                            IconButton(onClick = actions.onOpenQueue) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.PlaylistAdd,
-                                    contentDescription = "Añadir a la cola",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(22.dp),
-                                )
                             }
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(14.dp))
-            // Progreso fino iluminado + onda reactiva encima de la cápsula.
+            Spacer(Modifier.height(if (videoRedesign) 12.dp else 4.dp))
+            // Progreso fino iluminado.
             LineScrubber(
                 positionMs = state.positionMs,
                 durationMs = state.durationMs,
@@ -664,71 +1404,154 @@ private fun EditorialSkin(
                 track = Color.White.copy(alpha = 0.18f),
                 onSeek = actions.onSeek,
             )
-            Spacer(Modifier.height(10.dp))
-            WaveformStrip(
-                waveform = state.waveform,
-                fraction = if (state.durationMs > 0) {
-                    state.positionMs.toFloat() / state.durationMs.toFloat()
-                } else 0f,
-                accent = EditorialAccent,
-                idle = Color.White.copy(alpha = 0.18f),
-            )
-            Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(Color.White.copy(alpha = 0.10f))
-                    .border(1.dp, EditorialAccent.copy(alpha = 0.55f), RoundedCornerShape(50))
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                TransportIcon(
-                    icon = Icons.Default.Shuffle,
-                    contentDescription = "Aleatorio",
-                    enabled = true,
-                    tint = if (state.isShuffle) EditorialAccent else Color.White.copy(alpha = 0.65f),
-                    onClick = actions.onToggleShuffle,
+            if (!videoRedesign) {
+                Spacer(Modifier.height(6.dp))
+                WaveformStrip(
+                    waveform = state.waveform,
+                    fraction = if (state.durationMs > 0) {
+                        state.positionMs.toFloat() / state.durationMs.toFloat()
+                    } else 0f,
+                    accent = EditorialAccent,
+                    idle = Color.White.copy(alpha = 0.18f),
+                    animate = state.isPlaying,
                 )
-                TransportIcon(
-                    icon = Icons.Default.SkipPrevious,
-                    contentDescription = "Anterior",
-                    enabled = state.hasPrevious,
-                    tint = Color.White,
-                    onClick = actions.onPrevious,
-                )
-                PlayButton(
-                    isPlaying = state.isPlaying,
+                Spacer(Modifier.height(8.dp))
+                // A2 (SOL-044): controles estilo Metrolist — Anterior · Pausar ancho · Siguiente
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    TransportIcon(
+                        icon = Icons.Default.SkipPrevious,
+                        contentDescription = "Anterior",
+                        enabled = true,
+                        tint = Color.White,
+                        onClick = actions.onPrevious,
+                        size = 34.dp,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 16.dp)
+                            .height(62.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(EditorialAccent)
+                            .clickable(onClick = actions.onPlayPause),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(26.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (state.isPlaying) "Pausar" else "Reproducir",
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                    TransportIcon(
+                        icon = Icons.Default.SkipNext,
+                        contentDescription = "Siguiente",
+                        enabled = state.hasNext,
+                        tint = Color.White,
+                        onClick = actions.onNext,
+                        size = 34.dp,
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    TransportIcon(
+                        icon = Icons.AutoMirrored.Filled.QueueMusic,
+                        contentDescription = "Fila",
+                        enabled = true,
+                        tint = Color.White,
+                        onClick = actions.onOpenQueue,
+                        size = 26.dp,
+                    )
+                    TransportIcon(
+                        icon = Icons.Default.Timer,
+                        contentDescription = "Temporizador",
+                        enabled = true,
+                        tint = Color.White,
+                        onClick = actions.onOpenSleepTimer,
+                        size = 26.dp,
+                    )
+                    TransportIcon(
+                        icon = Icons.Default.Shuffle,
+                        contentDescription = "Aleatorio",
+                        enabled = true,
+                        tint = if (state.isShuffle) EditorialAccent else Color.White.copy(alpha = 0.65f),
+                        onClick = actions.onToggleShuffle,
+                        size = 26.dp,
+                    )
+                    TransportIcon(
+                        icon = Icons.Default.Lyrics,
+                        contentDescription = "Letras",
+                        enabled = true,
+                        tint = Color.White,
+                        onClick = actions.onOpenLyrics,
+                        size = 26.dp,
+                    )
+                    TransportIcon(
+                        icon = repeatIcon(state.repeatMode),
+                        contentDescription = "Repetir",
+                        enabled = true,
+                        tint = if (state.repeatMode.isActive) EditorialAccent else Color.White.copy(alpha = 0.65f),
+                        onClick = actions.onCycleRepeat,
+                        size = 26.dp,
+                    )
+                    TransportIcon(
+                        icon = Icons.AutoMirrored.Filled.PlaylistAdd,
+                        contentDescription = "Añadir a la lista",
+                        enabled = true,
+                        tint = Color.White,
+                        onClick = actions.onOpenAddToPlaylist,
+                        size = 26.dp,
+                    )
+                    TransportIcon(
+                        icon = Icons.Default.MoreVert,
+                        contentDescription = "Más",
+                        enabled = true,
+                        tint = Color.White,
+                        onClick = actions.onOpenMore,
+                        size = 26.dp,
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                VideoToolsRow(state, actions, EditorialAccent, Color.White, Modifier.fillMaxWidth())
+                if (state.isVideoMode) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                    ) {
+                        DockItem(Icons.Default.GraphicEq, "Ecualizador", Color.White.copy(alpha = 0.8f), actions.onOpenEqualizer)
+                        DockItem(Icons.Default.Lyrics, "Letras", Color.White.copy(alpha = 0.8f), actions.onOpenLyrics)
+                        DockItem(Icons.AutoMirrored.Filled.QueueMusic, "Cola", Color.White.copy(alpha = 0.8f), actions.onOpenQueue)
+                    }
+                }
+            } else {
+                Spacer(Modifier.height(12.dp))
+                VideoControlRow(
+                    state = state,
+                    actions = actions,
                     accent = EditorialAccent,
                     contentColor = Color.White,
-                    shape = RoundedCornerShape(20.dp),
-                    size = 64.dp,
-                    onClick = actions.onPlayPause,
+                    playShape = RoundedCornerShape(20.dp),
+                    playContentColor = Color.White,
                 )
-                TransportIcon(
-                    icon = Icons.Default.SkipNext,
-                    contentDescription = "Siguiente",
-                    enabled = state.hasNext,
-                    tint = Color.White,
-                    onClick = actions.onNext,
-                )
-                TransportIcon(
-                    icon = repeatIcon(state.repeatMode),
-                    contentDescription = "Repetir",
-                    enabled = true,
-                    tint = if (state.repeatMode.isActive) EditorialAccent else Color.White.copy(alpha = 0.65f),
-                    onClick = actions.onCycleRepeat,
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            VideoToolsRow(state, actions, EditorialAccent, Color.White, Modifier.fillMaxWidth())
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                DockItem(Icons.Default.GraphicEq, "Ecualizador", Color.White.copy(alpha = 0.8f), actions.onOpenEqualizer)
-                DockItem(Icons.Default.Lyrics, "Letras", Color.White.copy(alpha = 0.8f), actions.onOpenLyrics)
-                DockItem(Icons.AutoMirrored.Filled.QueueMusic, "Cola", Color.White.copy(alpha = 0.8f), actions.onOpenQueue)
+                Spacer(Modifier.height(12.dp))
+                VideoQuickPills(state, actions, EditorialAccent, Color.White)
             }
         }
     }
@@ -744,123 +1567,194 @@ private fun SwissSkin(
     videoContent: @Composable (Modifier) -> Unit = {},
     topContent: @Composable () -> Unit = {},
 ) {
+    val videoRedesign = state.isVideoMode && state.showVideoTools && !state.isRemoteVideo
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val haloPrimary = if (videoRedesign) SwissAccent else state.accent
+    val haloSecondary = if (videoRedesign) EditorialViolet else (state.accentSecondary ?: EditorialViolet)
+    val shape = RoundedCornerShape(2.dp)
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(SwissBackground)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 18.dp)
+            .padding(bottom = navBottom),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
         Spacer(Modifier.height(10.dp))
         topContent()
-        AudioVideoPill(
-            state = state,
-            actions = actions,
-            container = SwissLine,
-            contentColor = Color.White,
-            accent = SwissAccent,
-        )
-        Spacer(Modifier.height(16.dp))
-        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Box(
-                modifier = Modifier
-                    .mediaFrame(state, 0.86f)
-                    .border(1.dp, SwissLine)
-                    .clip(RoundedCornerShape(2.dp)),
-            ) {
-                MediaContainer(state, actions, videoContent, Modifier.fillMaxSize())
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = state.title,
-                color = Color.White,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Black,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        if (state.isVideoMode && !videoRedesign) {
+            AudioVideoPill(
+                state = state,
+                actions = actions,
+                container = SwissLine,
+                contentColor = Color.White,
+                accent = SwissAccent,
             )
-            Spacer(Modifier.height(4.dp))
-            Row {
-                Text(
-                    text = listOfNotNull(state.subtitle, state.badge)
-                        .filter { it.isNotBlank() }
-                        .joinToString("  ·  "),
-                    color = Color.White.copy(alpha = 0.72f),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontFamily = FontFamily.Monospace,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+        }
+        Spacer(Modifier.height(if (state.isVideoMode) 8.dp else 8.dp))
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.mediaFrame(state, if (state.isVideoMode) 0.86f else 0.92f)) {
+                ArtworkHalo(
+                    isPlaying = state.isPlaying,
+                    primary = haloPrimary,
+                    secondary = haloSecondary,
+                    cornerRadius = 2.dp,
+                    modifier = Modifier.matchParentSize(),
                 )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .border(
+                            width = if (videoRedesign) 2.dp else 1.dp,
+                            brush = Brush.linearGradient(listOf(haloPrimary, haloSecondary)),
+                            shape = shape,
+                        )
+                        .clip(shape),
+                ) {
+                    MediaContainer(state, actions, videoContent, Modifier.fillMaxSize())
+                }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        RulerScrubber(
-            positionMs = state.positionMs,
-            durationMs = state.durationMs,
-            accent = SwissAccent,
-            line = SwissLine,
-            onSeek = actions.onSeek,
-        )
-        Spacer(Modifier.height(14.dp))
-        // Bloque asimetrico: play masivo a la izquierda y matriz 3x2 a la derecha.
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PlayButton(
-                isPlaying = state.isPlaying,
+        Spacer(Modifier.height(if (videoRedesign) 12.dp else 4.dp))
+        if (!videoRedesign) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    MarqueeText(
+                        text = state.title,
+                        modifier = Modifier.weight(1f),
+                        color = Color.White,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Black,
+                    )
+                    if (state.showFavorite) {
+                        AnimatedHeart(
+                            isFavorite = state.isFavorite,
+                            onCheckedChange = { next ->
+                                if (next != state.isFavorite) actions.onToggleFavorite()
+                            },
+                            activeColor = SwissAccent,
+                            inactiveColor = Color.White.copy(alpha = 0.6f),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Row {
+                    Text(
+                        text = listOfNotNull(state.subtitle, state.badge)
+                            .filter { it.isNotBlank() }
+                            .joinToString("  ·  "),
+                        color = Color.White.copy(alpha = 0.72f),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            RulerScrubber(
+                positionMs = state.positionMs,
+                durationMs = state.durationMs,
+                accent = SwissAccent,
+                line = SwissLine,
+                onSeek = actions.onSeek,
+            )
+            Spacer(Modifier.height(8.dp))
+            // A2 (SOL-044): controles estilo Metrolist — Anterior · Pausar ancho · Siguiente
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                TransportIcon(Icons.Default.SkipPrevious, "Anterior", true, Color.White, actions.onPrevious, 34.dp)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 16.dp)
+                        .height(62.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(SwissAccent)
+                        .clickable(onClick = actions.onPlayPause),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(26.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = if (state.isPlaying) "Pausar" else "Reproducir",
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                TransportIcon(Icons.Default.SkipNext, "Siguiente", state.hasNext, Color.White, actions.onNext, 34.dp)
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                TransportIcon(Icons.AutoMirrored.Filled.QueueMusic, "Fila", true, Color.White, actions.onOpenQueue, 26.dp)
+                TransportIcon(Icons.Default.Timer, "Temporizador", true, Color.White, actions.onOpenSleepTimer, 26.dp)
+                TransportIcon(
+                    Icons.Default.Shuffle, "Aleatorio", true,
+                    if (state.isShuffle) SwissAccent else Color.White.copy(alpha = 0.6f),
+                    actions.onToggleShuffle, 26.dp,
+                )
+                TransportIcon(Icons.Default.Lyrics, "Letras", true, Color.White, actions.onOpenLyrics, 26.dp)
+                TransportIcon(
+                    repeatIcon(state.repeatMode), "Repetir", true,
+                    if (state.repeatMode.isActive) SwissAccent else Color.White.copy(alpha = 0.6f),
+                    actions.onCycleRepeat, 26.dp,
+                )
+                TransportIcon(Icons.AutoMirrored.Filled.PlaylistAdd, "Añadir a la lista", true, Color.White, actions.onOpenAddToPlaylist, 26.dp)
+                TransportIcon(Icons.Default.MoreVert, "Más", true, Color.White, actions.onOpenMore, 26.dp)
+            }
+            Spacer(Modifier.height(12.dp))
+            VideoToolsRow(state, actions, SwissAccent, Color.White, Modifier.fillMaxWidth())
+            if (state.isVideoMode) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, SwissLine),
+                ) {
+                    SwissStripItem(Modifier.weight(1f), Icons.Default.Lyrics, "Letras", actions.onOpenLyrics)
+                    SwissStripItem(
+                        Modifier.weight(1f),
+                        Icons.AutoMirrored.Filled.QueueMusic,
+                        "Cola",
+                        actions.onOpenQueue,
+                    )
+                    SwissStripItem(Modifier.weight(1f), Icons.Default.GraphicEq, "Ecualizador", actions.onOpenEqualizer)
+                }
+            }
+        } else {
+            RulerScrubber(
+                positionMs = state.positionMs,
+                durationMs = state.durationMs,
+                accent = SwissAccent,
+                line = SwissLine,
+                onSeek = actions.onSeek,
+            )
+            Spacer(Modifier.height(14.dp))
+            VideoControlRow(
+                state = state,
+                actions = actions,
                 accent = SwissAccent,
                 contentColor = Color.White,
-                shape = RoundedCornerShape(22.dp),
-                size = 108.dp,
-                onClick = actions.onPlayPause,
-                modifier = Modifier.weight(0.4f),
+                playShape = RoundedCornerShape(22.dp),
+                playContentColor = Color.White,
             )
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(0.6f)) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    SwissCell(Modifier.weight(1f)) {
-                        TransportIcon(Icons.Default.SkipPrevious, "Anterior", state.hasPrevious, Color.White, actions.onPrevious, 24.dp)
-                    }
-                    SwissCell(Modifier.weight(1f)) {
-                        TransportIcon(Icons.Default.SkipNext, "Siguiente", state.hasNext, Color.White, actions.onNext, 24.dp)
-                    }
-                    SwissCell(Modifier.weight(1f)) {
-                        TransportIcon(
-                            Icons.Default.Shuffle, "Aleatorio", true,
-                            if (state.isShuffle) SwissAccent else Color.White.copy(alpha = 0.6f),
-                            actions.onToggleShuffle, 24.dp,
-                        )
-                    }
-                }
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    SwissCell(Modifier.weight(1f)) {
-                        TransportIcon(
-                            repeatIcon(state.repeatMode), "Repetir", true,
-                            if (state.repeatMode.isActive) SwissAccent else Color.White.copy(alpha = 0.6f),
-                            actions.onCycleRepeat, 24.dp,
-                        )
-                    }
-                    SwissCell(Modifier.weight(1f)) {
-                        TransportIcon(Icons.AutoMirrored.Filled.PlaylistAdd, "Añadir a la cola", true, Color.White, actions.onOpenQueue, 24.dp)
-                    }
-                    SwissCell(Modifier.weight(1f)) {
-                        IconButton(onClick = actions.onOpenEqualizer) {
-                            Icon(Icons.Default.GraphicEq, "Ecualizador", tint = Color.White, modifier = Modifier.size(24.dp))
-                        }
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        VideoToolsRow(state, actions, SwissAccent, Color.White, Modifier.fillMaxWidth())
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, SwissLine),
-        ) {
-            SwissStripItem(Modifier.weight(1f), Icons.Default.Lyrics, "Letras", actions.onOpenLyrics)
-            SwissStripItem(Modifier.weight(1f), Icons.AutoMirrored.Filled.QueueMusic, "Cola", actions.onOpenQueue)
-            SwissStripItem(Modifier.weight(1f), Icons.Default.GraphicEq, "Ecualizador", actions.onOpenEqualizer)
+            Spacer(Modifier.height(12.dp))
+            VideoQuickPills(state, actions, SwissAccent, Color.White)
         }
         Spacer(Modifier.height(12.dp))
     }
@@ -912,6 +1806,9 @@ private fun LineScrubber(
     fun fractionAt(x: Float, width: Float): Float =
         if (width <= 0f) 0f else (x / width).coerceIn(0f, 1f)
 
+    var dragging by remember { mutableStateOf(false) }
+    var dragFraction by remember { mutableFloatStateOf(0f) }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
@@ -923,16 +1820,37 @@ private fun LineScrubber(
                     }
                 }
                 .pointerInput(durationMs) {
-                    detectHorizontalDragGestures { change, _ ->
-                        if (durationMs > 0) onSeek((fractionAt(change.position.x, size.width.toFloat()) * durationMs).toLong())
-                    }
+                    detectDragGestures(
+                        onDragStart = { offset ->
+                            if (durationMs > 0) {
+                                dragging = true
+                                dragFraction = fractionAt(offset.x, size.width.toFloat())
+                            }
+                        },
+                        onDrag = { change, _ ->
+                            change.consume()
+                            if (durationMs > 0) {
+                                dragFraction = fractionAt(change.position.x, size.width.toFloat())
+                            }
+                        },
+                        onDragEnd = {
+                            if (dragging) {
+                                val target = (dragFraction * durationMs).toLong()
+                                dragging = false
+                                if (durationMs > 0) onSeek(target)
+                            }
+                        },
+                        onDragCancel = { dragging = false },
+                    )
                 },
         ) {
             Canvas(Modifier.fillMaxSize()) {
                 val y = size.height / 2f
-                val fraction = if (durationMs > 0) {
-                    (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
-                } else 0f
+                val fraction = when {
+                    durationMs <= 0L -> 0f
+                    dragging -> dragFraction
+                    else -> (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+                }
                 drawLine(track, Offset(0f, y), Offset(size.width, y), 3.dp.toPx(), StrokeCap.Round)
                 drawLine(accent, Offset(0f, y), Offset(size.width * fraction, y), 3.dp.toPx(), StrokeCap.Round)
                 drawCircle(accent, 7.dp.toPx(), Offset(size.width * fraction, y))
@@ -940,7 +1858,11 @@ private fun LineScrubber(
             }
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(timeText(positionMs), color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall)
+            Text(
+                timeText(if (dragging) (dragFraction * durationMs).toLong() else positionMs),
+                color = Color.White.copy(alpha = 0.6f),
+                style = MaterialTheme.typography.labelSmall,
+            )
             Text(timeText(durationMs), color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall)
         }
     }
@@ -952,18 +1874,35 @@ private fun WaveformStrip(
     fraction: Float,
     accent: Color,
     idle: Color,
+    animate: Boolean,
 ) {
+    val transition = rememberInfiniteTransition(label = "waveformStripPulse")
+    val phase = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1100, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "waveformStripPhase",
+    )
     Canvas(modifier = Modifier.fillMaxWidth().height(34.dp)) {
         val bars = if (waveform.isEmpty()) 48 else waveform.size
         val barWidth = size.width / (bars * 1.8f)
         val step = size.width / bars
+        val phaseValue = if (animate) phase.value else 0f
         for (index in 0 until bars) {
             val value = if (waveform.isEmpty()) {
                 0.35f + 0.5f * kotlin.math.abs(kotlin.math.sin(index * 0.6f))
             } else {
                 waveform[index].coerceIn(0.05f, 1f)
             }
-            val height = size.height * value
+            val pulse = if (animate) {
+                1f + 0.18f * kotlin.math.sin(phaseValue * 6.2831855f + index * 0.5f)
+            } else {
+                1f
+            }
+            val height = (size.height * value * pulse).coerceIn(2.dp.toPx(), size.height)
             val x = index * step + (step - barWidth) / 2f
             val color = if (index.toFloat() / bars <= fraction) accent else idle
             drawLine(
@@ -988,6 +1927,9 @@ private fun RulerScrubber(
     fun fractionAt(x: Float, width: Float): Float =
         if (width <= 0f) 0f else (x / width).coerceIn(0f, 1f)
 
+    var dragging by remember { mutableStateOf(false) }
+    var dragFraction by remember { mutableFloatStateOf(0f) }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
@@ -999,15 +1941,36 @@ private fun RulerScrubber(
                     }
                 }
                 .pointerInput(durationMs) {
-                    detectHorizontalDragGestures { change, _ ->
-                        if (durationMs > 0) onSeek((fractionAt(change.position.x, size.width.toFloat()) * durationMs).toLong())
-                    }
+                    detectDragGestures(
+                        onDragStart = { offset ->
+                            if (durationMs > 0) {
+                                dragging = true
+                                dragFraction = fractionAt(offset.x, size.width.toFloat())
+                            }
+                        },
+                        onDrag = { change, _ ->
+                            change.consume()
+                            if (durationMs > 0) {
+                                dragFraction = fractionAt(change.position.x, size.width.toFloat())
+                            }
+                        },
+                        onDragEnd = {
+                            if (dragging) {
+                                val target = (dragFraction * durationMs).toLong()
+                                dragging = false
+                                if (durationMs > 0) onSeek(target)
+                            }
+                        },
+                        onDragCancel = { dragging = false },
+                    )
                 },
         ) {
             Canvas(Modifier.fillMaxSize()) {
-                val fraction = if (durationMs > 0) {
-                    (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
-                } else 0f
+                val fraction = when {
+                    durationMs <= 0L -> 0f
+                    dragging -> dragFraction
+                    else -> (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+                }
                 val ticks = 40
                 val step = size.width / ticks
                 for (index in 0..ticks) {
@@ -1031,7 +1994,12 @@ private fun RulerScrubber(
             }
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(timeText(positionMs), color = accent, style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace)
+            Text(
+                timeText(if (dragging) (dragFraction * durationMs).toLong() else positionMs),
+                color = accent,
+                style = MaterialTheme.typography.labelMedium,
+                fontFamily = FontFamily.Monospace,
+            )
             Text(timeText(durationMs), color = Color.White.copy(alpha = 0.55f), style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace)
         }
     }

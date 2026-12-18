@@ -185,12 +185,38 @@ fun PlayerDropdownMenu(
     onEqualizerClick: () -> Unit,
     onBookmarksClick: () -> Unit = {},
     onInfoClick: () -> Unit,
-    onDeleteClick: () -> Unit
+    onDeleteClick: () -> Unit,
+    onShareClick: (() -> Unit)? = null,
+    onRepeatVideoClick: (() -> Unit)? = null,
+    onSubtitlesClick: (() -> Unit)? = null,
+    onQualityClick: (() -> Unit)? = null,
+    onPipClick: (() -> Unit)? = null,
+    onCastClick: (() -> Unit)? = null,
 ) {
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss
     ) {
+        if (onRepeatVideoClick != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.menu_repeat_video)) },
+                onClick = {
+                    onDismiss()
+                    onRepeatVideoClick()
+                },
+                leadingIcon = { Icon(Icons.Default.Replay, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+            )
+        }
+        if (onShareClick != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_share)) },
+                onClick = {
+                    onDismiss()
+                    onShareClick()
+                },
+                leadingIcon = { Icon(Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+            )
+        }
         DropdownMenuItem(
             text = { Text(stringResource(R.string.menu_add_to_playlist)) },
             onClick = {
@@ -227,6 +253,46 @@ fun PlayerDropdownMenu(
             },
             leadingIcon = { Icon(Icons.Default.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
         )
+        if (onSubtitlesClick != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.subtitles_title)) },
+                onClick = {
+                    onDismiss()
+                    onSubtitlesClick()
+                },
+                leadingIcon = { Icon(Icons.Default.Subtitles, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+            )
+        }
+        if (onQualityClick != null) {
+            DropdownMenuItem(
+                text = { Text("Calidad") },
+                onClick = {
+                    onDismiss()
+                    onQualityClick()
+                },
+                leadingIcon = { Icon(Icons.Default.Hd, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+            )
+        }
+        if (onPipClick != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_pip)) },
+                onClick = {
+                    onDismiss()
+                    onPipClick()
+                },
+                leadingIcon = { Icon(Icons.Default.PictureInPictureAlt, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+            )
+        }
+        if (onCastClick != null) {
+            DropdownMenuItem(
+                text = { Text("Transmitir") },
+                onClick = {
+                    onDismiss()
+                    onCastClick()
+                },
+                leadingIcon = { Icon(Icons.Default.Cast, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+            )
+        }
         DropdownMenuItem(
             text = { Text("Marcadores") },
             onClick = {

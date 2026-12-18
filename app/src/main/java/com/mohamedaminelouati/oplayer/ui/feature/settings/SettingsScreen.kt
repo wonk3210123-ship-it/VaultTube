@@ -192,6 +192,7 @@ fun SettingsScreen(
             }
 
             Scaffold(
+                containerColor = Color.Transparent,
                 topBar = {
                     TopAppBar(
                         title = { Text(stringResource(R.string.settings_title), fontWeight = FontWeight.Bold) },
@@ -416,6 +417,7 @@ fun SettingsScreen(
         } else {
             val sectionScrollState = rememberScrollState()
             Scaffold(
+                containerColor = Color.Transparent,
                 topBar = {
                     TopAppBar(
                         title = { Text(stringResource(activeSection.titleRes), fontWeight = FontWeight.Bold) },

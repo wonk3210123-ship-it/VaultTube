@@ -409,6 +409,17 @@ fun PlaybackQueueSheet(
                                         contentScale = ContentScale.Crop,
                                         error = rememberVectorPainter(Icons.Default.Movie)
                                     )
+                                } else if (item.albumId != null && item.albumId > 0L) {
+                                    AsyncImage(
+                                        model = ImageRequest.Builder(LocalContext.current)
+                                            .data(MediaUtils.albumArtUri(item.albumId))
+                                            .crossfade(true)
+                                            .build(),
+                                        contentDescription = null,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop,
+                                        error = rememberVectorPainter(Icons.Default.MusicNote)
+                                    )
                                 } else {
                                     Box(
                                         modifier = Modifier.fillMaxSize(),

@@ -41,6 +41,8 @@ import com.mohamedaminelouati.oplayer.ui.feature.playlists.SmartPlaylistPreview
 import androidx.compose.ui.text.font.FontWeight
 import com.mohamedaminelouati.oplayer.ui.feature.library.components.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.ui.unit.Dp
@@ -160,8 +162,8 @@ fun HomeTabPager(
     padding: PaddingValues,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
-    viewModel: VideoViewModel,
-    audioViewModel: AudioViewModel,
+    viewModel: VideoViewModel? = null,
+    audioViewModel: AudioViewModel? = null,
     onVideoClick: (String, Long, String?) -> Unit,
     onAudioClick: (String, Long, String?) -> Unit,
     onOpenPlaylist: (Playlist) -> Unit,
@@ -188,18 +190,22 @@ fun HomeTabPager(
     }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val securityLockType by viewModel.securityLockType.collectAsStateWithLifecycle()
-    val securityLockedFolders by viewModel.securityLockedFolders.collectAsStateWithLifecycle()
-    val securityLockedMedia by viewModel.securityLockedMedia.collectAsStateWithLifecycle()
+    val emptyLockType = remember { MutableStateFlow(SecurityLockType.NONE) }
+    val emptyLockedFolders = remember { MutableStateFlow<Set<String>>(emptySet()) }
+    val emptyLockedMedia = remember { MutableStateFlow<Set<String>>(emptySet()) }
+    val securityLockType by (viewModel?.securityLockType ?: emptyLockType).collectAsStateWithLifecycle()
+    val securityLockedFolders by (viewModel?.securityLockedFolders ?: emptyLockedFolders).collectAsStateWithLifecycle()
+    val securityLockedMedia by (viewModel?.securityLockedMedia ?: emptyLockedMedia).collectAsStateWithLifecycle()
     val privatePlaylistIds by com.mohamedaminelouati.oplayer.data.PrivatePlaylistStore.ids
         .collectAsStateWithLifecycle()
 
     var pendingAuthAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
-    if (pendingAuthAction != null && securityLockType != SecurityLockType.NONE) {
+    val authViewModel = viewModel
+    if (pendingAuthAction != null && securityLockType != SecurityLockType.NONE && authViewModel != null) {
         SecurityAuthDialog(
             lockType = securityLockType,
-            videoViewModel = viewModel,
+            videoViewModel = authViewModel,
             onSuccess = {
                 val action = pendingAuthAction
                 pendingAuthAction = null
@@ -223,7 +229,7 @@ fun HomeTabPager(
                     onClick = {
                         val p = playlistToDelete
                         playlistToDelete = null
-                        p?.let { audioViewModel.deletePlaylist(it) }
+                        p?.let { audioViewModel?.deletePlaylist(it) }
                     }
                 ) {
                     Text(stringResource(R.string.action_delete_playlist), color = MaterialTheme.colorScheme.error)
@@ -275,14 +281,14 @@ fun HomeTabPager(
     val handleToggleFolderLock: (String) -> Unit = { path ->
         if (securityLockedFolders.contains(path)) {
             runWithFolderAuth(path) {
-                viewModel.unlockFolder(path)
+                viewModel?.unlockFolder(path)
                 Toast.makeText(context, context.getString(R.string.folder_unlocked_toast), Toast.LENGTH_SHORT).show()
             }
         } else {
             if (securityLockType == SecurityLockType.NONE) {
                 Toast.makeText(context, context.getString(R.string.security_setup_required), Toast.LENGTH_LONG).show()
             } else {
-                viewModel.toggleFolderLock(path)
+                viewModel?.toggleFolderLock(path)
                 Toast.makeText(context, context.getString(R.string.folder_locked_toast), Toast.LENGTH_SHORT).show()
             }
         }
@@ -291,14 +297,14 @@ fun HomeTabPager(
     val handleToggleMediaLock: (String) -> Unit = { uri ->
         if (securityLockedMedia.contains(uri)) {
             runWithMediaAuth(uri) {
-                viewModel.unlockMedia(uri)
+                viewModel?.unlockMedia(uri)
                 Toast.makeText(context, context.getString(R.string.media_unlocked_toast), Toast.LENGTH_SHORT).show()
             }
         } else {
             if (securityLockType == SecurityLockType.NONE) {
                 Toast.makeText(context, context.getString(R.string.security_setup_required), Toast.LENGTH_LONG).show()
             } else {
-                viewModel.toggleMediaLock(uri)
+                viewModel?.toggleMediaLock(uri)
                 Toast.makeText(context, context.getString(R.string.media_locked_toast), Toast.LENGTH_SHORT).show()
             }
         }
@@ -308,18 +314,18 @@ fun HomeTabPager(
         runWithFolderAuth(path) {
             scope.launch {
                 if (isVideo) {
-                    val videosInFolder = viewModel.getSortedVideosInFolder(path)
+                    val videosInFolder = viewModel?.getSortedVideosInFolder(path).orEmpty()
                     if (videosInFolder.isNotEmpty()) {
-                        viewModel.setSelectedFolder(path)
-                        viewModel.playVideos(videosInFolder, 0)
+                        viewModel?.setSelectedFolder(path)
+                        viewModel?.playVideos(videosInFolder, 0)
                         val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(videosInFolder.first().uri.toString())
                         onVideoClick(encodedUri, -1L, "folder")
                     }
                 } else {
-                    val audiosInFolder = audioViewModel.getSortedAudiosInFolder(path)
+                    val audiosInFolder = audioViewModel?.getSortedAudiosInFolder(path).orEmpty()
                     if (audiosInFolder.isNotEmpty()) {
-                        audioViewModel.setSelectedFolder(path)
-                        audioViewModel.playAudios(audiosInFolder, 0)
+                        audioViewModel?.setSelectedFolder(path)
+                        audioViewModel?.playAudios(audiosInFolder, 0)
                         val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(audiosInFolder.first().uri.toString())
                         onAudioClick(encodedUri, -1L, "folder")
                     }
@@ -339,9 +345,9 @@ fun HomeTabPager(
                     onOpenVideoFolder = { folder ->
                         runWithFolderAuth(folder.path) {
                             if (folder.subFolders.isNotEmpty() && !folder.isFlattened) {
-                                viewModel.navigateIntoFolder(folder.path)
+                                viewModel?.navigateIntoFolder(folder.path)
                             } else {
-                                viewModel.setSelectedFolder(folder.path)
+                                viewModel?.setSelectedFolder(folder.path)
                             }
                             val target = activeTabs.indexOf(MediaTab.VIDEOS)
                             if (target >= 0) scope.launch { pagerState.animateScrollToPage(target) }
@@ -350,9 +356,9 @@ fun HomeTabPager(
                     onOpenAudioFolder = { folder ->
                         runWithFolderAuth(folder.path) {
                             if (folder.subFolders.isNotEmpty() && !folder.isFlattened) {
-                                audioViewModel.navigateIntoFolder(folder.path)
+                                audioViewModel?.navigateIntoFolder(folder.path)
                             } else {
-                                audioViewModel.setSelectedFolder(folder.path)
+                                audioViewModel?.setSelectedFolder(folder.path)
                             }
                             val target = activeTabs.indexOf(MediaTab.AUDIOS)
                             if (target >= 0) scope.launch { pagerState.animateScrollToPage(target) }
@@ -364,7 +370,7 @@ fun HomeTabPager(
             MediaTab.ARTISTS -> {
                 ArtistCollections(audios) { tracks ->
                     if (tracks.isNotEmpty()) {
-                        audioViewModel.playAudios(tracks, 0)
+                        audioViewModel?.playAudios(tracks, 0)
                         onAudioClick(tracks.first().uri.toString(), -1L, "artist")
                     }
                 }
@@ -373,7 +379,7 @@ fun HomeTabPager(
             MediaTab.ALBUMS -> {
                 AlbumCollections(audios) { tracks ->
                     if (tracks.isNotEmpty()) {
-                        audioViewModel.playAudios(tracks, 0)
+                        audioViewModel?.playAudios(tracks, 0)
                         onAudioClick(tracks.first().uri.toString(), -1L, "album")
                     }
                 }
@@ -406,8 +412,8 @@ fun HomeTabPager(
                 "tab_videos" -> VIDEO_TAB_VIEW_MODE
                 else -> null
             }
-            viewModel.getFolderViewMode(pageContextKey, studyDefault)
-        }.collectAsStateWithLifecycle(initialValue = viewModel.defaultViewMode.value)
+            viewModel?.getFolderViewMode(pageContextKey, studyDefault) ?: flowOf(studyDefault ?: 0)
+        }.collectAsStateWithLifecycle(initialValue = viewModel?.defaultViewMode?.value ?: 0)
 
         val pageSortedFolders = remember(pageTab, sortedVideoFolders, sortedAudioFolders) {
             if (pageTab == MediaTab.VIDEOS) sortedVideoFolders else if (pageTab == MediaTab.AUDIOS) sortedAudioFolders else emptyList()
@@ -437,8 +443,8 @@ fun HomeTabPager(
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(
             isRefreshing = isLoading,
             onRefresh = {
-                if (pageTab == MediaTab.VIDEOS) viewModel.manualRefresh()
-                else audioViewModel.manualRefresh()
+                if (pageTab == MediaTab.VIDEOS) viewModel?.manualRefresh()
+                else audioViewModel?.manualRefresh()
             },
             modifier = Modifier.fillMaxSize()
         ) {
@@ -462,7 +468,7 @@ fun HomeTabPager(
                                         recentPlayback = pageRecentPlayback,
                                         onItemClick = { item, index ->
                                             runWithMediaAuth(item.uri) {
-                                                viewModel.playHistory(pageRecentPlayback, index, videos, audios, audiosByUri = audiosByUri)
+                                                viewModel?.playHistory(pageRecentPlayback, index, videos, audios, audiosByUri = audiosByUri)
                                                 val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(item.uri)
                                                 if (item.mediaType == "video") onVideoClick(encodedUri, item.position, "history") else onAudioClick(encodedUri, item.position, "history")
                                             }
@@ -483,12 +489,12 @@ fun HomeTabPager(
                                             onClick = {
                                                 runWithMediaAuth(item.uri) {
                                                     val index = sortedHistory.indexOfFirst { it.uri == item.uri }.coerceAtLeast(0)
-                                                    viewModel.playHistory(sortedHistory, index, videos, audios, audiosByUri = audiosByUri)
+                                                    viewModel?.playHistory(sortedHistory, index, videos, audios, audiosByUri = audiosByUri)
                                                     val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(item.uri)
                                                     if (item.mediaType == "video") onVideoClick(encodedUri, item.position, "history") else onAudioClick(encodedUri, item.position, "history")
                                                 }
                                             },
-                                            onDelete = { viewModel.deleteHistoryItem(item.uri) },
+                                            onDelete = { viewModel?.deleteHistoryItem(item.uri) },
                                             onDeleteFromDevice = { onHistoryDeviceDelete(item) },
                                             onAddToPlaylist = { onMediaPendingPlaylist(item.uri, item.mediaType) },
                                             aspectRatio = ratio,
@@ -528,11 +534,11 @@ fun HomeTabPager(
                                         onClick = {
                                             runWithFolderAuth(folderNode.path) {
                                                 if (folderNode.subFolders.isNotEmpty() && !folderNode.isFlattened) {
-                                                    if (pageTab == MediaTab.VIDEOS) viewModel.navigateIntoFolder(folderNode.path)
-                                                    else audioViewModel.navigateIntoFolder(folderNode.path)
+                                                    if (pageTab == MediaTab.VIDEOS) viewModel?.navigateIntoFolder(folderNode.path)
+                                                    else audioViewModel?.navigateIntoFolder(folderNode.path)
                                                 } else {
-                                                    if (pageTab == MediaTab.VIDEOS) viewModel.setSelectedFolder(folderNode.path)
-                                                    else audioViewModel.setSelectedFolder(folderNode.path)
+                                                    if (pageTab == MediaTab.VIDEOS) viewModel?.setSelectedFolder(folderNode.path)
+                                                    else audioViewModel?.setSelectedFolder(folderNode.path)
                                                 }
                                             }
                                         },
@@ -563,7 +569,7 @@ fun HomeTabPager(
                                     onPlayItem = { clickedItem ->
                                         runWithMediaAuth(clickedItem.mediaUri) {
                                             val index = sortedPlaylistItems.indexOfFirst { it.id == clickedItem.id }.coerceAtLeast(0)
-                                            audioViewModel.playPlaylist(sortedPlaylistItems, index, videos, audios, videosByUri = videosByUri, audiosByUri = audiosByUri)
+                                            audioViewModel?.playPlaylist(sortedPlaylistItems, index, videos, audios, videosByUri = videosByUri, audiosByUri = audiosByUri)
                                             val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(clickedItem.mediaUri)
                                             if (clickedItem.mediaType == "video") onVideoClick(encodedUri, -1L, "playlist_${currentPlaylist.id}") else onAudioClick(encodedUri, -1L, "playlist_${currentPlaylist.id}")
                                         }
@@ -595,7 +601,7 @@ fun HomeTabPager(
                                             onClick = { uri ->
                                                 runWithMediaAuth(uriStr) {
                                                     val index = pageAllMedia.indexOf(item).coerceAtLeast(0)
-                                                    viewModel.playMixedMedia(pageAllMedia, index)
+                                                    viewModel?.playMixedMedia(pageAllMedia, index)
                                                     onVideoClick(uri, -1L, "search")
                                                 }
                                             },
@@ -620,7 +626,7 @@ fun HomeTabPager(
                                             onClick = { uri ->
                                                 runWithMediaAuth(uriStr) {
                                                     val index = pageAllMedia.indexOf(item).coerceAtLeast(0)
-                                                    audioViewModel.playMixedMedia(pageAllMedia, index)
+                                                    audioViewModel?.playMixedMedia(pageAllMedia, index)
                                                     onAudioClick(uri, -1L, "search")
                                                 }
                                             },
@@ -650,7 +656,7 @@ fun HomeTabPager(
                                     onClick = { uri ->
                                         runWithMediaAuth(uriStr) {
                                             val index = sortedVideos.indexOfFirst { it.id == video.id }.coerceAtLeast(0)
-                                            viewModel.playVideos(sortedVideos, index)
+                                            viewModel?.playVideos(sortedVideos, index)
                                             onVideoClick(uri, -1L, "folder")
                                         }
                                     },
@@ -678,7 +684,7 @@ fun HomeTabPager(
                                     onClick = { uri ->
                                         runWithMediaAuth(uriStr) {
                                             val index = sortedAudios.indexOfFirst { it.id == audio.id }.coerceAtLeast(0)
-                                            audioViewModel.playAudios(sortedAudios, index)
+                                            audioViewModel?.playAudios(sortedAudios, index)
                                             onAudioClick(uri, -1L, "folder")
                                         }
                                     },
@@ -703,7 +709,7 @@ fun HomeTabPager(
                                     recentPlayback = pageRecentPlayback,
                                     onItemClick = { item, index ->
                                         runWithMediaAuth(item.uri) {
-                                            viewModel.playHistory(pageRecentPlayback, index, videos, audios, audiosByUri = audiosByUri)
+                                            viewModel?.playHistory(pageRecentPlayback, index, videos, audios, audiosByUri = audiosByUri)
                                             val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(item.uri)
                                             if (item.mediaType == "video") onVideoClick(encodedUri, item.position, "history") else onAudioClick(encodedUri, item.position, "history")
                                         }
@@ -725,13 +731,13 @@ fun HomeTabPager(
                                             onClick = {
                                                 runWithMediaAuth(item.uri) {
                                                     val index = sortedHistory.indexOfFirst { it.uri == item.uri }.coerceAtLeast(0)
-                                                    viewModel.playHistory(sortedHistory, index, videos, audios, audiosByUri = audiosByUri)
+                                                    viewModel?.playHistory(sortedHistory, index, videos, audios, audiosByUri = audiosByUri)
                                                     val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(item.uri)
                                                     if (item.mediaType == "video") onVideoClick(encodedUri, item.position, "history") else onAudioClick(encodedUri, item.position, "history")
                                                 }
                                             },
                                             onDelete = {
-                                                viewModel.deleteHistoryItem(item.uri)
+                                                viewModel?.deleteHistoryItem(item.uri)
                                             },
                                             onDeleteFromDevice = { onHistoryDeviceDelete(item) },
                                             onAddToPlaylist = { onMediaPendingPlaylist(item.uri, item.mediaType) },
@@ -824,11 +830,11 @@ fun HomeTabPager(
                                         onClick = {
                                             runWithFolderAuth(folderNode.path) {
                                                 if (folderNode.subFolders.isNotEmpty() && !folderNode.isFlattened) {
-                                                    if (pageTab == MediaTab.VIDEOS) viewModel.navigateIntoFolder(folderNode.path)
-                                                    else audioViewModel.navigateIntoFolder(folderNode.path)
+                                                    if (pageTab == MediaTab.VIDEOS) viewModel?.navigateIntoFolder(folderNode.path)
+                                                    else audioViewModel?.navigateIntoFolder(folderNode.path)
                                                 } else {
-                                                    if (pageTab == MediaTab.VIDEOS) viewModel.setSelectedFolder(folderNode.path)
-                                                    else audioViewModel.setSelectedFolder(folderNode.path)
+                                                    if (pageTab == MediaTab.VIDEOS) viewModel?.setSelectedFolder(folderNode.path)
+                                                    else audioViewModel?.setSelectedFolder(folderNode.path)
                                                 }
                                             }
                                         },
@@ -860,7 +866,7 @@ fun HomeTabPager(
                                     onPlayItem = { clickedItem ->
                                         runWithMediaAuth(clickedItem.mediaUri) {
                                             val index = sortedPlaylistItems.indexOfFirst { it.id == clickedItem.id }.coerceAtLeast(0)
-                                            audioViewModel.playPlaylist(sortedPlaylistItems, index, videos, audios, videosByUri = videosByUri, audiosByUri = audiosByUri)
+                                            audioViewModel?.playPlaylist(sortedPlaylistItems, index, videos, audios, videosByUri = videosByUri, audiosByUri = audiosByUri)
                                             val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(clickedItem.mediaUri)
                                             if (clickedItem.mediaType == "video") onVideoClick(encodedUri, -1L, "playlist_${currentPlaylist.id}") else onAudioClick(encodedUri, -1L, "playlist_${currentPlaylist.id}")
                                         }
@@ -890,7 +896,7 @@ fun HomeTabPager(
                                             onClick = {
                                                 runWithMediaAuth(uriStr) {
                                                     val index = pageAllMedia.indexOf(item).coerceAtLeast(0)
-                                                    viewModel.playMixedMedia(pageAllMedia, index)
+                                                    viewModel?.playMixedMedia(pageAllMedia, index)
                                                     val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(uriStr)
                                                     onVideoClick(encodedUri, -1L, "search")
                                                 }
@@ -915,7 +921,7 @@ fun HomeTabPager(
                                             onClick = {
                                                 runWithMediaAuth(uriStr) {
                                                     val index = pageAllMedia.indexOf(item).coerceAtLeast(0)
-                                                    audioViewModel.playMixedMedia(pageAllMedia, index)
+                                                    audioViewModel?.playMixedMedia(pageAllMedia, index)
                                                     val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(uriStr)
                                                     onAudioClick(encodedUri, -1L, "search")
                                                 }
@@ -945,7 +951,7 @@ fun HomeTabPager(
                                     onClick = {
                                         runWithMediaAuth(uriStr) {
                                             val index = sortedVideos.indexOfFirst { it.id == video.id }.coerceAtLeast(0)
-                                            viewModel.playVideos(sortedVideos, index)
+                                            viewModel?.playVideos(sortedVideos, index)
                                             val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(uriStr)
                                             onVideoClick(encodedUri, -1L, "folder")
                                         }
@@ -973,7 +979,7 @@ fun HomeTabPager(
                                     isFavorite = favoriteUris.contains(uriStr),
                                     isDownloaded = downloadedTitles.contains(audio.name),
                                     onToggleFavorite = {
-                                        audioViewModel.toggleFavorite(
+                                        audioViewModel?.toggleFavorite(
                                             mediaUri = uriStr,
                                             title = com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(audio.name, audio.name),
                                             artist = audio.artist,
@@ -982,12 +988,12 @@ fun HomeTabPager(
                                             isVideo = false,
                                         )
                                     },
-                                    onPlayNext = { audioViewModel.enqueueNext(uriStr, audio.name) },
-                                    onAddToQueue = { audioViewModel.enqueueEnd(uriStr, audio.name) },
+                                    onPlayNext = { audioViewModel?.enqueueNext(uriStr, audio.name) },
+                                    onAddToQueue = { audioViewModel?.enqueueEnd(uriStr, audio.name) },
                                     onClick = {
                                         runWithMediaAuth(uriStr) {
                                             val index = sortedAudios.indexOfFirst { it.id == audio.id }.coerceAtLeast(0)
-                                            audioViewModel.playAudios(sortedAudios, index)
+                                            audioViewModel?.playAudios(sortedAudios, index)
                                             val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(uriStr)
                                             onAudioClick(encodedUri, -1L, "folder")
                                         }

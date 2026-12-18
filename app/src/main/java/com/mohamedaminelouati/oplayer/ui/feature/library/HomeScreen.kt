@@ -1426,6 +1426,7 @@ fun HomeScreen(
         // SOL-2026-12-12-021 (DEC-01/ERR-07): el Scaffold de MainActivity ya reserva la
         // barra inferior; repetir el inset aqui dejaba la banda negra sobre el mini reproductor.
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+        containerColor = Color.Transparent,
         topBar = {
             HomeHeader(
                 pagerState = pagerState,
@@ -1465,7 +1466,10 @@ fun HomeScreen(
                 onFoldersClick = { selectedTab = MediaTab.FOLDERS },
                 onFiltersClick = { showFilters = true },
                 filtersActive = libraryFilters.isActive,
-                viewModel = viewModel,
+                defaultSearchScope = defaultSearchScope,
+                onSortOrderSelected = { key, orderName -> viewModel.setFolderSortOrder(key, orderName) },
+                onViewModeSelected = { key, mode -> viewModel.setFolderViewMode(key, mode) },
+                onClearAllHistory = { viewModel.clearAllHistory() },
                 isSelectionMode = isSelectionMode,
                 selectedCount = selectedKeys.size,
                 totalCount = visibleItemKeys.size,

@@ -22,5 +22,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "VaultTube"
 include(":app")
+include(":core:innertube")
+include(":feature:music")
 include(":baselineprofile")
  

@@ -31,21 +31,6 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
 
-enum class DownloadKind { VIDEO, AUDIO }
-
-data class DownloadOption(
-    val kind: DownloadKind,
-    val label: String,
-    val url: String,
-    val suffix: String,
-    val mime: String,
-    val audioUrl: String? = null,
-    val audioSuffix: String? = null,
-    val height: Int = 0,
-    val codec: String? = null,
-    val estimatedBytes: Long = 0L,
-)
-
 /**
  * Descarga flujos resueltos por NewPipe a las colecciones públicas del
  * teléfono: audio en Música/VaultTube y vídeo en Películas/VaultTube.

@@ -21,6 +21,8 @@
     <string name="action_fullscreen">Pantalla completa</string>
     <string name="action_lock">Bloquear</string>
     <string name="action_more">Más</string>
+    <string name="action_mute">Silenciar</string>
+    <string name="action_unmute">Activar sonido</string>
     <string name="action_move_to_bottom">Mover al final</string>
     <string name="action_move_to_top">Mover al principio</string>
     <string name="action_next">Siguiente</string>
@@ -130,6 +132,8 @@
     <string name="menu_add_to_playlist">Añadir a la lista de reproducción</string>
     <string name="menu_delete_folder">Eliminar carpeta</string>
     <string name="menu_exclude_folder">Excluir carpeta</string>
+    <string name="menu_add_to_queue">Añadir a la cola</string>
+    <string name="menu_repeat_video">Repetir vídeo</string>
     <string name="menu_information">Información</string>
     <string name="menu_new_playlist">Nueva lista de reproducción</string>
     <string name="menu_remove_from_playlist">Quitar de la lista de reproducción</string>
@@ -180,6 +184,8 @@
     <string name="presets">Preajustes</string>
     <string name="previous_track">Pista anterior</string>
     <string name="processing">Procesando...</string>
+    <string name="player_action_rotate">Rotar</string>
+    <string name="player_action_videos">Vídeos</string>
     <string name="queue">Cola</string>
     <string name="remove_from_history">Eliminar del historial</string>
     <string name="restore_all_folders">Restaurar todo</string>

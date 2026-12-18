@@ -68,6 +68,30 @@ class PlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val lockScreenReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+            if (intent?.action != android.content.Intent.ACTION_SCREEN_ON) return
+            if (mediaSession?.player?.currentMediaItem == null) return
+            serviceScope.launch {
+                kotlinx.coroutines.delay(600)
+                val km = getSystemService(android.content.Context.KEYGUARD_SERVICE) as
+                    android.app.KeyguardManager
+                if (km.isKeyguardLocked) {
+                    runCatching {
+                        startActivity(
+                            android.content.Intent(
+                                this@PlaybackService,
+                                com.mohamedaminelouati.oplayer.ui.feature.player.LockScreenPlayerActivity::class.java,
+                            ).addFlags(
+                                android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
+                                    android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+    }
 
     private var notifShowPrev = true
     private var notifShowRewind = true
@@ -208,7 +232,7 @@ class PlaybackService : MediaSessionService() {
             }
         })
 
-        val intent = Intent(this, MainActivity::class.java).apply {
+        val intent = Intent(this, com.mohamedaminelouati.oplayer.ui.feature.player.LockScreenPlayerActivity::class.java).apply {
             data = Uri.parse("omediaplayer://main?tab=audios")
         }
         val pendingIntent = PendingIntent.getActivity(
@@ -274,6 +298,9 @@ class PlaybackService : MediaSessionService() {
                 val playerCommands = session.player.availableCommands.buildUpon()
                     .add(Player.COMMAND_SEEK_TO_PREVIOUS)
                     .add(Player.COMMAND_SEEK_TO_NEXT)
+                    .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+                    .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                    .add(Player.COMMAND_SEEK_TO_MEDIA_ITEM)
                     .add(Player.COMMAND_SEEK_BACK)
                     .add(Player.COMMAND_SEEK_FORWARD)
                     .add(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
@@ -418,6 +445,13 @@ class PlaybackService : MediaSessionService() {
             .setCallback(sessionCallback)
             .setCustomLayout(listOf(speedButton, closeButton))
             .build()
+
+        androidx.core.content.ContextCompat.registerReceiver(
+            this,
+            lockScreenReceiver,
+            android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_ON),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
 
         restoreQueueIfAny(player)
             
@@ -593,6 +627,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(lockScreenReceiver) }
         mediaSession?.player?.let { player ->
             persistQueueSnapshot(player)
             saveCurrentPlayback(player)

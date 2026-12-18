@@ -124,6 +124,8 @@ fun OMediaPlayerTheme(
     darkSecondaryColor: androidx.compose.ui.graphics.Color = SecondaryDark,
     lightPrimaryColor: androidx.compose.ui.graphics.Color = PrimaryLight,
     lightSecondaryColor: androidx.compose.ui.graphics.Color = SecondaryLight,
+    artworkPrimary: androidx.compose.ui.graphics.Color? = null,
+    artworkSecondary: androidx.compose.ui.graphics.Color? = null,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (appTheme) {
@@ -132,29 +134,35 @@ fun OMediaPlayerTheme(
         AppTheme.DARK -> true
     }
 
+    val effDarkPrimary = artworkPrimary ?: darkPrimaryColor
+    val effDarkSecondary = artworkSecondary ?: darkSecondaryColor
+    val effLightPrimary = artworkPrimary ?: lightPrimaryColor
+    val effLightSecondary = artworkSecondary ?: lightSecondaryColor
+
     val customDarkScheme = DarkColorScheme.copy(
-        primary = darkPrimaryColor,
-        onPrimary = if (darkPrimaryColor.luminance() > 0.5f) Color.Black else Color.White,
-        primaryContainer = darkPrimaryColor.copy(alpha = 0.25f),
+        primary = effDarkPrimary,
+        onPrimary = if (effDarkPrimary.luminance() > 0.5f) Color.Black else Color.White,
+        primaryContainer = effDarkPrimary.copy(alpha = 0.25f),
         onPrimaryContainer = Color.White,
-        secondary = darkSecondaryColor,
-        onSecondary = if (darkSecondaryColor.luminance() > 0.5f) Color.Black else Color.White,
-        secondaryContainer = darkSecondaryColor.copy(alpha = 0.25f),
+        secondary = effDarkSecondary,
+        onSecondary = if (effDarkSecondary.luminance() > 0.5f) Color.Black else Color.White,
+        secondaryContainer = effDarkSecondary.copy(alpha = 0.25f),
         onSecondaryContainer = Color.White
     )
 
     val customLightScheme = LightColorScheme.copy(
-        primary = lightPrimaryColor,
-        onPrimary = if (lightPrimaryColor.luminance() > 0.5f) Color.Black else Color.White,
-        primaryContainer = lightPrimaryColor.copy(alpha = 0.15f),
-        onPrimaryContainer = lightPrimaryColor,
-        secondary = lightSecondaryColor,
-        onSecondary = if (lightSecondaryColor.luminance() > 0.5f) Color.Black else Color.White,
-        secondaryContainer = lightSecondaryColor.copy(alpha = 0.15f),
-        onSecondaryContainer = lightSecondaryColor
+        primary = effLightPrimary,
+        onPrimary = if (effLightPrimary.luminance() > 0.5f) Color.Black else Color.White,
+        primaryContainer = effLightPrimary.copy(alpha = 0.15f),
+        onPrimaryContainer = effLightPrimary,
+        secondary = effLightSecondary,
+        onSecondary = if (effLightSecondary.luminance() > 0.5f) Color.Black else Color.White,
+        secondaryContainer = effLightSecondary.copy(alpha = 0.15f),
+        onSecondaryContainer = effLightSecondary
     )
 
     val rawColorScheme = when {
+        artworkPrimary != null -> if (darkTheme) customDarkScheme else customLightScheme
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)

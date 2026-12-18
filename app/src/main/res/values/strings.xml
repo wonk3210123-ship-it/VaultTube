@@ -21,6 +21,8 @@
     <string name="action_fullscreen">Fullscreen</string>
     <string name="action_lock">Lock</string>
     <string name="action_more">More</string>
+    <string name="action_mute">Mute</string>
+    <string name="action_unmute">Unmute</string>
     <string name="action_move_to_bottom">Move to Bottom</string>
     <string name="action_move_to_top">Move to Top</string>
     <string name="action_next">Next</string>
@@ -130,6 +132,8 @@
     <string name="menu_add_to_playlist">Add to Playlist</string>
     <string name="menu_delete_folder">Delete Folder</string>
     <string name="menu_exclude_folder">Exclude Folder</string>
+    <string name="menu_add_to_queue">Add to queue</string>
+    <string name="menu_repeat_video">Repeat video</string>
     <string name="menu_information">Information</string>
     <string name="menu_new_playlist">New Playlist</string>
     <string name="menu_remove_from_playlist">Remove from Playlist</string>
@@ -180,6 +184,8 @@
     <string name="presets">Presets</string>
     <string name="previous_track">Previous Track</string>
     <string name="processing">Processing...</string>
+    <string name="player_action_rotate">Rotate</string>
+    <string name="player_action_videos">Videos</string>
     <string name="queue">Queue</string>
     <string name="remove_from_history">Remove from history</string>
     <string name="restore_all_folders">Restore All</string>

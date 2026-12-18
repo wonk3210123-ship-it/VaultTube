@@ -858,7 +858,7 @@ fun YouTubeScreen(
             selectedTabIndex = state.selectedTab.coerceIn(0, visibleTabs.lastIndex),
             edgePadding = 0.dp,
             divider = {},
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
             indicator = { tabPositions ->
                 val index = state.selectedTab.coerceIn(0, tabPositions.lastIndex)
                 androidx.compose.material3.TabRowDefaults.SecondaryIndicator(

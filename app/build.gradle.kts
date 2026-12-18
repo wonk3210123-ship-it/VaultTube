@@ -14,8 +14,8 @@ android {
         applicationId = "com.vaulttube.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 10
-        versionName = "1.8.0"
+        versionCode = 11
+        versionName = "1.9.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -76,6 +76,8 @@ baselineProfile {
 }
 
 dependencies {
+    implementation(project(":core:innertube"))
+    implementation(project(":feature:music"))
     constraints {
         implementation(libs.wire.runtime)
     }

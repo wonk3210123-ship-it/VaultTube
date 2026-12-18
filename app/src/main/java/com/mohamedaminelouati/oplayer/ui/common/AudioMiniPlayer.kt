@@ -96,10 +96,25 @@ fun AudioMiniPlayer(
         remember { mutableFloatStateOf(1.0f) }
     }
 
+    val reduceMotion = rememberReduceMotion()
+    // A2 (SOL-044): giro continuo de la ilustración mientras suena.
+    val artworkRotation by if (isPlaying && !reduceMotion) {
+        infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(14000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "artworkRotation",
+        )
+    } else {
+        remember { mutableFloatStateOf(0f) }
+    }
+
     val metadata = mediaItem.mediaMetadata
 
     // VT-266: rebote corto de la caratula al cambiar de pista.
-    val reduceMotion = rememberReduceMotion()
     var bounce by remember { mutableFloatStateOf(1f) }
     LaunchedEffect(mediaItem.mediaId) {
         if (reduceMotion) return@LaunchedEffect
@@ -178,41 +193,62 @@ fun AudioMiniPlayer(
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // A2 (SOL-044): mini reproductor «expresivo» estilo Metrolist — anillo de
+                // progreso alrededor de la ilustración, giro al reproducir y tap = play/pausa.
                 Box(
-                    modifier = Modifier
-                        .size(AUDIO_MINI_ARTWORK)
-                        .graphicsLayer {
-                            scaleX = artworkScale * bounce
-                            scaleY = artworkScale * bounce
-                        }
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
+                    modifier = Modifier.size(AUDIO_MINI_ARTWORK + 4.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    val isVideo = remember(mediaItem) { MediaUtils.isVideoMediaItem(mediaItem) }
-                    if (isVideo) {
-                        val imageRequest = ImageRequest.Builder(LocalContext.current)
-                            .data(mediaItem.localConfiguration?.uri ?: Uri.EMPTY)
-                            .videoFrameMillis(VIDEO_THUMB_FRAME_MS)
-                            .crossfade(true)
-                            .build()
-                        AsyncImage(
-                            model = imageRequest,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                            error = rememberVectorPainter(Icons.Default.Movie),
-                            fallback = rememberVectorPainter(Icons.Default.Movie)
-                        )
-                    } else {
-                        AsyncImage(
-                            model = metadata.artworkUri ?: metadata.artworkData,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                            error = rememberVectorPainter(Icons.Default.MusicNote),
-                            fallback = rememberVectorPainter(Icons.Default.MusicNote)
-                        )
+                    CircularProgressIndicator(
+                        progress = { if (duration > 0) (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f },
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+                        strokeWidth = 2.dp,
+                        strokeCap = StrokeCap.Round,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .padding(4.dp)
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                rotationZ = artworkRotation
+                                scaleX = bounce
+                                scaleY = bounce
+                            }
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (isPlaying) mediaController?.pause() else mediaController?.play()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val isVideo = remember(mediaItem) { MediaUtils.isVideoMediaItem(mediaItem) }
+                        if (isVideo) {
+                            val imageRequest = ImageRequest.Builder(LocalContext.current)
+                                .data(mediaItem.localConfiguration?.uri ?: Uri.EMPTY)
+                                .videoFrameMillis(VIDEO_THUMB_FRAME_MS)
+                                .crossfade(true)
+                                .build()
+                            AsyncImage(
+                                model = imageRequest,
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                                error = rememberVectorPainter(Icons.Default.Movie),
+                                fallback = rememberVectorPainter(Icons.Default.Movie)
+                            )
+                        } else {
+                            AsyncImage(
+                                model = metadata.artworkUri ?: metadata.artworkData,
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                                error = rememberVectorPainter(Icons.Default.MusicNote),
+                                fallback = rememberVectorPainter(Icons.Default.MusicNote)
+                            )
+                        }
                     }
                 }
 

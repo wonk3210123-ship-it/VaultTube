@@ -36,6 +36,7 @@ import com.mohamedaminelouati.oplayer.ui.navigation.SectionBottomBar
 import com.mohamedaminelouati.oplayer.ui.navigation.SectionPager
 import com.mohamedaminelouati.oplayer.ui.navigation.SectionSwitcherSheet
 import com.mohamedaminelouati.oplayer.ui.navigation.rememberSectionScrollGate
+import com.mohamedaminelouati.oplayer.ui.common.rememberReduceMotion
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import com.mohamedaminelouati.oplayer.ui.feature.youtube.YouTubeScreen
@@ -99,6 +100,14 @@ class MainActivity : FragmentActivity() {
         ) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1001)
         }
+        if (com.mohamedaminelouati.oplayer.util.MiuiPermissions.isMiui()) {
+            val prefs = getSharedPreferences("vaulttube_permissions", MODE_PRIVATE)
+            if (!prefs.getBoolean("lock_screen_prompted", false)) {
+                prefs.edit().putBoolean("lock_screen_prompted", true).apply()
+                com.mohamedaminelouati.oplayer.util.MiuiPermissions
+                    .openLockScreenPermissionSettings(this)
+            }
+        }
         setContent {
 
             val themeViewModel: ThemeViewModel = hiltViewModel()
@@ -145,6 +154,11 @@ class MainActivity : FragmentActivity() {
             val darkSecondaryColor by themeViewModel.darkSecondaryColor.collectAsState()
             val lightPrimaryColor by themeViewModel.lightPrimaryColor.collectAsState()
             val lightSecondaryColor by themeViewModel.lightSecondaryColor.collectAsState()
+            val artworkUri = playbackConnection.currentMediaItem
+                .collectAsStateWithLifecycle().value
+                ?.mediaMetadata?.artworkUri?.toString()
+            val artworkPalette = com.mohamedaminelouati.oplayer.ui.theme.ArtworkColors
+                .rememberArtworkColors(artworkUri)
             
             val isDarkTheme = when (appTheme) {
                 com.mohamedaminelouati.oplayer.data.AppTheme.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
@@ -209,13 +223,16 @@ class MainActivity : FragmentActivity() {
                         darkPrimaryColor = androidx.compose.ui.graphics.Color(darkPrimaryColor),
                         darkSecondaryColor = androidx.compose.ui.graphics.Color(darkSecondaryColor),
                         lightPrimaryColor = androidx.compose.ui.graphics.Color(lightPrimaryColor),
-                        lightSecondaryColor = androidx.compose.ui.graphics.Color(lightSecondaryColor)
+                        lightSecondaryColor = androidx.compose.ui.graphics.Color(lightSecondaryColor),
+                        artworkPrimary = artworkPalette?.first,
+                        artworkSecondary = artworkPalette?.second
                     ) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
                             color = MaterialTheme.colorScheme.background
                         ) {
                             val navController = rememberNavController()
+                            val reduceMotion = rememberReduceMotion()
 
                     DisposableEffect(Unit) {
                         val consumer = androidx.core.util.Consumer<Intent> { intent ->
@@ -368,7 +385,35 @@ class MainActivity : FragmentActivity() {
                                         type = NavType.LongType
                                         defaultValue = -1L
                                     }
-                                )
+                                ),
+                                enterTransition = {
+                                    if (reduceMotion) {
+                                        EnterTransition.None
+                                    } else {
+                                        slideInHorizontally(
+                                            animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                            initialOffsetX = { it / 3 },
+                                        ) + fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing))
+                                    }
+                                },
+                                exitTransition = {
+                                    if (reduceMotion) ExitTransition.None
+                                    else fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing))
+                                },
+                                popEnterTransition = {
+                                    if (reduceMotion) EnterTransition.None
+                                    else fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing))
+                                },
+                                popExitTransition = {
+                                    if (reduceMotion) {
+                                        ExitTransition.None
+                                    } else {
+                                        slideOutHorizontally(
+                                            animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                            targetOffsetX = { it / 3 },
+                                        ) + fadeOut(animationSpec = tween(220, easing = FastOutSlowInEasing))
+                                    }
+                                },
                             ) { backStackEntry ->
                                 val encodedUri = backStackEntry.arguments?.getString("audioUri") ?: ""
                                 val decodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeDecodeUri(encodedUri)
@@ -771,7 +816,11 @@ fun MainScreen(
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize()) {
         val playerArtwork = currentMediaItem?.mediaMetadata?.artworkUri
-        if (section == AppSection.PLAYER && playerArtwork != null) {
+        val artworkPalette = com.mohamedaminelouati.oplayer.ui.theme.ArtworkColors
+            .rememberArtworkPalette(playerArtwork?.toString())
+        if (playerArtwork != null) {
+            val tintA = artworkPalette?.first ?: MaterialTheme.colorScheme.primary
+            val tintB = artworkPalette?.second ?: MaterialTheme.colorScheme.tertiary
             coil.compose.AsyncImage(
                 model = playerArtwork,
                 contentDescription = null,
@@ -790,8 +839,9 @@ fun MainScreen(
                     .background(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
                             listOf(
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.45f),
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                                tintA.copy(alpha = 0.35f),
+                                tintB.copy(alpha = 0.20f),
+                                MaterialTheme.colorScheme.background.copy(alpha = 0.82f),
                             )
                         )
                     )

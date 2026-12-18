@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,12 +26,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mohamedaminelouati.oplayer.data.Playlist
-import com.mohamedaminelouati.oplayer.viewmodel.VideoViewModel
 import com.mohamedaminelouati.oplayer.data.MediaSortOrder
 import com.mohamedaminelouati.oplayer.data.SearchScope
 import com.mohamedaminelouati.oplayer.ui.feature.library.components.*
 import androidx.compose.foundation.pager.PagerState
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,7 +64,10 @@ fun HomeHeader(
     onFoldersClick: () -> Unit = {},
     onFiltersClick: () -> Unit = {},
     filtersActive: Boolean = false,
-    viewModel: VideoViewModel,
+    defaultSearchScope: SearchScope = SearchScope.CURRENT_TYPE,
+    onSortOrderSelected: (String, String) -> Unit = { _, _ -> },
+    onViewModeSelected: (String, Int) -> Unit = { _, _ -> },
+    onClearAllHistory: () -> Unit = {},
     isSelectionMode: Boolean = false,
     selectedCount: Int = 0,
     totalCount: Int = 0,
@@ -227,7 +229,6 @@ fun HomeHeader(
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                val defaultSearchScope by viewModel.defaultSearchScope.collectAsStateWithLifecycle()
                 val isCustomSearchFilter = searchScope != defaultSearchScope
                 var showSearchScopeMenu by remember { mutableStateOf(false) }
                 Box {
@@ -320,7 +321,7 @@ fun HomeHeader(
                             text = { Text(stringResource(order.labelRes)) },
                             onClick = {
                                 showFilterMenu = false
-                                viewModel.setFolderSortOrder(currentContextKey, order.name)
+                                onSortOrderSelected(currentContextKey, order.name)
                             },
                             trailingIcon = {
                                 if (currentSortOrder == order) {
@@ -335,7 +336,7 @@ fun HomeHeader(
             IconButton(
                 onClick = {
                     val nextMode = (currentTabViewMode + 1) % 3
-                    viewModel.setFolderViewMode(currentContextKey, nextMode)
+                    onViewModeSelected(currentContextKey, nextMode)
                 },
                 modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f), CircleShape)
             ) {
@@ -367,7 +368,7 @@ fun HomeHeader(
                         confirmButton = {
                             Button(
                                 onClick = {
-                                    viewModel.clearAllHistory()
+                                    onClearAllHistory()
                                     showClearConfirm = false
                                 },
                                 colors = ButtonDefaults.buttonColors(

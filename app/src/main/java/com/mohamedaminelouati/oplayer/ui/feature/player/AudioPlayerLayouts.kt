@@ -1,17 +1,21 @@
 package com.mohamedaminelouati.oplayer.ui.feature.player
 
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.GraphicEq
@@ -19,6 +23,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Warning
@@ -42,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +62,7 @@ import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinActions
 import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinBody
 import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinState
 import com.mohamedaminelouati.oplayer.ui.feature.player.skin.accentColor
+import com.mohamedaminelouati.oplayer.ui.theme.ArtworkColors
 import com.mohamedaminelouati.oplayer.util.MediaUtils.formatDuration
 import kotlinx.coroutines.delay
 
@@ -78,7 +85,8 @@ fun AudioPlayerTopBar(
     onAbLoop: () -> Unit = {},
     onLyrics: () -> Unit = {},
     onInfo: () -> Unit,
-    onDeleteRequested: () -> Unit
+    onDeleteRequested: () -> Unit,
+    onShare: () -> Unit = {}
 ) {
     TopAppBar(
         title = { Text(stringResource(R.string.now_playing), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Color.White) },
@@ -88,8 +96,37 @@ fun AudioPlayerTopBar(
             }
         },
         actions = {
-            // SOL-2026-12-12-020: la cola queda solo en el dock inferior. Aqui habia
-            // un segundo acceso al mismo panel que pedia la especificacion eliminar.
+            IconButton(onClick = onShare) {
+                Icon(
+                    Icons.Default.Share,
+                    contentDescription = stringResource(R.string.action_share),
+                    tint = Color.White,
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .padding(end = 4.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White.copy(alpha = 0.10f)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onEqualizer, modifier = Modifier.size(38.dp)) {
+                    Icon(
+                        Icons.Default.GraphicEq,
+                        contentDescription = stringResource(R.string.equalizer),
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                IconButton(onClick = onAddToPlaylist, modifier = Modifier.size(38.dp)) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.PlaylistAdd,
+                        contentDescription = stringResource(R.string.menu_add_to_playlist),
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
             IconButton(onClick = { onMoreOptionsChange(true) }) {
                 Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more), tint = Color.White)
             }
@@ -104,6 +141,14 @@ fun AudioPlayerTopBar(
                         onAddToPlaylist()
                     },
                     leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_share)) },
+                    onClick = {
+                        onMoreOptionsChange(false)
+                        onShare()
+                    },
+                    leadingIcon = { Icon(Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
                 )
                 DropdownMenuItem(
                     text = {
@@ -215,6 +260,9 @@ fun AudioPlayerContent(
     isFavorite: Boolean = false,
     onToggleFavorite: () -> Unit = {},
     onOpenQueue: () -> Unit = {},
+    onOpenAddToPlaylist: () -> Unit = onOpenQueue,
+    onOpenSleepTimer: () -> Unit = {},
+    onOpenMore: () -> Unit = {},
     onOpenEqualizer: () -> Unit = {},
     onOpenLyrics: () -> Unit = {},
     onToggleShuffle: (() -> Unit)? = null,
@@ -284,6 +332,9 @@ fun AudioPlayerContent(
         ?.uppercase()
         ?.takeIf { it.isNotEmpty() }
     val accent = skin.accentColor
+    val artworkPalette = ArtworkColors.rememberArtworkPalette(albumArtUri?.toString())
+    val paletteAccent = artworkPalette?.first ?: accent
+    val paletteAccentSecondary = artworkPalette?.second ?: paletteAccent
     val shownPosition = if (pendingSeekPosition >= 0) pendingSeekPosition else currentPosition
 
     val state = PlayerSkinState(
@@ -303,12 +354,15 @@ fun AudioPlayerContent(
         waveform = waveform,
         isVideoMode = videoMode,
         videoAvailable = videoAvailable,
-        accent = accent,
+        accent = paletteAccent,
+        accentSecondary = paletteAccentSecondary,
     )
     val actions = PlayerSkinActions(
         onPlayPause = onPlayPauseClick,
         onPrevious = {
-            if (player.mediaItemCount > 1) player.seekToPreviousMediaItem() else player.seekToPrevious()
+            if (player.currentPosition > 3_000L) player.seekTo(0L)
+            else if (player.mediaItemCount > 1) player.seekToPreviousMediaItem()
+            else player.seekToPrevious()
         },
         onNext = {
             if (player.mediaItemCount > 1) player.seekToNextMediaItem() else player.seekToNext()
@@ -324,9 +378,12 @@ fun AudioPlayerContent(
         onToggleShuffle = onToggleShuffle ?: onCyclePlaybackMode,
         onCycleRepeat = onCycleRepeat ?: onCyclePlaybackMode,
         onOpenQueue = onOpenQueue,
+        onOpenAddToPlaylist = onOpenAddToPlaylist,
         onToggleFavorite = onToggleFavorite,
         onOpenEqualizer = onOpenEqualizer,
         onOpenLyrics = onOpenLyrics,
+        onOpenSleepTimer = onOpenSleepTimer,
+        onOpenMore = onOpenMore,
         onModeChange = onVideoModeChange,
         onRewind = onRewindClick,
         onForward = onForwardClick,

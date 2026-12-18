@@ -35,10 +35,10 @@ data class YouTubeShelf(
 )
 
 // SOL-2026-12-12-021: en YouTube Music no entra ningun video ni Short, solo musica.
-internal fun List<YouTubeItem>.musicOnlyItems(): List<YouTubeItem> =
+fun List<YouTubeItem>.musicOnlyItems(): List<YouTubeItem> =
     filterNot { it.kind == YouTubeKind.VIDEO || it.kind == YouTubeKind.SHORT }
 
-internal fun List<YouTubeShelf>.musicOnlyShelves(): List<YouTubeShelf> = mapNotNull { shelf ->
+fun List<YouTubeShelf>.musicOnlyShelves(): List<YouTubeShelf> = mapNotNull { shelf ->
     val music = shelf.items.musicOnlyItems()
     if (music.isEmpty()) null else shelf.copy(items = music)
 }
