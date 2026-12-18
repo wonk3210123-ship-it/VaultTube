@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VaultTube — Reporte de reconstrucción por fases</title>
+<style>
+  :root{
+    --bg:#0B0B12; --surface:#14141D; --surface2:#1B1B26; --line:#26263360;
+    --text:#EDEDF2; --muted:#9C9CAF; --accent:#6D5AE6; --accent2:#22D3EE;
+    --ok:#34D399; --warn:#FBBF24; --pend:#8B8BA7; --danger:#F05252;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:40px 24px 80px}
+  header{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:36px}
+  .brand{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .logo{width:52px;height:52px;border-radius:50%;
+    background:radial-gradient(circle at 32% 28%,#8B7BF0,#6D5AE6 45%,#2A2350 100%);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+    box-shadow:0 0 0 1px #ffffff14,0 8px 28px #6D5AE644}
+  .logo span{font-size:22px;font-weight:900;letter-spacing:-1px;
+    background:linear-gradient(135deg,#fff,#B9AEFF);-webkit-background-clip:text;
+    -webkit-text-fill-color:transparent}
+  h1{font-size:30px;margin:0;letter-spacing:-.8px;font-weight:800}
+  .sub{color:var(--muted);font-size:14px;margin:4px 0 0}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+  .pill{background:var(--surface2);border:1px solid var(--line);border-radius:999px;
+    padding:5px 13px;font-size:12.5px;color:var(--muted)}
+  .pill b{color:var(--text);font-weight:600}
+
+  h2{font-size:19px;margin:44px 0 14px;letter-spacing:-.4px;
+    display:flex;align-items:center;gap:10px}
+  h2::before{content:"";width:4px;height:18px;border-radius:2px;
+    background:linear-gradient(180deg,var(--accent),var(--accent2))}
+
+  .summary{width:100%;border-collapse:collapse;font-size:13.5px;
+    background:var(--surface);border-radius:14px;overflow:hidden;
+    border:1px solid var(--line)}
+  .summary th{text-align:left;padding:12px 14px;color:var(--muted);
+    font-weight:600;font-size:11.5px;letter-spacing:.7px;text-transform:uppercase;
+    background:#0F0F17;border-bottom:1px solid var(--line)}
+  .summary td{padding:11px 14px;border-bottom:1px solid #1E1E2A}
+  .summary tr:last-child td{border-bottom:none}
+  .summary td:first-child{font-weight:700;color:var(--accent2);white-space:nowrap}
+  .summary tbody tr:hover{background:#171722}
+
+  .state{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;
+    border-radius:999px;letter-spacing:.3px}
+  .done{background:#34D3991F;color:var(--ok);border:1px solid #34D39933}
+  .prog{background:#FBBF241F;color:var(--warn);border:1px solid #FBBF2433}
+  .todo{background:#8B8BA71F;color:var(--pend);border:1px solid #8B8BA733}
+
+  .phase{background:var(--surface);border:1px solid var(--line);border-radius:16px;
+    padding:22px 24px;margin-bottom:16px}
+  .ph-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+  .ph-num{font-size:12px;font-weight:800;color:#0B0B12;background:var(--accent2);
+    border-radius:6px;padding:2px 8px;letter-spacing:.5px}
+  .ph-title{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
+  .ph-count{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}
+  .why{color:var(--muted);font-size:13.5px;margin:10px 0 16px;
+    border-left:2px solid #2B2B3A;padding-left:12px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  h4{font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;
+    color:var(--muted);margin:0 0 8px;font-weight:700}
+  ul{margin:0;padding-left:18px}
+  li{margin-bottom:6px;font-size:13.5px}
+  li::marker{color:#3F3F55}
+  .k{color:var(--text);font-weight:600}
+  .items{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+    color:var(--muted);margin-top:14px;padding-top:12px;border-top:1px dashed #24242F}
+  .note{background:#6D5AE612;border:1px solid #6D5AE633;border-radius:12px;
+    padding:14px 18px;font-size:13.5px;margin:20px 0;color:#C9C2F5}
+  .risk{background:#F0525210;border:1px solid #F0525233;border-radius:12px;
+    padding:14px 18px;font-size:13.5px;margin:20px 0;color:#F5B5B5}
+  code{background:#22222E;padding:1px 6px;border-radius:5px;font-size:12px;
+    font-family:ui-monospace,Menlo,monospace;color:#B9AEFF}
+  footer{margin-top:56px;padding-top:22px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brand">
+    <div class="logo"><span>V</span></div>
+    <div>
+      <h1>VaultTube — Reconstrucción</h1>
+      <p class="sub">Reporte de fases, qué se hará y qué cambiará en cada una</p>
+    </div>
+  </div>
+  <div class="meta">
+    <div class="pill">Dueño: <b>Hernán Carrero</b></div>
+    <div class="pill">Repo: <b>wonk3210123-ship-it/VaultTube</b></div>
+    <div class="pill">Rama: <b>master</b></div>
+    <div class="pill">PPC local: <b>C:\vt</b></div>
+    <div class="pill">Total: <b>205 ítems</b></div>
+    <div class="pill">Estado: <b>Fase 0 · 10/12</b></div>
+    <div class="pill">Actualizado: <b>7 dic 2026</b></div>
+  </div>
+</header>
+
+<h2>Resumen de las 15 fases</h2>
+<table class="summary">
+  <thead>
+    <tr><th>#</th><th>Fase</th><th>Qué cambia en una línea</th><th>Ítems</th><th>Estado</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>0</td><td>Cimientos técnicos</td><td>La reproducción ya no se corta y la cola sobrevive</td><td>12</td><td><span class="state prog">En curso 10/12</span></td></tr>
+    <tr><td>1</td><td>Identidad visual</td><td>Logo nuevo y colores con armonía real</td><td>3</td><td><span class="state todo">Pendiente</span></td></tr>
+    <tr><td>2</td><td>Navegación y shell</td><td>Swipe entre secciones y barra propia por sección</td><td>7</td><td><span class="state todo">Pendiente</span></td></tr>
+    <tr><td>3</td><td>Preferencias + onboarding</td><td>Elegir tema, carátula, barra y controles al primer uso</td><td>8</td><td><span class="state todo">Pendiente</span></td></tr>
+    <tr><td>4</td><td>Reproductor de música</td><td>Paridad total, vinilo y lockscreen nuevo</td><td>34</td><td><span class="state todo">Pendiente</span></td></tr>
+    <tr><td>5</td><td>Mini reproductor</td><td>Gestos, progreso al borde y modo compacto</td><td>7</td><td><span class="state todo">Pendiente</span></td></tr>
+    <tr><td>6</td><td>Volumen, favoritos, EQ</td><td>Panel 0–300 % y corazón animado</td><td>15</td><td><span class="state todo">Pendiente</span></td></tr>
+    <tr><td>7</td><td>Biblioteca</td><td>Sin «Tus vídeos», con filtros y papelera</td><td>15</td><td><span class="state todo">Pendiente</span></td></tr>
+    <tr><td>8</td><td>YouTube</td><td>Shorts arreglados, directos y feed con gustos</td><td>47</td><td><span class="state todo">Pendiente</span></td></tr>
+    <tr><td>9</td><td>YouTube Music</td><td>Pantalla propia con fichas de artista</td><td>17</td><td><span class="state todo">Pendiente</span></td></tr>
+    <tr><td>10</td><td>Búsqueda</td><td>Historial, voz y filtros</td><td>6</td><td><span class="state todo">Pendiente</span></td></tr>
+    <tr><td>11</td><td>Mi música y Recuerdos</td><td>«Tu Película» de 10 capítulos</td><td>18</td><td><span class="state todo">Pendiente</span></td></tr>
+    <tr><td>12</td><td>Barras y subtítulos</td><td>Agua, fuego, electricidad, gases y humo</td><td>8</td><td><span class="state todo">Pendiente</span></td></tr>
+    <tr><td>13</td><td>Temas avanzados</td><td>Vista previa en vivo y tiempo total</td><td>19</td><td><span class="state todo">Pendiente</span></td></tr>
+    <tr><td>14</td><td>Sistema y accesibilidad</td><td>Modo coche, contraste y 48 dp</td><td>9</td><td><span class="state todo">Pendiente</span></td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <b>Por qué este orden y no otro.</b> Las preferencias de apariencia (carátula, controles,
+  barra) las consume el reproductor. Si se construye el reproductor antes de que existan,
+  habría que refactorizarlo. Por eso identidad y navegación van antes que el reproductor.
+</div>
+
+<h2>Detalle por fase</h2>
+
+<div class="phase">
+  <div class="ph-head">
+    <span class="ph-num">FASE 0</span>
+    <h3 class="ph-title">Cimientos técnicos</h3>
+    <span class="ph-count">12 ítems · 10 hechos</span>
+  </div>
+  <p class="why">Corrige la raíz de los cortes de reproducción y prepara la base de datos. No cambia el aspecto visual.</p>
+  <div class="grid">
+    <div>
+      <h4>Qué se hará</h4>
+      <ul>
+        <li><span class="k">Segundo plano:</span> la música y el audio del vídeo siguen al sacar la app de recientes.</li>
+        <li><span class="k">Wake lock:</span> con la pantalla apagada no se detiene el buffering.</li>
+        <li><span class="k">Cola persistente:</span> al reabrir vuelve la pista y la posición.</li>
+        <li><span class="k">Controles únicos:</span> el play queda centrado de verdad.</li>
+        <li><span class="k">Carátulas en la base:</span> las historias podrán mostrar imágenes reales.</li>
+        <li><span class="k">Guía de batería</span> para que MIUI no mate el servicio.</li>
+        <li><span class="k">Dividir YouTubeScreen</span> de 2359 líneas antes de mejorarlo.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Qué cambia para ti</h4>
+      <ul>
+        <li>Puedes cambiar de app y la música sigue.</li>
+        <li>Puedes bloquear el teléfono y no se corta.</li>
+        <li>El botón de reproducir deja de verse corrido a la derecha.</li>
+        <li>Al reabrir la app no empiezas de cero.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="items">VT-200 · 201 · 202 · 203 · 204 · 205 · 206 · 207 · 208 · 211 hechos ‖ VT-209 · VT-210 pendientes</div>
+</div>
+
+<div class="phase">
+  <div class="ph-head">
+    <span class="ph-num">FASE 1</span>
+    <h3 class="ph-title">Identidad visual</h3>
+    <span class="ph-count">3 ítems</span>
+  </div>
+  <p class="why">Los colores actuales son naranja plano heredado del fork. Si se cambian después, toda la UI nueva se repinta dos veces.</p>
+  <div class="grid">
+    <div>
+      <h4>Qué se hará</h4>
+      <ul>
+        <li><span class="k">Logo «Vault»:</span> una bóveda que también es disco de vinilo, en vector.</li>
+        <li><span class="k">Paleta en OKLCH:</span> violeta índigo, cian eléctrico y magenta, con contraste AA.</li>
+        <li><span class="k">Color de error real</span>, separado del acento.</li>
+        <li><span class="k">Icono sincronizado</span> con cada tema.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Qué cambia para ti</h4>
+      <ul>
+        <li>El icono deja de ser un play genérico.</li>
+        <li>La app deja de verse «vieja».</li>
+        <li>Las 56 paletas pasan a ser variaciones armónicas, no colores sueltos.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="items">VT-520 · VT-521 · VT-522</div>
+</div>
+
+<div class="phase">
+  <div class="ph-head">
+    <span class="ph-num">FASE 2</span>
+    <h3 class="ph-title">Navegación y shell</h3>
+    <span class="ph-count">7 ítems</span>
+  </div>
+  <p class="why">Define en qué contenedor vive cada pantalla. Es la base de tu idea del swipe y las barras por sección.</p>
+  <div class="grid">
+    <div>
+      <h4>Qué se hará</h4>
+      <ul>
+        <li><span class="k">Swipe horizontal</span> entre Reproductor, YouTube, YT Music y Mi música.</li>
+        <li><span class="k">Swipe solo en la raíz:</span> dentro de carpetas o búsqueda manda el gesto interno.</li>
+        <li><span class="k">Barra inferior propia</span> de cada sección, con 4 apartados.</li>
+        <li><span class="k">Long-press en la barra</span> abre el selector de las 4 secciones.</li>
+        <li><span class="k">Mi música</span> con pestañas reales: Resumen, Canciones, Artistas, Recuerdos.</li>
+        <li><span class="k">Cabecera y barra de estado</span> limpias.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Qué cambia para ti</h4>
+      <ul>
+        <li>Pasas de sección deslizando el dedo.</li>
+        <li>Cada sección tiene su propia barra, como pediste.</li>
+        <li>El scroll se conserva al volver a una sección.</li>
+        <li>Se acaba el título duplicado en la cabecera.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="items">VT-500 · 501 · 502 · 503 · 504 · 505 · 506</div>
+</div>
+
+<div class="phase">
+  <div class="ph-head">
+    <span class="ph-num">FASE 3</span>
+    <h3 class="ph-title">Preferencias y onboarding</h3>
+    <span class="ph-count">8 ítems</span>
+  </div>
+  <p class="why">El reproductor necesita que estas preferencias existan antes de construirse.</p>
+  <div class="grid">
+    <div>
+      <h4>Qué se hará</h4>
+      <ul>
+        <li><span class="k">Onboarding de 9 pasos</span> con vista previa en vivo.</li>
+        <li><span class="k">Elegir paleta</span> entre las 56, viendo la app real.</li>
+        <li><span class="k">Elegir tipo de carátula:</span> cuadrada, redondeada, circular o vinilo.</li>
+        <li><span class="k">Elegir estilo de barra</span> y de controles.</li>
+        <li><span class="k">Activar panel de volumen</span> y el EQ de muestra.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Qué cambia para ti</h4>
+      <ul>
+        <li>Al primer uso eliges todo, sin entrar a Ajustes.</li>
+        <li>Se puede reabrir desde Mi música con el lápiz.</li>
+        <li>Todo es omisible y editable después.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="items">VT-507 · VT-508 · VT-509 (modelo) · VT-510 (modelo) · VT-513 (modelo) · VT-514 + claves de DataStore</div>
+</div>
+
+<div class="phase">
+  <div class="ph-head">
+    <span class="ph-num">FASE 4</span>
+    <h3 class="ph-title">Reproductor de música</h3>
+    <span class="ph-count">34 ítems · la más visible</span>
+  </div>
+  <p class="why">Aquí se resuelve lo que llamaste «primitivo»: YT Music tendrá todo lo que tiene el local.</p>
+  <div class="grid">
+    <div>
+      <h4>Qué se hará</h4>
+      <ul>
+        <li><span class="k">Paridad total:</span> cola, menú, letras, velocidad, EQ, marcadores, A-B y temporizador en YT Music.</li>
+        <li><span class="k">Tres botones</span> en la fila principal y utilidades aparte.</li>
+        <li><span class="k">Menú de 3 botones grandes</span> + acciones.</li>
+        <li><span class="k">Selector Canción | Video</span> y «TU FILA».</li>
+        <li><span class="k">Editar metadatos,</span> tono de llamada, ocultar pista.</li>
+        <li><span class="k">Carátula en vinilo</span> con progreso circular.</li>
+        <li><span class="k">Lockscreen</span> con carátula grande y tiempo restante.</li>
+        <li><span class="k">14 extras:</span> fondo con carátula, deslizar para cambiar, doble toque favorito, radio, compartir tarjeta.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Qué cambia para ti</h4>
+      <ul>
+        <li>El reproductor de YT Music deja de ser una versión recortada.</li>
+        <li>El vinilo gira y se puede arrastrar para buscar.</li>
+        <li>Al bloquear el teléfono se ve como tu imagen de referencia.</li>
+        <li>Se puede cambiar de pista deslizando la carátula.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="items">VT-220 a VT-253 (VT-222 y VT-223 se implementan en fase 6)</div>
+</div>
+
+<div class="phase">
+  <div class="ph-head">
+    <span class="ph-num">FASE 5</span>
+    <h3 class="ph-title">Mini reproductor</h3>
+    <span class="ph-count">7 ítems</span>
+  </div>
+  <p class="why">Comparte controles y estado con el reproductor, por eso va justo después.</p>
+  <div class="grid">
+    <div>
+      <h4>Qué se hará</h4>
+      <ul>
+        <li>Progreso fino pegado al borde inferior.</li>
+        <li>Deslizar abajo para cerrar y arriba para abrir.</li>
+        <li>Aleatorio y play agrupados a la derecha.</li>
+        <li>Tocar la carátula alterna transcurrido y restante.</li>
+        <li>Modo compacto y rebote al cambiar de canción.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Qué cambia para ti</h4>
+      <ul>
+        <li>El mini reproductor se maneja con gestos.</li>
+        <li>Se puede ocultar sin cerrar la música.</li>
+        <li>Cambiar de canción se siente vivo.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="items">VT-260 a VT-266</div>
+</div>
+
+<div class="phase">
+  <div class="ph-head">
+    <span class="ph-num">FASE 6</span>
+    <h3 class="ph-title">Volumen, favoritos y ecualizador</h3>
+    <span class="ph-count">15 ítems</span>
+  </div>
+  <p class="why">La tabla de favoritos la consumen la biblioteca y Mi música, así que va antes que ellas.</p>
+  <div class="grid">
+    <div>
+      <h4>Qué se hará</h4>
+      <ul>
+        <li><span class="k">VolumePanel:</span> deslizador visible de 0 a 300 %, con aviso al pasar de 100 %.</li>
+        <li><span class="k">Botón de ecualizador</span> dentro del panel.</li>
+        <li><span class="k">Corazón animado</span> con partículas y háptica.</li>
+        <li><span class="k">Favoritos</span> en reproductor, mini, listas y ficha de YouTube.</li>
+        <li><span class="k">Perfiles de EQ</span> por dispositivo Bluetooth.</li>
+        <li><span class="k">Selector de salida de audio.</span></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Qué cambia para ti</h4>
+      <ul>
+        <li>Subes el volumen por encima del máximo del teléfono.</li>
+        <li>Marcas favoritos con un corazón que salta, como en Lark.</li>
+        <li>El EQ se aplica solo cuando conectas tus audífonos.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="items">VT-222 · VT-223 · VT-245 · VT-431 · VT-511 · VT-512 · VT-513 + tabla favorites</div>
+</div>
+
+<div class="phase">
+  <div class="ph-head">
+    <span class="ph-num">FASE 7</span>
+    <h3 class="ph-title">Biblioteca y menú de archivos</h3>
+    <span class="ph-count">15 ítems</span>
+  </div>
+  <p class="why">Usa favoritos, órdenes y archivos ocultos de fases anteriores.</p>
+  <div class="grid">
+    <div>
+      <h4>Qué se hará</h4>
+      <ul>
+        <li><span class="k">Quitar «Tus vídeos»</span> de la pestaña Audio.</li>
+        <li><span class="k">Chips de filtro</span> y lista/cuadrícula recordada.</li>
+        <li><span class="k">Avatar, subtítulos con metadatos y «＋ Nueva».</span></li>
+        <li><span class="k">Sello «Privado»</span> en listas privadas.</li>
+        <li><span class="k">Acciones al deslizar</span> y menú con vista previa.</li>
+        <li><span class="k">Archivos ocultos</span> y <span class="k">papelera</span> con restauración.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Qué cambia para ti</h4>
+      <ul>
+        <li>La sección de audio deja de gastar espacio en vídeos.</li>
+        <li>Puedes ocultar pistas sin borrarlas.</li>
+        <li>Recuperas algo borrado por error.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="items">VT-270 a VT-284</div>
+</div>
+
+<div class="phase">
+  <div class="ph-head">
+    <span class="ph-num">FASE 8</span>
+    <h3 class="ph-title">YouTube</h3>
+    <span class="ph-count">47 ítems · la más grande</span>
+  </div>
+  <p class="why">Primero se divide el archivo de 2359 líneas; después se mejora. Sin publicidad, por regla del proyecto.</p>
+  <div class="grid">
+    <div>
+      <h4>Qué se hará</h4>
+      <ul>
+        <li><span class="k">Shorts:</span> precarga del siguiente y fin de la espera.</li>
+        <li><span class="k">Botones duplicados:</span> se deja un solo rail.</li>
+        <li><span class="k">Directos:</span> HLS/DASH con insignia EN VIVO.</li>
+        <li><span class="k">Inicio:</span> feed único paginado y algoritmo de gustos real.</li>
+        <li><span class="k">16 mejoras de inicio</span> y <span class="k">16 de watch page</span>.</li>
+        <li><span class="k">Pestaña «Tú»</span> con perfil e historial.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Qué cambia para ti</h4>
+      <ul>
+        <li>Los Shorts cargan rápido y sin botones repetidos.</li>
+        <li>Puedes ver directos.</li>
+        <li>El inicio aprende lo que te gusta.</li>
+        <li>La watch page se ve como la oficial, sin anuncios.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="items">VT-290 a VT-341</div>
+</div>
+
+<div class="phase">
+  <div class="ph-head">
+    <span class="ph-num">FASE 9</span>
+    <h3 class="ph-title">YouTube Music</h3>
+    <span class="ph-count">17 ítems</span>
+  </div>
+  <p class="why">Nace de los componentes extraídos de YouTube, por eso va después de la fase 8.</p>
+  <div class="grid">
+    <div>
+      <h4>Qué se hará</h4>
+      <ul>
+        <li><span class="k">Pantalla propia</span> de música, sin reutilizar la de YouTube.</li>
+        <li><span class="k">Cuadrícula 3×3</span> paginable con etiqueta y chevron.</li>
+        <li><span class="k">Barra sobre arte desenfocado</span> y chips de estado de ánimo.</li>
+        <li><span class="k">Menú completo:</span> Comenzar mix, Ir al artista, Descartar fila.</li>
+        <li><span class="k">Fichas de artista</span> con discografía por año y biografía.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Qué cambia para ti</h4>
+      <ul>
+        <li>YT Music deja de ser YouTube con otro nombre.</li>
+        <li>Se ve y se siente como la app oficial.</li>
+        <li>Puedes entrar al artista y ver su discografía.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="items">VT-350 a VT-366</div>
+</div>
+
+<div class="phase">
+  <div class="ph-head">
+    <span class="ph-num">FASE 10</span>
+    <h3 class="ph-title">Búsqueda</h3>
+    <span class="ph-count">6 ítems</span>
+  </div>
+  <p class="why">Comparte el cliente InnerTube con YouTube y YT Music.</p>
+  <div class="grid">
+    <div>
+      <h4>Qué se hará</h4>
+      <ul>
+        <li>Historial con flecha para reutilizar el término.</li>
+        <li>Búsqueda por voz.</li>
+        <li>Tarjetas de acceso: Nuevos, Rankings, Estados de ánimo.</li>
+        <li>Sugerencias en vivo y filtros por tipo.</li>
+        <li>Buscar dentro de una lista.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Qué cambia para ti</h4>
+      <ul>
+        <li>No reescribes lo que ya buscaste.</li>
+        <li>Puedes buscar hablando.</li>
+        <li>Encuentras dentro de tus propias listas.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="items">VT-370 · 371 · 373 · 374 · 375 · 376 — <b>VT-372 (búsqueda por sonido) eliminada</b></div>
+</div>
+
+<div class="phase">
+  <div class="ph-head">
+    <span class="ph-num">FASE 11</span>
+    <h3 class="ph-title">Mi música y Recuerdos</h3>
+    <span class="ph-count">18 ítems</span>
+  </div>
+  <p class="why">Consume favoritos, carátulas persistidas y el reproductor. Es la fase con más carga de diseño.</p>
+  <div class="grid">
+    <div>
+      <h4>Qué se hará</h4>
+      <ul>
+        <li><span class="k">«Tu Película»:</span> portada de temporada con año dinámico.</li>
+        <li><span class="k">10 capítulos</span> con una sola idea cada uno.</li>
+        <li><span class="k">Carátulas reales</span> y color extraído de cada una.</li>
+        <li><span class="k">Trazo a mano alzada</span> animado, uno por capítulo.</li>
+        <li><span class="k">Créditos finales</span> con confeti y botón de compartir imagen.</li>
+        <li><span class="k">Top 100,</span> álbum del año, calendario de escucha.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Qué cambia para ti</h4>
+      <ul>
+        <li>Las historias dejan de ser texto sobre un degradado.</li>
+        <li>Se sienten como Spotify Wrapped, con tus carátulas.</li>
+        <li>Puedes compartir tu recuerdo como imagen.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="items">VT-380 a VT-397</div>
+</div>
+
+<div class="phase">
+  <div class="ph-head">
+    <span class="ph-num">FASE 12</span>
+    <h3 class="ph-title">Barras de progreso y subtítulos</h3>
+    <span class="ph-count">8 ítems</span>
+  </div>
+  <p class="why">Son estilos del componente de barra que ya existe desde la fase 0.</p>
+  <div class="grid">
+    <div>
+      <h4>Qué se hará</h4>
+      <ul>
+        <li>Efectos de <span class="k">agua, fuego, electricidad, gases y humo</span>.</li>
+        <li>Partículas limitadas y freno al pausar, para no calentar el teléfono.</li>
+        <li>Selector con vista previa animada.</li>
+        <li>Modo que sustituye la barra por subtítulos o letra.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Qué cambia para ti</h4>
+      <ul>
+        <li>Eliges el efecto de tu barra de progreso.</li>
+        <li>Puedes ver la letra donde iba la barra.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="items">VT-420 a VT-427</div>
+</div>
+
+<div class="phase">
+  <div class="ph-head">
+    <span class="ph-num">FASE 13</span>
+    <h3 class="ph-title">Temas avanzados y Ajustes</h3>
+    <span class="ph-count">19 ítems</span>
+  </div>
+  <p class="why">Construye sobre el sistema de temas de la fase 1.</p>
+  <div class="grid">
+    <div>
+      <h4>Qué se hará</h4>
+      <ul>
+        <li><span class="k">Vista previa en vivo</span> del tema con tus carátulas.</li>
+        <li><span class="k">Carrusel de temas</span> con la siguiente tarjeta asomando.</li>
+        <li>Historial de 5 temas y tema por hora del día.</li>
+        <li>Exportar e importar tema.</li>
+        <li>Densidad y tamaño de fuente global.</li>
+        <li><span class="k">Tiempo total</span> música/vídeo con desglose.</li>
+        <li>Backup JSON y pantalla de licencias.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Qué cambia para ti</h4>
+      <ul>
+        <li>Eliges tema viendo la app real, no cuadros de color.</li>
+        <li>Sabes cuántas horas llevas escuchando.</li>
+        <li>Puedes llevarte tus ajustes a otra PC.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="items">VT-400 a VT-418</div>
+</div>
+
+<div class="phase">
+  <div class="ph-head">
+    <span class="ph-num">FASE 14</span>
+    <h3 class="ph-title">Sistema y accesibilidad</h3>
+    <span class="ph-count">9 ítems</span>
+  </div>
+  <p class="why">Audita la app completa. Si se hace antes, quedan huecos en las pantallas nuevas.</p>
+  <div class="grid">
+    <div>
+      <h4>Qué se hará</h4>
+      <ul>
+        <li>«Volver al vídeo» en la notificación.</li>
+        <li>Modo coche con botones grandes.</li>
+        <li>Escalado de texto del sistema y alto contraste.</li>
+        <li>Respetar «reducir movimiento».</li>
+        <li>Área táctil de 48 dp y descripciones de accesibilidad.</li>
+        <li>Aviso de consumo de datos.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Qué cambia para ti</h4>
+      <ul>
+        <li>Se usa bien con letra grande y con daltonismo.</li>
+        <li>Ningún botón queda pequeño para el dedo.</li>
+        <li>Desde la notificación vuelves al vídeo.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="items">VT-430 a VT-438</div>
+</div>
+
+<h2>Prueba obligatoria antes de dar la Fase 0 por cerrada</h2>
+<div class="risk">
+  <b>Esto se hace en la PC de casa, no aquí.</b><br><br>
+  1. <code>compileFastDebugKotlin</code> y <code>:app:test</code> en verde.<br>
+  2. <b>Actualizar la app instalada</b>, nunca instalación limpia, y comprobar que el
+  historial y las estadísticas anteriores siguen ahí. Es el único punto que puede
+  romper datos: la migración Room 16→17.<br>
+  3. Reproducir, sacar la app de recientes y confirmar que sigue sonando.<br>
+  4. Pantalla apagada 10 minutos y comprobar que no se corta.
+</div>
+
+<h2>Reglas de trabajo acordadas</h2>
+<div class="note">
+  <b>Un commit por ítem</b>, en <code>master</code>, con push al terminar.<br>
+  <b>Este PC solo edita, documenta y sube.</b> La compilación va en la PC de casa.<br>
+  <b>Nada se marca como terminado</b> sin compilación en verde allá.<br>
+  <b>Cero publicidad</b> en toda la app.<br>
+  <b>Memoria y CHANGELOG</b> se actualizan en cada commit de fase.<br>
+  <b>Búsqueda por sonido:</b> eliminada por decisión tuya.
+</div>
+
+<footer>
+  Reporte generado para Hernán Carrero · VaultTube · 7 de diciembre de 2026<br>
+  Documentos fuente en el repo: <code>docs/PLAN-IMPLEMENTACION-POR-MEJORA.md</code>,
+  <code>docs/PLAN-RECONSTRUCCION-ARQUITECTURA.md</code>,
+  <code>docs/BACKLOG-RECONSTRUCCION.md</code>
+</footer>
+
+</div>
+</body>
+</html>
