@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Warning
@@ -57,6 +56,7 @@ import androidx.media3.session.MediaController
 import com.mohamedaminelouati.oplayer.R
 import com.mohamedaminelouati.oplayer.data.AudioModel
 import com.mohamedaminelouati.oplayer.media.PlayerRepeatMode
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerAudioHeader
 import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin
 import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinActions
 import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinBody
@@ -86,7 +86,6 @@ fun AudioPlayerTopBar(
     onLyrics: () -> Unit = {},
     onInfo: () -> Unit,
     onDeleteRequested: () -> Unit,
-    onShare: () -> Unit = {}
 ) {
     TopAppBar(
         title = { Text(stringResource(R.string.now_playing), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Color.White) },
@@ -96,13 +95,6 @@ fun AudioPlayerTopBar(
             }
         },
         actions = {
-            IconButton(onClick = onShare) {
-                Icon(
-                    Icons.Default.Share,
-                    contentDescription = stringResource(R.string.action_share),
-                    tint = Color.White,
-                )
-            }
             Row(
                 modifier = Modifier
                     .padding(end = 4.dp)
@@ -141,14 +133,6 @@ fun AudioPlayerTopBar(
                         onAddToPlaylist()
                     },
                     leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_share)) },
-                    onClick = {
-                        onMoreOptionsChange(false)
-                        onShare()
-                    },
-                    leadingIcon = { Icon(Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
                 )
                 DropdownMenuItem(
                     text = {
@@ -248,7 +232,6 @@ fun AudioPlayerContent(
     isShuffle: Boolean,
     hasPrevious: Boolean,
     hasNext: Boolean,
-    artScale: Float,
     albumArtUri: Uri?,
     onSeekPreview: (Float) -> Unit,
     onSeekFinished: () -> Unit,
@@ -277,6 +260,10 @@ fun AudioPlayerContent(
     onRetryController: () -> Unit = {},
     onExitWithoutController: () -> Unit = {},
     videoContent: @Composable (Modifier) -> Unit = {},
+    onShare: () -> Unit = {},
+    onOpenCast: () -> Unit = {},
+    seekBarStyle: String = "line",
+    bufferedFraction: Float = 0f,
 ) {
     if (controller == null) {
         var slowStart by remember { mutableStateOf(false) }
@@ -356,6 +343,9 @@ fun AudioPlayerContent(
         videoAvailable = videoAvailable,
         accent = paletteAccent,
         accentSecondary = paletteAccentSecondary,
+        seekBarStyle = seekBarStyle,
+        bufferedFraction = bufferedFraction,
+        showModePill = false,
     )
     val actions = PlayerSkinActions(
         onPlayPause = onPlayPauseClick,
@@ -388,6 +378,8 @@ fun AudioPlayerContent(
         onRewind = onRewindClick,
         onForward = onForwardClick,
         onPlayPauseCenter = onPlayPauseCenterClick,
+        onShare = onShare,
+        onOpenCast = onOpenCast,
     )
 
     PlayerSkinBody(
@@ -396,5 +388,6 @@ fun AudioPlayerContent(
         actions = actions,
         modifier = Modifier.padding(padding),
         videoContent = videoContent,
+        topContent = { PlayerAudioHeader(state = state, actions = actions, accent = paletteAccent) },
     )
 }

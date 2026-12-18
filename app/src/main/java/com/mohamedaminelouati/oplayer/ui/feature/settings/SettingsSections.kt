@@ -1453,6 +1453,28 @@ fun SettingsPlaybackSection(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.seek_bar_group_new),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    com.mohamedaminelouati.oplayer.ui.common.SeekBarPreset.entries.chunked(2).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { option ->
+                                FilterChip(
+                                    selected = seekBarStyle == option.key,
+                                    onClick = { audioViewModel.setSeekBarStyleKey(option.key) },
+                                    label = { Text(seekBarPresetLabel(option)) },
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = stringResource(R.string.seek_bar_group_classic),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                     com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle.entries.chunked(2).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.forEach { option ->
@@ -1638,6 +1660,16 @@ private fun seekBarStyleLabel(style: com.mohamedaminelouati.oplayer.ui.common.Se
         com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle.ELECTRIC -> "Electricidad"
         com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle.GAS -> "Gases"
         com.mohamedaminelouati.oplayer.ui.common.SeekBarStyle.SMOKE -> "Humo"
+    }
+
+@Composable
+private fun seekBarPresetLabel(preset: com.mohamedaminelouati.oplayer.ui.common.SeekBarPreset): String =
+    when (preset) {
+        com.mohamedaminelouati.oplayer.ui.common.SeekBarPreset.STANDARD -> stringResource(R.string.seek_bar_preset_standard)
+        com.mohamedaminelouati.oplayer.ui.common.SeekBarPreset.BUFFER -> stringResource(R.string.seek_bar_preset_buffer)
+        com.mohamedaminelouati.oplayer.ui.common.SeekBarPreset.WAVY -> stringResource(R.string.seek_bar_preset_wavy)
+        com.mohamedaminelouati.oplayer.ui.common.SeekBarPreset.THIN -> stringResource(R.string.seek_bar_preset_thin)
+        com.mohamedaminelouati.oplayer.ui.common.SeekBarPreset.ONDULATED -> stringResource(R.string.seek_bar_preset_ondulated)
     }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -475,4 +475,14 @@
     <string name="sort_most_played">Most Played</string>
     <string name="section_battery_guide">Battery and background</string>
     <string name="settings_battery_desc">Stop the system from cutting playback</string>
+    <string name="player_mode_song">Song</string>
+    <string name="player_mode_video">Video</string>
+    <string name="action_cast">Cast</string>
+    <string name="seek_bar_group_new">New</string>
+    <string name="seek_bar_group_classic">Classic</string>
+    <string name="seek_bar_preset_standard">Standard</string>
+    <string name="seek_bar_preset_buffer">buffer</string>
+    <string name="seek_bar_preset_wavy">Wavy</string>
+    <string name="seek_bar_preset_thin">Thin</string>
+    <string name="seek_bar_preset_ondulated">Ondulated</string>
 </resources>

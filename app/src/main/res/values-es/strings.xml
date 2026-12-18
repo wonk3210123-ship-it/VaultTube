@@ -473,4 +473,14 @@
     <string name="sort_most_played">Más reproducido</string>
     <string name="section_battery_guide">Batería y segundo plano</string>
     <string name="settings_battery_desc">Evita que el sistema corte la reproducción</string>
+    <string name="player_mode_song">Canción</string>
+    <string name="player_mode_video">Vídeo</string>
+    <string name="action_cast">Transmitir</string>
+    <string name="seek_bar_group_new">Nuevos</string>
+    <string name="seek_bar_group_classic">Clásicos</string>
+    <string name="seek_bar_preset_standard">Estándar</string>
+    <string name="seek_bar_preset_buffer">buffer</string>
+    <string name="seek_bar_preset_wavy">Wavy</string>
+    <string name="seek_bar_preset_thin">Delgado</string>
+    <string name="seek_bar_preset_ondulated">Ondulado</string>
 </resources>

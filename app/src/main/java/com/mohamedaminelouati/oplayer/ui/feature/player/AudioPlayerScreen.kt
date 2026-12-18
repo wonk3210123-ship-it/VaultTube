@@ -348,10 +348,12 @@ fun AudioPlayerScreen(
 
     var isPlaying by remember { mutableStateOf(controller?.isPlaying ?: false) }
     var currentPosition by remember { mutableStateOf(controller?.currentPosition ?: 0L) }
+    var bufferedFraction by remember { mutableFloatStateOf(0f) }
     var duration by remember { mutableStateOf(controller?.duration?.coerceAtLeast(0L) ?: 0L) }
     var isShuffle by remember { mutableStateOf(controller?.shuffleModeEnabled ?: false) }
     // SOL-2026-12-12-020: piel elegida, onda real de la pista y modo Audio|Video.
     val playerSkin by viewModel.playerSkin.collectAsStateWithLifecycle()
+    val seekBarStyle by viewModel.seekBarStyle.collectAsStateWithLifecycle()
     val favoriteUris by viewModel.favoriteUris.collectAsStateWithLifecycle()
     var waveform by remember { mutableStateOf(emptyList<Float>()) }
     var videoMode by remember { mutableStateOf(false) }
@@ -377,17 +379,6 @@ fun AudioPlayerScreen(
     LaunchedEffect(audioUri) {
         currentUriState = audioUri
     }
-
-    val infiniteTransition = rememberInfiniteTransition(label = "breathing")
-    val artScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = if (isPlaying) 1.04f else 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "artScale"
-    )
 
     val albumArtUri = remember(currentAudio) {
         currentAudio?.let { MediaUtils.albumArtUri(it.albumId) }
@@ -574,6 +565,9 @@ fun AudioPlayerScreen(
                 val pos = player.currentPosition
                 val dur = player.duration.coerceAtLeast(0L)
                 if (dur > 0) duration = dur
+                bufferedFraction = if (dur > 0L) {
+                    (player.bufferedPosition.toFloat() / dur.toFloat()).coerceIn(0f, 1f)
+                } else 0f
                 if (!isDraggingSlider) {
                     if (pendingSeekPosition >= 0) {
                         if (System.currentTimeMillis() > seekGracePeriod || kotlin.math.abs(pos - pendingSeekPosition) < SEEK_TOLERANCE_MS) {
@@ -829,11 +823,6 @@ fun AudioPlayerScreen(
                         onAbLoop = { showAbLoopDialog = true },
                         onLyrics = { showLyricsDialog = true },
                         onInfo = { showInfoDialog = true },
-                        onShare = {
-                            currentAudio?.uri?.let { uri ->
-                                MediaUtils.shareMedia(context, listOf(uri), "audio/*")
-                            }
-                        },
                         onDeleteRequested = {
                             if (currentAudio != null) {
                                 pendingUrisToDelete = listOf(currentAudio!!.uri)
@@ -886,8 +875,28 @@ fun AudioPlayerScreen(
                 isShuffle = isShuffle,
                 hasPrevious = hasPrevious,
                 hasNext = hasNext,
-                artScale = artScale,
                 albumArtUri = albumArtUri,
+                onShare = {
+                    currentAudio?.uri?.let { uri ->
+                        MediaUtils.shareMedia(context, listOf(uri), "audio/*")
+                    }
+                },
+                onOpenCast = {
+                    runCatching {
+                        context.startActivity(
+                            Intent("android.settings.CAST_SETTINGS")
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }.onFailure {
+                        Toast.makeText(
+                            context,
+                            "Este teléfono no tiene ajustes de transmisión",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
+                seekBarStyle = seekBarStyle,
+                bufferedFraction = bufferedFraction,
                 onSeekPreview = { fraction ->
                     isDraggingSlider = true
                     val target = (fraction * duration).toLong()

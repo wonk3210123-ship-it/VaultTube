@@ -44,6 +44,7 @@ internal fun EffectSeekBar(
     animate: Boolean,
     onSeekFraction: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    bufferedFraction: Float = 0f,
 ) {
     val reduceMotion = rememberReduceMotion()
     var timeMs by remember { mutableFloatStateOf(0f) }
@@ -76,7 +77,7 @@ internal fun EffectSeekBar(
     ) {
         val t = timeMs / 1000f
         val f = fraction.coerceIn(0f, 1f)
-        drawBaseTrack(f, activeColor, inactiveColor)
+        drawBaseTrack(f, activeColor, inactiveColor, bufferedFraction)
         when (style) {
             SeekBarStyle.WATER -> drawWater(t, f, activeColor)
             SeekBarStyle.FIRE -> drawFire(t, f)
@@ -88,24 +89,50 @@ internal fun EffectSeekBar(
     }
 }
 
-private fun DrawScope.drawBaseTrack(fraction: Float, activeColor: Color, inactiveColor: Color) {
+private fun DrawScope.drawBaseTrack(
+    fraction: Float,
+    activeColor: Color,
+    inactiveColor: Color,
+    bufferedFraction: Float,
+) {
     val height = 6.dp.toPx()
     val top = (size.height - height) / 2f
+    val radius = CornerRadius(height / 2f)
     drawRoundRect(
         color = inactiveColor,
         topLeft = Offset(0f, top),
         size = Size(size.width, height),
-        cornerRadius = CornerRadius(height / 2f),
+        cornerRadius = radius,
     )
+    val buffered = bufferedFraction.coerceIn(0f, 1f)
+    if (buffered > 0f) {
+        drawRoundRect(
+            color = activeColor.copy(alpha = 0.22f),
+            topLeft = Offset(0f, top),
+            size = Size(size.width * buffered, height),
+            cornerRadius = radius,
+        )
+    }
     if (fraction <= 0f) return
     clipRect(right = size.width * fraction) {
         drawRoundRect(
-            color = activeColor.copy(alpha = 0.55f),
+            color = activeColor.copy(alpha = 0.30f),
             topLeft = Offset(0f, top),
             size = Size(size.width, height),
-            cornerRadius = CornerRadius(height / 2f),
+            cornerRadius = radius,
+        )
+        drawRoundRect(
+            color = activeColor.copy(alpha = 0.50f),
+            topLeft = Offset(0f, top + height * 0.28f),
+            size = Size(size.width, height * 0.44f),
+            cornerRadius = CornerRadius(height * 0.22f),
         )
     }
+    drawCircle(
+        color = Color.White.copy(alpha = 0.9f),
+        radius = height * 0.55f,
+        center = Offset(size.width * fraction, size.height / 2f),
+    )
 }
 
 /** VT-420: agua. Onda doble en la superficie y burbujas que suben. */

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -59,8 +60,16 @@ fun UnifiedSeekBar(
     style: String = "line",
     seekBarStyle: SeekBarStyle? = null,
     animate: Boolean = true,
+    bufferedFraction: Float = 0f,
 ) {
-    val resolvedStyle = seekBarStyle ?: SeekBarStyle.fromKey(style)
+    val preset = SeekBarPreset.fromKey(style)
+    val resolvedStyle = preset?.style ?: seekBarStyle ?: SeekBarStyle.fromKey(style)
+    val buffered = bufferedFraction.coerceIn(0f, 1f)
+    val thin = preset?.thin == true
+    val trackHeight = if (thin) 2.dp else 3.dp
+    val drawnWaveform = remember(waveform, preset) {
+        if (preset == SeekBarPreset.WAVY && waveform.isEmpty()) syntheticWaveform() else waveform
+    }
     var dragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableStateOf(0f) }
     val hapticGate = rememberHaptics()
@@ -73,9 +82,23 @@ fun UnifiedSeekBar(
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        if (waveform.isNotEmpty()) {
+        if (preset?.highlightsBuffer == true) {
+            BufferSeekBar(
+                fraction = fraction,
+                bufferedFraction = buffered,
+                activeColor = activeColor,
+                inactiveColor = inactiveColor,
+                onSeekFraction = { value ->
+                    if (durationMs > 0L) {
+                        val target = (value * durationMs).toLong()
+                        hapticGate.tap()
+                        currentOnSeek(target)
+                    }
+                },
+            )
+        } else if (resolvedStyle == SeekBarStyle.WAVE && drawnWaveform.isNotEmpty()) {
             WaveformBar(
-                waveform = waveform,
+                waveform = drawnWaveform,
                 fraction = fraction,
                 activeColor = activeColor,
                 inactiveColor = inactiveColor,
@@ -113,6 +136,7 @@ fun UnifiedSeekBar(
         } else if (resolvedStyle == SeekBarStyle.DOTS) {
             DotsSeekBar(
                 fraction = fraction,
+                bufferedFraction = buffered,
                 activeColor = activeColor,
                 inactiveColor = inactiveColor,
                 onSeekFraction = { value ->
@@ -125,6 +149,7 @@ fun UnifiedSeekBar(
             EffectSeekBar(
                 style = resolvedStyle,
                 fraction = fraction,
+                bufferedFraction = buffered,
                 activeColor = activeColor,
                 inactiveColor = inactiveColor,
                 animate = animate,
@@ -158,14 +183,28 @@ fun UnifiedSeekBar(
                 )
             },
             track = { state ->
-                SliderDefaults.Track(
-                    sliderState = state,
-                    colors = SliderDefaults.colors(
-                        activeTrackColor = activeColor,
-                        inactiveTrackColor = inactiveColor,
-                    ),
-                    modifier = Modifier.height(3.dp),
-                )
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    SliderDefaults.Track(
+                        sliderState = state,
+                        colors = SliderDefaults.colors(
+                            activeTrackColor = activeColor,
+                            inactiveTrackColor = inactiveColor,
+                        ),
+                        modifier = Modifier.height(trackHeight),
+                    )
+                    if (buffered > fraction) {
+                        Canvas(modifier = Modifier.matchParentSize()) {
+                            val height = trackHeight.toPx()
+                            val top = (size.height - height) / 2f
+                            drawRoundRect(
+                                color = activeColor.copy(alpha = 0.38f),
+                                topLeft = Offset(size.width * fraction, top),
+                                size = Size(size.width * (buffered - fraction), height),
+                                cornerRadius = CornerRadius(height / 2f),
+                            )
+                        }
+                    }
+                }
             },
             )
         }
@@ -181,9 +220,15 @@ fun UnifiedSeekBar(
     }
 }
 
+private fun syntheticWaveform(points: Int = 64): List<Float> = List(points) { index ->
+    val phase = index.toFloat() / points.toFloat() * 4f * Math.PI.toFloat()
+    0.45f + 0.35f * kotlin.math.sin(phase)
+}
+
 @Composable
 private fun DotsSeekBar(
     fraction: Float,
+    bufferedFraction: Float,
     activeColor: Color,
     inactiveColor: Color,
     onSeekFraction: (Float) -> Unit,
@@ -204,14 +249,94 @@ private fun DotsSeekBar(
         repeat(dots) { index ->
             val dotFraction = (index + 0.5f) / dots
             val active = dotFraction <= fraction
+            val buffered = !active && dotFraction <= bufferedFraction
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .height(if (active) 12.dp else 6.dp)
                     .background(
-                        if (active) activeColor else inactiveColor,
+                        when {
+                            active -> activeColor
+                            buffered -> activeColor.copy(alpha = 0.38f)
+                            else -> inactiveColor
+                        },
                         CircleShape,
                     ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BufferSeekBar(
+    fraction: Float,
+    bufferedFraction: Float,
+    activeColor: Color,
+    inactiveColor: Color,
+    onSeekFraction: (Float) -> Unit,
+) {
+    var dragging by remember { mutableStateOf(false) }
+    var dragFraction by remember { mutableStateOf(0f) }
+    val played = if (dragging) dragFraction else fraction
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(36.dp)
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    onSeekFraction((offset.x / size.width.toFloat()).coerceIn(0f, 1f))
+                }
+            }
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragStart = { offset ->
+                        dragging = true
+                        dragFraction = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
+                    },
+                    onDrag = { change, _ ->
+                        change.consume()
+                        dragFraction = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
+                    },
+                    onDragEnd = {
+                        if (dragging) {
+                            dragging = false
+                            onSeekFraction(dragFraction.coerceIn(0f, 1f))
+                        }
+                    },
+                    onDragCancel = { dragging = false },
+                )
+            },
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val height = 6.dp.toPx()
+            val top = (size.height - height) / 2f
+            val radius = CornerRadius(height / 2f)
+            drawRoundRect(
+                color = inactiveColor,
+                topLeft = Offset(0f, top),
+                size = Size(size.width, height),
+                cornerRadius = radius,
+            )
+            if (bufferedFraction > 0f) {
+                drawRoundRect(
+                    color = activeColor.copy(alpha = 0.45f),
+                    topLeft = Offset(0f, top),
+                    size = Size(size.width * bufferedFraction.coerceIn(0f, 1f), height),
+                    cornerRadius = radius,
+                )
+            }
+            if (played > 0f) {
+                drawRoundRect(
+                    color = activeColor,
+                    topLeft = Offset(0f, top),
+                    size = Size(size.width * played.coerceIn(0f, 1f), height),
+                    cornerRadius = radius,
+                )
+            }
+            drawCircle(
+                color = Color.White,
+                radius = 5.dp.toPx(),
+                center = Offset(size.width * played.coerceIn(0f, 1f), size.height / 2f),
             )
         }
     }

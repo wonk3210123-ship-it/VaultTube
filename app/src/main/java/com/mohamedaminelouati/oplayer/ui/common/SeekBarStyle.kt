@@ -26,3 +26,21 @@ enum class SeekBarStyle(val key: String) {
             entries.firstOrNull { it.key == key } ?: LINE
     }
 }
+
+enum class SeekBarPreset(
+    val key: String,
+    val style: SeekBarStyle,
+    val highlightsBuffer: Boolean,
+    val thin: Boolean = false,
+) {
+    STANDARD("standard", SeekBarStyle.LINE, false),
+    BUFFER("buffer", SeekBarStyle.LINE, true),
+    WAVY("wavy", SeekBarStyle.WAVE, false),
+    THIN("thin", SeekBarStyle.LINE, false, thin = true),
+    ONDULATED("ondulado", SeekBarStyle.WATER, false);
+
+    companion object {
+        fun fromKey(key: String?): SeekBarPreset? =
+            entries.firstOrNull { it.key == key }
+    }
+}

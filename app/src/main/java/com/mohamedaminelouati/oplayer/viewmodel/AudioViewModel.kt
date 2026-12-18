@@ -684,6 +684,10 @@ class AudioViewModel @Inject constructor(
         viewModelScope.launch { themePreferences.saveSeekBarStyle(style.key) }
     }
 
+    fun setSeekBarStyleKey(key: String) {
+        viewModelScope.launch { themePreferences.saveSeekBarStyle(key) }
+    }
+
     /** VT-509: forma de la caratula. */
     val artworkShape: StateFlow<String> = themePreferences.artworkShape
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "rounded")

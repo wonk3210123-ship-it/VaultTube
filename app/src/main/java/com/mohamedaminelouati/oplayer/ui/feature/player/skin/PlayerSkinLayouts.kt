@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.GraphicEq
@@ -50,6 +51,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
@@ -136,6 +138,9 @@ data class PlayerSkinState(
     val isMuted: Boolean = false,
     val isLocked: Boolean = false,
     val isRemoteVideo: Boolean = false,
+    val seekBarStyle: String = "line",
+    val bufferedFraction: Float = 0f,
+    val showModePill: Boolean = true,
 )
 
 class PlayerSkinActions(
@@ -162,6 +167,8 @@ class PlayerSkinActions(
     val onLock: () -> Unit = {},
     val onOpenSleepTimer: () -> Unit = {},
     val onOpenMore: () -> Unit = {},
+    val onShare: () -> Unit = {},
+    val onOpenCast: () -> Unit = {},
 )
 
 private val GlassAccent = Color(0xFF00E5FF)
@@ -200,12 +207,12 @@ fun PlayerSkinBody(
  * Bloque B: en modo video la caratula deja su cuadrado y pasa a un marco 16:9 a ancho
  * completo; en audio se mantiene el cuadrado de siempre.
  */
-private fun Modifier.mediaFrame(state: PlayerSkinState, fraction: Float): Modifier =
+private fun Modifier.mediaFrame(state: PlayerSkinState): Modifier =
     if (state.isVideoMode) {
         if (state.showVideoTools && !state.isRemoteVideo) fillMaxSize()
         else fillMaxWidth().aspectRatio(16f / 9f)
     } else {
-        fillMaxWidth(fraction).aspectRatio(0.93f)
+        fillMaxWidth().aspectRatio(1f)
     }
 
 // ---------------------------------------------------------------- piezas comunes
@@ -469,6 +476,8 @@ fun LocalVideoPortraitLayout(
                 onSeek = actions.onSeek,
                 activeColor = primary,
                 inactiveColor = Color.White.copy(alpha = 0.18f),
+                style = state.seekBarStyle,
+                bufferedFraction = state.bufferedFraction,
                 animate = state.isPlaying,
             )
             Spacer(Modifier.height(10.dp))
@@ -746,6 +755,10 @@ private fun AudioVideoPill(
     accent: Color,
     modifier: Modifier = Modifier,
 ) {
+    val labels = listOf(
+        false to stringResource(R.string.player_mode_song),
+        true to stringResource(R.string.player_mode_video),
+    )
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(50))
@@ -753,7 +766,7 @@ private fun AudioVideoPill(
             .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        listOf(false to "Audio", true to "Vídeo").forEach { (video, label) ->
+        labels.forEach { (video, label) ->
             val selected = state.isVideoMode == video
             Box(
                 modifier = Modifier
@@ -769,6 +782,36 @@ private fun AudioVideoPill(
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 )
             }
+        }
+    }
+}
+
+@Composable
+fun PlayerAudioHeader(
+    state: PlayerSkinState,
+    actions: PlayerSkinActions,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        AudioVideoPill(
+            state = state,
+            actions = actions,
+            container = Color.White.copy(alpha = 0.10f),
+            contentColor = Color.White,
+            accent = accent,
+        )
+        Spacer(Modifier.width(6.dp))
+        IconButton(onClick = actions.onOpenCast) {
+            Icon(
+                Icons.Default.Cast,
+                contentDescription = stringResource(R.string.action_cast),
+                tint = Color.White.copy(alpha = 0.85f),
+            )
         }
     }
 }
@@ -1013,13 +1056,13 @@ private fun GlassSkin(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
                 .padding(top = 6.dp, bottom = (if (state.isVideoMode) 14.dp else 6.dp) + navBottom),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             topContent()
-            if (state.isVideoMode && !videoRedesign) {
+            if (state.showModePill && state.isVideoMode && !videoRedesign) {
                 AudioVideoPill(
                     state = state,
                     actions = actions,
@@ -1030,7 +1073,7 @@ private fun GlassSkin(
             }
             Spacer(Modifier.height(if (state.isVideoMode) 8.dp else 2.dp))
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Box(modifier = Modifier.mediaFrame(state, if (state.isVideoMode) 0.88f else 0.94f)) {
+                Box(modifier = Modifier.mediaFrame(state)) {
                     ArtworkHalo(
                         isPlaying = state.isPlaying,
                         primary = haloPrimary,
@@ -1100,6 +1143,13 @@ private fun GlassSkin(
                             )
                         }
                     }
+                    IconButton(onClick = actions.onShare) {
+                        Icon(
+                            Icons.Default.Share,
+                            contentDescription = stringResource(R.string.action_share),
+                            tint = Color.White.copy(alpha = 0.75f),
+                        )
+                    }
                     IconButton(onClick = actions.onOpenQueue) {
                         Icon(
                             Icons.AutoMirrored.Filled.QueueMusic,
@@ -1117,6 +1167,8 @@ private fun GlassSkin(
                 activeColor = accent,
                 inactiveColor = Color.White.copy(alpha = 0.22f),
                 waveform = waveform,
+                style = state.seekBarStyle,
+                bufferedFraction = state.bufferedFraction,
                 animate = state.isPlaying,
             )
             Spacer(Modifier.height(8.dp))
@@ -1294,13 +1346,13 @@ private fun EditorialSkin(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
                 .padding(top = 6.dp, bottom = (if (state.isVideoMode) 14.dp else 6.dp) + navBottom),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             topContent()
-            if (state.isVideoMode && !videoRedesign) {
+            if (state.showModePill && state.isVideoMode && !videoRedesign) {
                 AudioVideoPill(
                     state = state,
                     actions = actions,
@@ -1311,7 +1363,7 @@ private fun EditorialSkin(
             }
             Spacer(Modifier.height(if (state.isVideoMode) 8.dp else 2.dp))
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Box(modifier = Modifier.mediaFrame(state, if (state.isVideoMode) 0.88f else 0.94f)) {
+                Box(modifier = Modifier.mediaFrame(state)) {
                     ArtworkHalo(
                         isPlaying = state.isPlaying,
                         primary = haloPrimary,
@@ -1381,6 +1433,14 @@ private fun EditorialSkin(
                                             )
                                         }
                                     }
+                                    IconButton(onClick = actions.onShare) {
+                                        Icon(
+                                            Icons.Default.Share,
+                                            contentDescription = stringResource(R.string.action_share),
+                                            tint = Color.White,
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                    }
                                     IconButton(onClick = actions.onOpenQueue) {
                                         Icon(
                                             Icons.AutoMirrored.Filled.QueueMusic,
@@ -1396,25 +1456,18 @@ private fun EditorialSkin(
                 }
             }
             Spacer(Modifier.height(if (videoRedesign) 12.dp else 4.dp))
-            // Progreso fino iluminado.
-            LineScrubber(
+            UnifiedSeekBar(
                 positionMs = state.positionMs,
                 durationMs = state.durationMs,
-                accent = EditorialAccent,
-                track = Color.White.copy(alpha = 0.18f),
                 onSeek = actions.onSeek,
+                activeColor = EditorialAccent,
+                inactiveColor = Color.White.copy(alpha = 0.18f),
+                waveform = state.waveform,
+                style = state.seekBarStyle,
+                bufferedFraction = state.bufferedFraction,
+                animate = state.isPlaying,
             )
             if (!videoRedesign) {
-                Spacer(Modifier.height(6.dp))
-                WaveformStrip(
-                    waveform = state.waveform,
-                    fraction = if (state.durationMs > 0) {
-                        state.positionMs.toFloat() / state.durationMs.toFloat()
-                    } else 0f,
-                    accent = EditorialAccent,
-                    idle = Color.White.copy(alpha = 0.18f),
-                    animate = state.isPlaying,
-                )
                 Spacer(Modifier.height(8.dp))
                 // A2 (SOL-044): controles estilo Metrolist — Anterior · Pausar ancho · Siguiente
                 Row(
@@ -1576,14 +1629,14 @@ private fun SwissSkin(
         modifier = modifier
             .fillMaxSize()
             .background(SwissBackground)
-            .padding(horizontal = 18.dp)
+            .padding(horizontal = 16.dp)
             .padding(bottom = navBottom),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Spacer(Modifier.height(10.dp))
         topContent()
-        if (state.isVideoMode && !videoRedesign) {
+        if (state.showModePill && state.isVideoMode && !videoRedesign) {
             AudioVideoPill(
                 state = state,
                 actions = actions,
@@ -1594,7 +1647,7 @@ private fun SwissSkin(
         }
         Spacer(Modifier.height(if (state.isVideoMode) 8.dp else 8.dp))
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Box(modifier = Modifier.mediaFrame(state, if (state.isVideoMode) 0.86f else 0.92f)) {
+            Box(modifier = Modifier.mediaFrame(state)) {
                 ArtworkHalo(
                     isPlaying = state.isPlaying,
                     primary = haloPrimary,
@@ -1637,6 +1690,14 @@ private fun SwissSkin(
                             inactiveColor = Color.White.copy(alpha = 0.6f),
                         )
                     }
+                    IconButton(onClick = actions.onShare) {
+                        Icon(
+                            Icons.Default.Share,
+                            contentDescription = stringResource(R.string.action_share),
+                            tint = Color.White.copy(alpha = 0.8f),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
                 }
                 Spacer(Modifier.height(4.dp))
                 Row {
@@ -1653,12 +1714,16 @@ private fun SwissSkin(
                 }
             }
             Spacer(Modifier.height(6.dp))
-            RulerScrubber(
+            UnifiedSeekBar(
                 positionMs = state.positionMs,
                 durationMs = state.durationMs,
-                accent = SwissAccent,
-                line = SwissLine,
                 onSeek = actions.onSeek,
+                activeColor = SwissAccent,
+                inactiveColor = SwissLine,
+                waveform = state.waveform,
+                style = state.seekBarStyle,
+                bufferedFraction = state.bufferedFraction,
+                animate = state.isPlaying,
             )
             Spacer(Modifier.height(8.dp))
             // A2 (SOL-044): controles estilo Metrolist — Anterior · Pausar ancho · Siguiente
@@ -1737,12 +1802,16 @@ private fun SwissSkin(
                 }
             }
         } else {
-            RulerScrubber(
+            UnifiedSeekBar(
                 positionMs = state.positionMs,
                 durationMs = state.durationMs,
-                accent = SwissAccent,
-                line = SwissLine,
                 onSeek = actions.onSeek,
+                activeColor = SwissAccent,
+                inactiveColor = SwissLine,
+                waveform = state.waveform,
+                style = state.seekBarStyle,
+                bufferedFraction = state.bufferedFraction,
+                animate = state.isPlaying,
             )
             Spacer(Modifier.height(14.dp))
             VideoControlRow(
