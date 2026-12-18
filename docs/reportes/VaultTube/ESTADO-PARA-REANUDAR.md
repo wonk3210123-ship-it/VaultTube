@@ -110,3 +110,14 @@ adb shell cmd appops set com.vaulttube.app 10021 allow
 - **Git:** commit + push a `origin/master` (`wonk3210123-ship-it/VaultTube`) con todo el árbol de trabajo pendiente (R+S, pantalla de bloqueo SOL-038, G1 módulos, A1, A2 parcial, previews debug) y copia del expediente en `docs/reportes/VaultTube/`.
 - **Sin release:** no se tocó `versionCode`/`versionName` ni se generó APK release. El teléfono está desconectado (ADB sin dispositivos).
 - **Mañana:** terminar A2 (cabecera Canción|Vídeo + TV, portada grande, estilos de barra), verificar y luego sacar la versión/release.
+
+---
+
+## 2026-12-18 — cierre de A2 (SOL-051): `hecho`
+
+- **A2 del plan Metrolist CERRADO** — casilla `[x]` en `~/.commandcode/plans/vaulttube-plan-metrolist-2026-12-17.md`, con evidencia en **SOL-051 §5** y **SOL-049 §5**. SOL-051 pasa a `hecho` con **6/6 criterios** evidenciados (vídeo local `vt12_*`; YouTube `vt13_*`; greps de los puntos 6/8/14 re-verificados sobre el repo; aprobación literal de Hernán del 2026-12-18 «Aprobar y cerrar (Recommended)»). APK probado: `versionCode 11` / `versionName 1.9.0`, `lastUpdateTime=2026-12-18 15:42:08`, sin recompilar ni reinstalar.
+- **Mini reproductor «expresivo», fila inferior y «Pausar ancho» ya estaban hechos** antes de SOL-049/SOL-051 (ver la entrada del 2026-12-18 «A2 parcial»); decisión de Hernán: se cierran en otra solicitud.
+- **SOL-049 intacta:** sigue `pendiente` en el tablero; su bloque A2 queda cubierto por SOL-051 según la nota de remisión de `REPORTES.md` (opción A).
+- **Tablero tras el cierre:** 5 pendiente / 8 en-curso / 25 hecho / 0 bloqueado / 5 descartado (43 solicitudes).
+- **Siguiente:** **A3** — nuevo reproductor de YouTube inspirado en Metrolist, compartido con el de música (la diferencia es el apartado de la barra inferior). Anotado para A3: `Response code: 403` transitorio de `googlevideo` en un vídeo de YouTube (reprodujo al reintentar; el reproductor de YouTube no se toca en A2).
+- **Sin commit ni push en esta fase** (la fase 6 no toca código ni `versionCode`/`versionName`); lo hace el paso siguiente.

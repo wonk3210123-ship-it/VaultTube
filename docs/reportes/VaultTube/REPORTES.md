@@ -9,9 +9,9 @@
 
 | Estado | Cantidad |
 |---|---|
-| pendiente | 3 |
+| pendiente | 5 |
 | en-curso | 8 |
-| hecho | 24 |
+| hecho | 25 |
 | bloqueado | 0 |
 | descartado | 5 |
 
@@ -19,6 +19,14 @@
 > Cerradas como `hecho` el 2026-12-17 con la validación en el Xiaomi 12 y la aprobación de Hernán: SOL-032, SOL-033, SOL-035, SOL-036, SOL-037, SOL-039 y SOL-042 (ver sus §5). Instalado el APK release 1.9.0 (`versionCode 11`).
 > SOL-038 (pantalla de bloqueo) y SOL-040 quedan `hecho` el 2026-12-17 con la aprobación de Hernán.
 > Siguiente: tramo 0 del plan de cierre (`PLAN-CIERRE-2026-12-17.md`).
+> Recuento al 2026-12-18 tras registrar SOL-049: 4 + 8 + 24 + 5 = 41.
+> **SOL-049 (2026-12-18, fase 4):** criterio de aceptación definido antes de ejecutar — **14 puntos verificables**, prioridad **Must / alta**, estado **pendiente**. Ver su §4 y §5.
+> Recuento al 2026-12-18 tras registrar SOL-050: 5 + 8 + 24 + 5 = 42.
+> **SOL-050 (2026-12-18, registrada):** pantalla de prueba interactiva en Jetpack Compose con `@Preview(showBackground = true)` e Interactive Preview, prioridad **baja**, estado **pendiente**. Solo cabecera y texto literal; §2–§6 pendientes de las fases siguientes.
+> Recuento al 2026-12-18 tras registrar SOL-051: 6 + 8 + 24 + 5 = 43.
+> **SOL-051 (2026-12-18, registrada):** texto literal «hola quiero que uses todas las skill y agentes que ya estan en esta pc» · «vaultube» · «Retomar SOL-049 (A2) (Recommended)»; prioridad **pendiente de definir**, estado **pendiente**. Solo cabecera y texto literal; §2–§6 pendientes de las fases siguientes.
+> **SOL-051 (2026-12-18, cerrada en fase 6): `hecho`** con **6/6 criterios evidenciados** en su §5 (vídeo local, YouTube, greps de 6/8/14 re-verificados sobre el repo y aprobación literal de Hernán «Aprobar y cerrar (Recommended)») → **A2 del plan Metrolist marcado `[x]`**. Recuento al 2026-12-18 tras el cierre: pendiente 6−1 y hecho 24+1 → **5 + 8 + 25 + 5 = 43**.
+> **Remisión SOL-049 → SOL-051:** SOL-049 sigue `pendiente` en el tablero porque no se ha editado su expediente (opción A); su bloque **A2 está cerrado** por SOL-051 (ver §5 y §6 de SOL-051), que cubre el criterio 12 (vídeo local), el 13 (YouTube) y la evidencia formal de los greps de los puntos 6, 8 y 14, remitiendo los puntos 1-5, 7 y 9-11 al §5 de SOL-049. Las casillas 12 y 13 de SOL-049 quedan `[ ]` en su propio archivo.
 
 > Migración inicial desde `Desktop\HERNAN\VaultTube-DECISIONES-Y-ERRORES-2026-12-09.md`
 > (14 decisiones DEC, 12 errores ERR y 1 estudio visual). El documento original se conserva
@@ -70,6 +78,9 @@
 | SOL-2026-12-17-043 | 2026-12-17 | máxima / Must | en-curso | Orden de cierre de todo lo pendiente (tramos 0–7) | `solicitudes/2026-12-17-043.md` |
 | SOL-2026-12-18-047 | 2026-12-18 | alta / Must | en-curso | Retomar A2: compilar el botón Compartir pendiente y terminar el reproductor estilo Metrolist | `solicitudes/2026-12-18-047.md` |
 | SOL-2026-12-18-048 | 2026-12-18 | alta / Must | en-curso | Subir al git todo lo trabajado hoy, sin sacar release | `solicitudes/2026-12-18-048.md` |
+| SOL-2026-12-18-049 | 2026-12-18 | Must / alta | pendiente | Terminar A2 (audio): cabecera Canción/Vídeo + TV, Compartir en el título, portada 1:1 con 16 dp y barra unificada con 5 estilos nuevos + antiguos renovados — 14 criterios | `solicitudes/2026-12-18-049.md` |
+| SOL-2026-12-18-050 | 2026-12-18 | baja | pendiente | Pantalla de prueba interactiva en Jetpack Compose con `@Preview(showBackground = true)` e Interactive Preview (código para pegar en un archivo nuevo) | `solicitudes/2026-12-18-050.md` |
+| SOL-2026-12-18-051 | 2026-12-18 | Must / alta | hecho | Usar todas las skill y agentes que ya están en la PC; «vaultube»; retomar SOL-049 (A2) — cierre de A2: 6/6 criterios con evidencia y aprobación de Hernán | `solicitudes/2026-12-18-051.md` |
 
 ## Plan por bloques
 
@@ -121,6 +132,8 @@ SOL-032, SOL-033 y SOL-034.
   de un lote y se compila una sola vez al cerrarlo, avisando antes.
 - Las pruebas en el teléfono se hacen al terminar todos los bloques.
 - Un bloque solo es `hecho` con compilación, instalación, prueba y aprobación.
+- **Criterios antes de ejecutar:** el criterio de aceptación se escribe en la fase 4 y no se
+  reescribe después de ver el resultado. Sin evidencia pegada en §5, la casilla queda `[ ]`.
 
 ## Punto de guardado
 
@@ -136,8 +149,12 @@ reanudar). Actualizado: 2026-12-17.
 
 **Estado al 2026-12-17:** el lote R+S quedó **cerrado y aprobado** (SOL-032, 033, 035, 036, 037 y 039 en `hecho`) y el APK release **1.9.0** (`versionCode 11`) está instalado en el Xiaomi 12.
 
-1. **SOL-038** (pantalla de bloqueo): falta probarla en el Xiaomi 12 (permisos MIUI por ADB + bloquear) y la aprobación de Hernán; con eso se cierra SOL-040.
-2. **SOL-034 (YT Music):** G0 parcial (medición de Metrolist; faltan cola, letras, artista, ecualizador y ajustes) → G1 (módulos `:core:innertube` y `:feature:music` ya creados y compilados) → M → N → O → P → Q.
-3. Después: bloques H → I → J → L → K.
-4. Pendientes de bloques anteriores cuando el teléfono esté conectado: B5, D1, D3–D5, D7–D8, E4, F4.
-5. **Git:** los cambios de código R+S + G1 están en stage sin commit (`master`, `origin` = wonk3210123-ship-it/VaultTube). El expediente se copia a `docs/reportes/` y se sube con `docs(reportes)`.
+**Estado al 2026-12-18 (fase 6 de SOL-051):** **A2 del plan Metrolist cerrado** (`[x]` en `~/.commandcode/plans/vaulttube-plan-metrolist-2026-12-17.md`, evidencia SOL-051/SOL-049); siguiente bloque del plan: **A3** (nuevo reproductor de YouTube, compartido con el de música).
+
+1. **SOL-049** (terminar A2 en audio): criterio de aceptación ya definido (14 puntos, Must / alta, `pendiente`); falta que el ejecutor implemente los puntos 1–14 y aporte evidencia en su §5. — **Nota (2026-12-18):** su bloque A2 queda **cubierto y cerrado por SOL-051** (criterios 12, 13 y greps de 6/8/14 en el §5 de SOL-051); SOL-049 no se edita (opción A) y sigue `pendiente` en el tablero.
+2. **SOL-050** (pantalla de prueba de Compose con `@Preview` interactivo): recién registrada, prioridad baja; se entrega como código en el chat y Hernán la pega en un archivo nuevo cuando termine el build de SOL-049.
+3. **SOL-038** (pantalla de bloqueo): falta probarla en el Xiaomi 12 (permisos MIUI por ADB + bloquear) y la aprobación de Hernán; con eso se cierra SOL-040.
+4. **SOL-034 (YT Music):** G0 parcial (medición de Metrolist; faltan cola, letras, artista, ecualizador y ajustes) → G1 (módulos `:core:innertube` y `:feature:music` ya creados y compilados) → M → N → O → P → Q.
+5. Después: bloques H → I → J → L → K.
+6. Pendientes de bloques anteriores cuando el teléfono esté conectado: B5, D1, D3–D5, D7–D8, E4, F4.
+7. **Git:** los cambios de código R+S + G1 están en stage sin commit (`master`, `origin` = wonk3210123-ship-it/VaultTube). El expediente se copia a `docs/reportes/` y se sube con `docs(reportes)`.
