@@ -20,3 +20,8 @@ EVIDENCIA RELEASE SpotyRip 2.0.0 (2026-12-21)
 - git status --short lineas: 86
 - trabajo previo SOL-053..056 presente (sin checkout/reset/stash)
 
+
+== Release GitHub ==
+- URL: https://github.com/wonk3210123-ship-it/VaultTube/releases/tag/v2.0.0
+- Asset: SpotyRip-2.0.0.apk | size=6471989 | published=2026-12-22T02:47:07Z
+- Tag: v2.0.0 -> commit 2228186
