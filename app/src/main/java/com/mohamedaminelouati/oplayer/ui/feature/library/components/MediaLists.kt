@@ -45,6 +45,18 @@ fun MediaListItemInPlaylist(
     isSelected: Boolean = false,
     onToggleSelect: () -> Unit = {}
 ) {
+    val removeFromPlaylist: () -> Unit = {
+        audioViewModel?.removeFromPlaylist(playlist.id, item.mediaUri)
+    }
+    SwipeableMediaRow(
+        onSwipeLeft = if (!isSelectionMode) removeFromPlaylist else null,
+        onSwipeRight = if (!isSelectionMode) removeFromPlaylist else null,
+        leftLabel = stringResource(R.string.menu_remove_from_playlist),
+        rightLabel = stringResource(R.string.menu_remove_from_playlist),
+        leftIcon = Icons.Default.Delete,
+        rightIcon = Icons.Default.Delete,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
     if (item.mediaType == "video") {
         val video = videosByUri[item.mediaUri]
         if (video != null) {
@@ -79,6 +91,7 @@ fun MediaListItemInPlaylist(
                 onToggleSelect = onToggleSelect
             )
         }
+    }
     }
 }
 

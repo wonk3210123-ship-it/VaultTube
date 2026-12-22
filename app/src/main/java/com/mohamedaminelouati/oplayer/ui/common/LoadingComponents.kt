@@ -104,9 +104,9 @@ fun ModernProgressIndicator(modifier: Modifier = Modifier) {
                 .background(
                     brush = Brush.sweepGradient(
                         colors = listOf(
-                            Color(0xFF87CEEB).copy(alpha = 0.1f),
-                            Color(0xFFFF6600).copy(alpha = 0.1f),
-                            Color(0xFF87CEEB).copy(alpha = 0.1f)
+                            Color(0xFFF5DABF).copy(alpha = 0.1f),
+                            Color(0xFF6C151E).copy(alpha = 0.1f),
+                            Color(0xFFF5DABF).copy(alpha = 0.1f)
                         )
                     )
                 )
@@ -122,8 +122,8 @@ fun ModernProgressIndicator(modifier: Modifier = Modifier) {
                     brush = Brush.sweepGradient(
                         colors = listOf(
                             Color.Transparent,
-                            Color(0xFF87CEEB),
-                            Color(0xFFFF6600),
+                            Color(0xFFF5DABF),
+                            Color(0xFF6C151E),
                             Color.Transparent
                         )
                     ),

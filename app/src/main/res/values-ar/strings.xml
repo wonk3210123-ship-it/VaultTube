@@ -49,7 +49,7 @@
     <string name="added_folder_to_playlist">تمت إضافة المجلد إلى قائمة التشغيل</string>
     <string name="added_to_playlist">تمت الإضافة إلى قائمة التشغيل</string>
     <string name="album_art">غلاف الألبوم</string>
-    <string name="app_name">VaultTube</string>
+    <string name="app_name">SpotyRip</string>
     <string name="app_theme">مظهر التطبيق</string>
     <string name="apply_speed_temporarily">تطبيق مؤقت لهذا الوسيط</string>
     <string name="skip_silence">تخطي الصمت</string>
@@ -293,7 +293,7 @@
     <string name="unknown_track">مقطع غير معروف</string>
     <string name="unlock_player_prompt">قم بإلغاء قفل المشغل للخروج</string>
     <string name="up_next">التالي</string>
-    <string name="version_format">O Media Player v:%1$s</string>
+    <string name="version_format">SpotyRip v:%1$s</string>
     <string name="video_badge">فيديو</string>
     <string name="video_info">معلومات الفيديو</string>
     <string name="video_playback_default_title">تشغيل الفيديو</string>
@@ -383,7 +383,7 @@
     <string name="no_locked_items">لم يتم العثور على أي عناصر مقفلة</string>
     <string name="action_unlock_all">إلغاء قفل الكل</string>
     <string name="app_locked_title">التطبيق مقفل</string>
-    <string name="app_locked_subtitle">قم بالمصادقة للوصول إلى O Media Player</string>
+    <string name="app_locked_subtitle">قم بالمصادقة للوصول إلى SpotyRip</string>
     <string name="locked_item_prompt">المصادقة مطلوبة للوصول إلى هذا العنصر</string>
     <string name="security_setup_required">يرجى تعيين رمز PIN أو نمط في الإعدادات أولاً</string>
     <string name="search_settings">البحث في الإعدادات…</string>
@@ -435,7 +435,7 @@
     <string name="section_app_icon">أيقونة التطبيق</string>
     <string name="settings_app_icon_desc">تخصيص أيقونة التطبيق على الشاشة الرئيسية</string>
     <string name="app_icon_preview_title">معاينة الشاشة الرئيسية</string>
-    <string name="app_icon_default">الافتراضي (أزرق وبرتقالي)</string>
+    <string name="app_icon_default">SpotyRip</string>
     <string name="app_icon_blue">أزرق محيطي</string>
     <string name="app_icon_orange">برتقالي نابض</string>
     <string name="app_icon_green">أخضر زمردي</string>

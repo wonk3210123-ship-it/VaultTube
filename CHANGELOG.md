@@ -1,6 +1,38 @@
-# Changelog — VaultTube
+# Changelog — SpotyRip
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
+
+## [2.0.0] — 2026-12-21
+
+### Cambiado
+
+- **Nueva identidad SpotyRip:** paleta Bordo `#6C151E`, Green `#0F3D3A` y Cream `#F5DABF`
+  (tinta `#071A18` como fondo), tipografía **Figtree** (SIL OFL) en toda la app, logo propio
+  de vinilo con corte «rip» y play, y nombre **SpotyRip** en los 8 idiomas, textos visibles y
+  formato de versión.
+- **Tema oscuro por defecto**; Material You y el color de portada quedan apagados de fábrica y
+  se pueden reactivar desde Ajustes › Apariencia.
+- **Rediseño visual completo:** barra inferior y mini reproductor tipo píldora, pestañas y
+  chips en crema/bordo, cabeceras de Biblioteca, YouTube y YT Music con marca SpotyRip,
+  reproductores (audio, vídeo, letras, pieles y pantalla de bloqueo), Mi música, Ajustes,
+  galería de temas y diálogos con la nueva paleta.
+- **Iconos:** `ic_launcher_foreground`, `ic_vault_symbol`, fondo adaptativo por defecto y los
+  10 iconos raster `ic_launcher*.webp` regenerados con el logo SpotyRip.
+- **Versión:** `versionCode 12` · `versionName 2.0.0`.
+
+## [Sin publicar]
+
+### Añadido
+
+- **Screenshot testing (Compose):** test suites de AGP 9.5.1 con engine `0.0.1-alpha16`
+  (`screenshotTests.create("screenshotTest")`, variante `debug`) en `app/build.gradle.kts`;
+  flags `android.experimental.enableScreenshotTest` y `android.experimental.testSuiteSupport`
+  en `gradle.properties`; `unitTests.isIncludeAndroidResources = true` y unit tests habilitados
+  para todas las variantes vía `androidComponents`. Prueba en
+  `app/src/screenshotTest/kotlin/com/mohamedaminelouati/oplayer/ui/preview/ScreenshotPreviews.kt`;
+  referencia generada en `app/src/screenshotTestDefaultDebug/reference/`. Tareas:
+  `gradlew :app:updateDebugScreenshotTestDefaultTestSuite` y
+  `gradlew :app:testDebugScreenshotTestDefaultTestSuite` (en verde el 2026-12-19).
 
 ## [1.8.0] — 2026-12-12
 

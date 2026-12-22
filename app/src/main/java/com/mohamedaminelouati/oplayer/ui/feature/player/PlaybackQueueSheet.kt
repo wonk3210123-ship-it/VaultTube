@@ -61,6 +61,7 @@ import coil.compose.AsyncImage
 import com.mohamedaminelouati.oplayer.ui.feature.library.components.MediaInfoDialog
 import com.mohamedaminelouati.oplayer.ui.feature.library.components.PlayingVisualizer
 import com.mohamedaminelouati.oplayer.ui.feature.library.components.SelectionFooterBar
+import com.mohamedaminelouati.oplayer.ui.feature.library.components.SwipeableMediaRow
 import com.mohamedaminelouati.oplayer.ui.theme.LocalTextTruncationMode
 import com.mohamedaminelouati.oplayer.ui.theme.maxLines
 import com.mohamedaminelouati.oplayer.ui.theme.overflow
@@ -226,12 +227,29 @@ fun PlaybackQueueSheet(
                     } else {
                         Modifier.animateItem()
                     }
+                    val removeEntry: () -> Unit = {
+                        val updated = mutableQueue.toMutableList()
+                        if (index in updated.indices) {
+                            updated.removeAt(index)
+                            mutableQueue = updated
+                        }
+                        onItemRemove(index)
+                    }
 
                     Box(
                         modifier = cardModifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
                     ) {
+                        SwipeableMediaRow(
+                            onSwipeLeft = if (!isSelectionMode && !isDragging) removeEntry else null,
+                            onSwipeRight = if (!isSelectionMode && !isDragging) removeEntry else null,
+                            leftLabel = stringResource(R.string.action_remove_from_queue),
+                            rightLabel = stringResource(R.string.action_remove_from_queue),
+                            leftIcon = Icons.Default.Delete,
+                            rightIcon = Icons.Default.Delete,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -550,6 +568,7 @@ fun PlaybackQueueSheet(
                                     )
                                 }
                             }
+                        }
                         }
                     }
                 }

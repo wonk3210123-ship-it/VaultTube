@@ -62,8 +62,8 @@ fun ThemePreviewCard(
         onSecondary = onColorFor(secondary),
         secondaryContainer = secondary.copy(alpha = if (dark) 0.25f else 0.15f),
         onSecondaryContainer = if (dark) Color.White else secondary,
-        surface = if (dark) Color(0xFF141219) else Color(0xFFFAF8FD),
-        surfaceVariant = if (dark) Color(0xFF221F27) else Color(0xFFEDE8F2),
+        surface = if (dark) Color(0xFF071A18) else Color(0xFFF5DABF),
+        surfaceVariant = if (dark) Color(0xFF0F3D3A) else Color(0xFFECD3B7),
     )
 
     MaterialTheme(colorScheme = scheme) {
@@ -83,7 +83,7 @@ fun ThemePreviewCard(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "VaultTube",
+                    text = "SpotyRip",
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,

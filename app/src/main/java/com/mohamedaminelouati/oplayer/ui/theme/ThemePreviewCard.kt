@@ -46,10 +46,10 @@ fun ThemePreviewCard(modifier: Modifier = Modifier) {
                         .background(colors.primary),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("V", color = colors.onPrimary, fontWeight = FontWeight.Black)
+                    Text("S", color = colors.onPrimary, fontWeight = FontWeight.Black)
                 }
                 Spacer(Modifier.width(10.dp))
-                Text("VaultTube", color = colors.onSurface, fontWeight = FontWeight.Bold)
+                com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyBrandPill()
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

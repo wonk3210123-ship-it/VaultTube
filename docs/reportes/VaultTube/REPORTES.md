@@ -1,6 +1,6 @@
 # Reportes — VaultTube
 
-**Última actualización:** 2026-12-18
+**Última actualización:** 2026-12-21
 **Repo:** `C:\Users\USER\VaultTube` · **Rama:** `master`
 **App de prueba:** Xiaomi 12 `cupid`, Android 13 · 1.9.0 (`versionCode 11`)
 **Pendientes por fase:** `PENDIENTES-POR-FASE-2026-12-11.md` · 177 puntos con casilla para marcar.
@@ -10,10 +10,15 @@
 | Estado | Cantidad |
 |---|---|
 | pendiente | 5 |
-| en-curso | 8 |
-| hecho | 25 |
+| en-curso | 16 |
+| hecho | 26 |
 | bloqueado | 0 |
 | descartado | 5 |
+
+> Recuento al 2026-12-19 (recalculado sobre la tabla con SOL-054, SOL-055 y SOL-056): 5 + 15 + 25 + 0 + 5 = 50.
+> Recuento al 2026-12-21 tras registrar SOL-057: 6 + 15 + 25 + 0 + 5 = 51.
+> **SOL-057 (2026-12-21): en-curso** — mockup + logo SVG entregados (5 pantallas, Figtree, paleta Bordo/Green/Cream, nombre SpotyRip, logo SVG, artefacto v2); C1–C7 evidenciados, C8 pendiente de aprobación de Hernán → **5 + 16 + 25 + 0 + 5 = 51**.
+> **SOL-057 (2026-12-21, fase 6): `hecho`** — **aprobado por Hernán** con la respuesta literal «si me encanto» (2026-12-21); C8 `[x]` en su §5 y C1–C7 re-verificados sobre `docs/diseno-spotirip/`. Recuento al cierre: en-curso 16→15 y hecho 25→26 → **5 + 15 + 26 + 0 + 5 = 51**. La implementación en Compose se abrirá como solicitud nueva.
 
 > Recuento revisado el 2026-12-17 contra las filas de la tabla (40 solicitudes): 3 + 8 + 24 + 5 = 40.
 > Cerradas como `hecho` el 2026-12-17 con la validación en el Xiaomi 12 y la aprobación de Hernán: SOL-032, SOL-033, SOL-035, SOL-036, SOL-037, SOL-039 y SOL-042 (ver sus §5). Instalado el APK release 1.9.0 (`versionCode 11`).
@@ -27,6 +32,18 @@
 > **SOL-051 (2026-12-18, registrada):** texto literal «hola quiero que uses todas las skill y agentes que ya estan en esta pc» · «vaultube» · «Retomar SOL-049 (A2) (Recommended)»; prioridad **pendiente de definir**, estado **pendiente**. Solo cabecera y texto literal; §2–§6 pendientes de las fases siguientes.
 > **SOL-051 (2026-12-18, cerrada en fase 6): `hecho`** con **6/6 criterios evidenciados** en su §5 (vídeo local, YouTube, greps de 6/8/14 re-verificados sobre el repo y aprobación literal de Hernán «Aprobar y cerrar (Recommended)») → **A2 del plan Metrolist marcado `[x]`**. Recuento al 2026-12-18 tras el cierre: pendiente 6−1 y hecho 24+1 → **5 + 8 + 25 + 5 = 43**.
 > **Remisión SOL-049 → SOL-051:** SOL-049 sigue `pendiente` en el tablero porque no se ha editado su expediente (opción A); su bloque **A2 está cerrado** por SOL-051 (ver §5 y §6 de SOL-051), que cubre el criterio 12 (vídeo local), el 13 (YouTube) y la evidencia formal de los greps de los puntos 6, 8 y 14, remitiendo los puntos 1-5, 7 y 9-11 al §5 de SOL-049. Las casillas 12 y 13 de SOL-049 quedan `[ ]` en su propio archivo.
+> Recuento al 2026-12-18 tras registrar SOL-052: 6 + 8 + 25 + 5 = 44.
+> **SOL-052 (2026-12-18, registrada):** texto literal «hagamos todo lo que esta por hacer hoy»; prioridad **pendiente de definir**, estado **pendiente**. Solo cabecera y texto literal; §2–§6 pendientes de las fases siguientes.
+> Recuento al 2026-12-18 tras registrar SOL-053: 7 + 8 + 25 + 5 = 45.
+> **SOL-053 (2026-12-18, registrada):** texto literal «sigue trabajando en lo que queda pendiente» · «sigue con todo lo pendiente sin el telefono»; prioridad **pendiente de definir**, estado **pendiente**. Solo cabecera y texto literal; §2–§6 pendientes de las fases siguientes.
+> **SOL-053 (2026-12-18, en-curso):** bug `&amp;` (B4) arreglado en `InnerTubeClient` + `MetadataCleaner` (unescape en bucle, también `cleanArtist`), tests nuevos en `MetadataCleanerTest`; `compileDebugKotlin` y `testDebugUnitTest` en verde; pendiente verificación en teléfono y aprobación (ver SOL-053 §5).
+> **2026-12-19 (post-reinicio):** SOL-054 parcial (APK debug 11:23 instalado en el Xiaomi 12; A5-22, A6 y A7 verificados; faltan evidencias y aprobación); SOL-055 Y0 en curso (capturas `01_inicio`…`12_compartir` de la app oficial; falta desde Compartir en adelante) y **estudio parcial `estudios/2026-12-19-inv-007.md` escrito** (medidas y apartados); SOL-056 registrada para retomar el trabajo. Teléfono desconectado de ADB.
+> Recuento al 2026-12-21 tras registrar SOL-057: **6 + 15 + 25 + 0 + 5 = 51**.
+> **SOL-057 (2026-12-21, registrada):** texto literal «me gusta pero quiero que sea esta paleta de colore  C:\Users\USER\Downloads\descarga.jfif y recrea el logo y cambiale el nombre y la tipografia»; prioridad **pendiente de definir**, estado **pendiente**. Solo cabecera y texto literal; §2–§6 pendientes de las fases siguientes.
+> **SOL-058 (2026-12-21, registrada):** texto literal «si vale» — respuesta afirmativa a «¿Quieres que lo implemente ahora en la app?» (implementar en la app Compose el mockup aprobado de SpotyRip, SOL-057); prioridad **pendiente de definir**, estado **pendiente**. Solo cabecera y texto literal; §2–§6 pendientes de las fases siguientes.
+> Recuento al 2026-12-21 tras registrar SOL-058 (pendiente suma 1): **6 + 15 + 26 + 0 + 5 = 52**.
+> **SOL-058 (2026-12-21): en-curso** — implementación SpotyRip 2.0.0 en código (paleta/Figtree/logo/nombre/tema DARK, rediseño visual, switches de portada y color dinámico), `compileDebugKotlin` OK, `testDebugUnitTest` 89/0, `assembleRelease` OK (`versionCode 12`); release en publicación; pruebas en teléfono omitidas por Hernán; aprobación final pendiente → **5 + 16 + 26 + 0 + 5 = 52**.
+> **SOL-058 (2026-12-21, fase 4):** criterio de aceptación definido **antes** de ejecutar — **12 puntos verificables** en su §4, prioridad **Must / alta**, estado **pendiente**. Incorporadas las respuestas de Hernán (2026-12-21) en su §2.1, que **cierran P-1** (se mantienen las 4 secciones con la barra inferior rediseñada; Inicio/Buscar/Biblioteca dentro de Reproduciendo), **P-2** (`AppTheme.DARK` de fábrica; ambos temas con paleta SpotyRip) y **P-3** (`version_format` = «SpotyRip v:%1$s» en los 8 locales); confirmada la paleta «Solo SpotyRip» (`dynamicColor` y `artwork_color` default `false`, reactivables en Ajustes) y la **Opción A** como estrategia. Recuento sin cambios: **6 + 15 + 26 + 0 + 5 = 52** (sigue `pendiente`).
 
 > Migración inicial desde `Desktop\HERNAN\VaultTube-DECISIONES-Y-ERRORES-2026-12-09.md`
 > (14 decisiones DEC, 12 errores ERR y 1 estudio visual). El documento original se conserva
@@ -79,8 +96,15 @@
 | SOL-2026-12-18-047 | 2026-12-18 | alta / Must | en-curso | Retomar A2: compilar el botón Compartir pendiente y terminar el reproductor estilo Metrolist | `solicitudes/2026-12-18-047.md` |
 | SOL-2026-12-18-048 | 2026-12-18 | alta / Must | en-curso | Subir al git todo lo trabajado hoy, sin sacar release | `solicitudes/2026-12-18-048.md` |
 | SOL-2026-12-18-049 | 2026-12-18 | Must / alta | pendiente | Terminar A2 (audio): cabecera Canción/Vídeo + TV, Compartir en el título, portada 1:1 con 16 dp y barra unificada con 5 estilos nuevos + antiguos renovados — 14 criterios | `solicitudes/2026-12-18-049.md` |
-| SOL-2026-12-18-050 | 2026-12-18 | baja | pendiente | Pantalla de prueba interactiva en Jetpack Compose con `@Preview(showBackground = true)` e Interactive Preview (código para pegar en un archivo nuevo) | `solicitudes/2026-12-18-050.md` |
+| SOL-2026-12-18-050 | 2026-12-18 | baja | en-curso | Pantalla de prueba interactiva en Jetpack Compose con `@Preview(showBackground = true)` e Interactive Preview (código para pegar en un archivo nuevo) — código en `ui/preview/PreviewSandbox.kt`, entregado en chat; falta prueba en Android Studio y aprobación | `solicitudes/2026-12-18-050.md` |
 | SOL-2026-12-18-051 | 2026-12-18 | Must / alta | hecho | Usar todas las skill y agentes que ya están en la PC; «vaultube»; retomar SOL-049 (A2) — cierre de A2: 6/6 criterios con evidencia y aprobación de Hernán | `solicitudes/2026-12-18-051.md` |
+| SOL-2026-12-18-052 | 2026-12-18 | Must / alta | en-curso | «hagamos todo lo que esta por hacer hoy» — lote A3+A5+A6+A7: A3 16/16 `[x]` y aprobado; A5 6/7 (22 corregido en código); A6/A7 pendientes de verificación en teléfono; 49 criterios | `solicitudes/2026-12-18-052.md` |
+| SOL-2026-12-18-053 | 2026-12-18 | alta / Must | en-curso | «sigue trabajando en lo que queda pendiente» · «sigue con todo lo pendiente sin el telefono» — bug `&amp;` (B4) arreglado en `InnerTubeClient` + `MetadataCleaner` con tests en verde; pendiente teléfono/aprobación | `solicitudes/2026-12-18-053.md` |
+| SOL-2026-12-19-054 | 2026-12-19 | alta / Must | en-curso | «prueba todo en el telefono» — parcial: APK debug 11:23 instalado en Xiaomi 12; A5-22 háptica, A6 24–29 y A7 30–35 verificados; faltan evidencias, aprobación y tramo 0 | `solicitudes/2026-12-19-054.md` |
+| SOL-2026-12-19-055 | 2026-12-19 | alta / Must | pendiente | Sección YouTube: réplica de la experiencia de la app oficial (inicio, feed, reproductor, mini, todos los apartados; Shorts incluido; sin publicidad) — Y0 en curso | `solicitudes/2026-12-19-055.md` |
+| SOL-2026-12-19-056 | 2026-12-19 | alta / Must | en-curso | Seguir trabajando en VaultTube (retomar tras reinicio: Y0/Y1 de SOL-055 y SOL-054) | `solicitudes/2026-12-19-056.md` |
+| SOL-2026-12-21-057 | 2026-12-21 | Must / alta | hecho | SpotyRip: paleta Bordo/Green/Cream, logo SVG recreado, nombre nuevo y Figtree — mockup de 5 pantallas + logo SVG entregados (C1–C8 evidenciados en `docs/diseno-spotirip/`, artefacto v2) y **aprobado por Hernán** («si me encanto», 2026-12-21) | `solicitudes/2026-12-21-057.md` |
+| SOL-2026-12-21-058 | 2026-12-21 | Must / alta | en-curso | «si vale» — implementación SpotyRip 2.0.0: paleta Bordo/Green/Cream, Figtree, logo/iconos, renombrado en 8 locales, tema DARK, switches portada/dinámico off de fábrica, rediseño visual (5 pantallas + YouTube/YT Music/reproductores/mini/barra); build/tests/release en verde; sin pruebas en teléfono; publicación en curso y aprobación pendiente | `solicitudes/2026-12-21-058.md` |
 
 ## Plan por bloques
 
@@ -116,12 +140,13 @@ SOL-032, SOL-033 y SOL-034.
 |---|---|---|---|
 | INV-2026-12-09-001 | 2026-12-09 | Estudio visual VaultTube vs Lark Player (medido en el teléfono) | `estudios/2026-12-09-inv-001.md` |
 | INV-2026-12-16-002 | 2026-12-16 | Replicar Metrolist en la sección YT Music (27 apartados, licencias, riesgos) | `estudios/2026-12-16-inv-002.md` |
+| INV-2026-12-19-007 | 2026-12-19 | Y0: app oficial de YouTube en el Xiaomi 12 (capturas 01–12, medidas px→dp y estado por apartado; parcial) | `estudios/2026-12-19-inv-007.md` |
 
 ## Bloqueos activos
 
 | ID | Qué falta | Quién desbloquea |
 |---|---|---|
-| — | Ninguno: el árbol compila y el release 1.9.0 se construye correctamente (2026-12-17) | — |
+| SOL-2026-12-19-055 / 054 | Teléfono Xiaomi 12 (`7fa52416`) desconectado de ADB: bloquea Y0 (capturas de la app oficial de YouTube), pruebas en teléfono y evidencias de SOL-054 | Hernán (conectar por USB) |
 
 ## Reglas de trabajo
 
@@ -141,7 +166,7 @@ SOL-032, SOL-033 y SOL-034.
 todo. El agente no puede leer el porcentaje; se consulta con `/usage` y Hernán avisa.
 
 **Estado guardado en:** `ESTADO-PARA-REANUDAR.md` (bloques, archivos tocados, builds y pasos para
-reanudar). Actualizado: 2026-12-17.
+reanudar). Actualizado: 2026-12-18 (tarde/noche).
 
 ## Próximo paso
 
@@ -150,6 +175,8 @@ reanudar). Actualizado: 2026-12-17.
 **Estado al 2026-12-17:** el lote R+S quedó **cerrado y aprobado** (SOL-032, 033, 035, 036, 037 y 039 en `hecho`) y el APK release **1.9.0** (`versionCode 11`) está instalado en el Xiaomi 12.
 
 **Estado al 2026-12-18 (fase 6 de SOL-051):** **A2 del plan Metrolist cerrado** (`[x]` en `~/.commandcode/plans/vaulttube-plan-metrolist-2026-12-17.md`, evidencia SOL-051/SOL-049); siguiente bloque del plan: **A3** (nuevo reproductor de YouTube, compartido con el de música).
+
+**Estado al 2026-12-21 (fase 6 de SOL-057):** mockup + logo SVG de la identidad **SpotyRip** aprobados por Hernán («si me encanto»); SOL-057 en `hecho`. Siguiente paso derivado: implementar la identidad en Compose (**SOL-058**), con criterio de aceptación ya definido en su fase 4: **12 puntos, Must / alta, `pendiente`**; faltan que el ejecutor desarrolle F0–F5 y aporte la evidencia en su §5.
 
 1. **SOL-049** (terminar A2 en audio): criterio de aceptación ya definido (14 puntos, Must / alta, `pendiente`); falta que el ejecutor implemente los puntos 1–14 y aporte evidencia en su §5. — **Nota (2026-12-18):** su bloque A2 queda **cubierto y cerrado por SOL-051** (criterios 12, 13 y greps de 6/8/14 en el §5 de SOL-051); SOL-049 no se edita (opción A) y sigue `pendiente` en el tablero.
 2. **SOL-050** (pantalla de prueba de Compose con `@Preview` interactivo): recién registrada, prioridad baja; se entrega como código en el chat y Hernán la pega en un archivo nuevo cuando termine el build de SOL-049.

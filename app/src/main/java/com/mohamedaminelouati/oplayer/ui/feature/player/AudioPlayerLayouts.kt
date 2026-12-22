@@ -264,6 +264,7 @@ fun AudioPlayerContent(
     onOpenCast: () -> Unit = {},
     seekBarStyle: String = "line",
     bufferedFraction: Float = 0f,
+    onSectionSelected: (com.mohamedaminelouati.oplayer.ui.navigation.AppSection) -> Unit = {},
 ) {
     if (controller == null) {
         var slowStart by remember { mutableStateOf(false) }
@@ -319,7 +320,9 @@ fun AudioPlayerContent(
         ?.uppercase()
         ?.takeIf { it.isNotEmpty() }
     val accent = skin.accentColor
-    val artworkPalette = ArtworkColors.rememberArtworkPalette(albumArtUri?.toString())
+    val artworkPalette = if (com.mohamedaminelouati.oplayer.ui.theme.LocalArtworkColorsEnabled.current) {
+        ArtworkColors.rememberArtworkPalette(albumArtUri?.toString())
+    } else null
     val paletteAccent = artworkPalette?.first ?: accent
     val paletteAccentSecondary = artworkPalette?.second ?: paletteAccent
     val shownPosition = if (pendingSeekPosition >= 0) pendingSeekPosition else currentPosition
@@ -382,12 +385,16 @@ fun AudioPlayerContent(
         onOpenCast = onOpenCast,
     )
 
-    PlayerSkinBody(
+    // A3 (SOL-044): mismo reproductor compartido estilo Metrolist; en musica el apartado
+    // de la barra inferior es el de Reproductor.
+    MetrolistPlayer(
         skin = skin,
         state = state,
         actions = actions,
+        section = com.mohamedaminelouati.oplayer.ui.navigation.AppSection.PLAYER,
+        onSectionSelected = onSectionSelected,
         modifier = Modifier.padding(padding),
         videoContent = videoContent,
-        topContent = { PlayerAudioHeader(state = state, actions = actions, accent = paletteAccent) },
+        header = { PlayerAudioHeader(state = state, actions = actions, accent = paletteAccent) },
     )
 }

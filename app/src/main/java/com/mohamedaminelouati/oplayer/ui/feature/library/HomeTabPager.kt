@@ -918,6 +918,8 @@ fun HomeTabPager(
                                             audio = item.model,
                                             coverUrl = downloadCovers[uriStr],
                                             isPlaying = isAudioPlaying && activeAudioUri == uriStr,
+                                            onPlayNext = { audioViewModel?.enqueueNext(uriStr, item.model.name) },
+                                            onAddToQueue = { audioViewModel?.enqueueEnd(uriStr, item.model.name) },
                                             onClick = {
                                                 runWithMediaAuth(uriStr) {
                                                     val index = pageAllMedia.indexOf(item).coerceAtLeast(0)

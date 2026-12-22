@@ -53,7 +53,8 @@ fun VideoMiniPlayer(
     mediaController: MediaController?,
     onExpandClick: () -> Unit,
     onCloseClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    titleOverride: String? = null
 ) {
     val haptic = LocalHapticFeedback.current
     var position by remember { mutableLongStateOf(0L) }
@@ -98,35 +99,20 @@ fun VideoMiniPlayer(
                 shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
             )
             .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
-            .clickable { onExpandClick() }
-            .pointerInput(Unit) {
-                var totalDragX = 0f
-                var totalDragY = 0f
-                detectDragGestures(
-                    onDrag = { change, dragAmount ->
-                        change.consume()
-                        totalDragX += dragAmount.x
-                        totalDragY += dragAmount.y
+            .then(
+                rememberMiniPlayerGestures(
+                    onTap = onExpandClick,
+                    onSwipeUp = onExpandClick,
+                    onSwipeRight = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        mediaController?.seekToPrevious()
                     },
-                    onDragEnd = {
-                        if (totalDragY < -80f) {
-                            onExpandClick()
-                        } else if (totalDragX > 120f) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            mediaController?.seekToPrevious()
-                        } else if (totalDragX < -120f) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            mediaController?.seekToNext()
-                        }
-                        totalDragX = 0f
-                        totalDragY = 0f
+                    onSwipeLeft = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        mediaController?.seekToNext()
                     },
-                    onDragCancel = {
-                        totalDragX = 0f
-                        totalDragY = 0f
-                    }
                 )
-            },
+            ),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
         border = BorderStroke(
@@ -193,7 +179,8 @@ fun VideoMiniPlayer(
                 }
 
                 val defaultTitle = stringResource(R.string.unknown_track)
-                val mediaTitle = metadata.title?.toString()
+                val mediaTitle = titleOverride?.takeIf { it.isNotBlank() }
+                    ?: metadata.title?.toString()
                     ?: mediaItem.localConfiguration?.uri?.lastPathSegment
                     ?: defaultTitle
 

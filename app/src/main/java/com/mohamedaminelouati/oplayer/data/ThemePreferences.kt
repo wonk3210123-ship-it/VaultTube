@@ -41,6 +41,7 @@ class ThemePreferences(private val context: Context) {
 
     private val THEME_KEY = stringPreferencesKey("app_theme")
     private val DYNAMIC_COLOR_KEY = booleanPreferencesKey("dynamic_color")
+    private val ARTWORK_COLOR_KEY = booleanPreferencesKey("artwork_color")
     private val HISTORY_PAUSED_KEY = booleanPreferencesKey("history_paused")
     private val EXCLUDED_FOLDERS_KEY = stringSetPreferencesKey("excluded_folders")
     private val SHOW_RECENT_HISTORY_HOME_KEY = booleanPreferencesKey("show_recent_history_home")
@@ -126,13 +127,58 @@ class ThemePreferences(private val context: Context) {
     private val APP_ICON_SECONDARY_COLOR_KEY = intPreferencesKey("app_icon_secondary_color")
     private val BACKGROUND_IMAGE_URI_KEY = stringPreferencesKey("background_image_uri")
     private val BACKGROUND_FOCUS_KEY = stringPreferencesKey("background_focus")
+    private val NAV_BAR_LABELS_KEY = booleanPreferencesKey("nav_bar_labels")
+    private val NAV_BAR_FLOATING_KEY = booleanPreferencesKey("nav_bar_floating")
+    private val LYRICS_RESPECT_PERFORMER_KEY = booleanPreferencesKey("lyrics_respect_performer")
+    private val LYRICS_FONT_KEY = stringPreferencesKey("lyrics_font")
+
+    val navBarLabels: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[NAV_BAR_LABELS_KEY] ?: true
+    }
+
+    val navBarFloating: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[NAV_BAR_FLOATING_KEY] ?: false
+    }
+
+    val lyricsRespectPerformer: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[LYRICS_RESPECT_PERFORMER_KEY] ?: false
+    }
+
+    val lyricsFont: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[LYRICS_FONT_KEY] ?: ""
+    }
+
+    suspend fun saveNavBarLabels(show: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[NAV_BAR_LABELS_KEY] = show
+        }
+    }
+
+    suspend fun saveNavBarFloating(floating: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[NAV_BAR_FLOATING_KEY] = floating
+        }
+    }
+
+    suspend fun saveLyricsRespectPerformer(respect: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[LYRICS_RESPECT_PERFORMER_KEY] = respect
+        }
+    }
+
+    suspend fun saveLyricsFont(family: String) {
+        context.dataStore.edit { preferences ->
+            if (family.isBlank()) preferences.remove(LYRICS_FONT_KEY)
+            else preferences[LYRICS_FONT_KEY] = family.trim()
+        }
+    }
 
     val appIconPrimaryColor: Flow<Int> = context.dataStore.data.map { preferences ->
-        preferences[APP_ICON_PRIMARY_COLOR_KEY] ?: com.mohamedaminelouati.oplayer.ui.theme.DefaultDarkPrimaryInt
+        preferences[APP_ICON_PRIMARY_COLOR_KEY] ?: 0xFF6C151E.toInt()
     }
 
     val appIconSecondaryColor: Flow<Int> = context.dataStore.data.map { preferences ->
-        preferences[APP_ICON_SECONDARY_COLOR_KEY] ?: com.mohamedaminelouati.oplayer.ui.theme.DefaultDarkSecondaryInt
+        preferences[APP_ICON_SECONDARY_COLOR_KEY] ?: 0xFF4A0E15.toInt()
     }
 
     suspend fun saveAppIconPrimaryColor(color: Int) {
@@ -190,12 +236,22 @@ class ThemePreferences(private val context: Context) {
     }
 
     val theme: Flow<AppTheme> = context.dataStore.data.map { preferences ->
-        val themeName = preferences[THEME_KEY] ?: AppTheme.SYSTEM.name
-        AppTheme.values().firstOrNull { it.name == themeName } ?: AppTheme.SYSTEM
+        val themeName = preferences[THEME_KEY] ?: AppTheme.DARK.name
+        AppTheme.values().firstOrNull { it.name == themeName } ?: AppTheme.DARK
     }
 
     val dynamicColor: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[DYNAMIC_COLOR_KEY] ?: true
+        preferences[DYNAMIC_COLOR_KEY] ?: false
+    }
+
+    val artworkColor: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[ARTWORK_COLOR_KEY] ?: false
+    }
+
+    suspend fun saveArtworkColor(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[ARTWORK_COLOR_KEY] = enabled
+        }
     }
 
     val isHistoryPaused: Flow<Boolean> = context.dataStore.data.map { preferences ->

@@ -177,8 +177,15 @@ fun SettingsAppearanceSection(
 ) {
     val currentTheme by themeViewModel.theme.collectAsState()
     val dynamicColorEnabled by themeViewModel.dynamicColor.collectAsState()
+    val artworkColorEnabled by themeViewModel.artworkColor.collectAsState()
     val folderFlattenThreshold by themeViewModel.folderFlattenThreshold.collectAsState()
     val textTruncationMode by themeViewModel.textTruncationMode.collectAsState()
+    val navBarLabels by themeViewModel.navBarLabels.collectAsState()
+    val navBarFloating by themeViewModel.navBarFloating.collectAsState()
+    val hapticsEnabled by themeViewModel.hapticsEnabled.collectAsState()
+    val lyricsRespectPerformer by themeViewModel.lyricsRespectPerformer.collectAsState()
+    val lyricsFont by themeViewModel.lyricsFont.collectAsState()
+    var lyricsFontDraft by remember(lyricsFont) { mutableStateOf(lyricsFont) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -225,6 +232,22 @@ fun SettingsAppearanceSection(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                 )
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+            Spacer(modifier = Modifier.height(8.dp))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.artwork_color), fontWeight = FontWeight.Medium) },
+                supportingContent = { Text(stringResource(R.string.artwork_color_sub)) },
+                leadingContent = { SettingIcon(Icons.Default.Image) },
+                trailingContent = {
+                    Switch(
+                        checked = artworkColorEnabled,
+                        onCheckedChange = { themeViewModel.setArtworkColor(it) }
+                    )
+                },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+            )
         }
     }
 
@@ -370,6 +393,123 @@ fun SettingsAppearanceSection(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.width(24.dp)
                 )
+            }
+        }
+    }
+
+    Spacer(modifier = Modifier.height(16.dp))
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+    ) {
+        Column {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.setting_nav_bar_labels), fontWeight = FontWeight.Medium) },
+                supportingContent = { Text(stringResource(R.string.setting_nav_bar_labels_sub)) },
+                leadingContent = { SettingIcon(Icons.AutoMirrored.Filled.ShortText) },
+                trailingContent = {
+                    Switch(
+                        checked = navBarLabels,
+                        onCheckedChange = { themeViewModel.setNavBarLabels(it) }
+                    )
+                },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+            )
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.setting_nav_bar_floating), fontWeight = FontWeight.Medium) },
+                supportingContent = { Text(stringResource(R.string.setting_nav_bar_floating_sub)) },
+                leadingContent = { SettingIcon(Icons.Default.Layers) },
+                trailingContent = {
+                    Switch(
+                        checked = navBarFloating,
+                        onCheckedChange = { themeViewModel.setNavBarFloating(it) }
+                    )
+                },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+            )
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.setting_haptics), fontWeight = FontWeight.Medium) },
+                supportingContent = { Text(stringResource(R.string.setting_haptics_sub)) },
+                leadingContent = { SettingIcon(Icons.Default.Vibration) },
+                trailingContent = {
+                    Switch(
+                        checked = hapticsEnabled,
+                        onCheckedChange = { themeViewModel.setHapticsEnabled(it) }
+                    )
+                },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+            )
+        }
+    }
+
+    Spacer(modifier = Modifier.height(16.dp))
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.setting_lyrics_respect_performer), fontWeight = FontWeight.Medium) },
+                supportingContent = { Text(stringResource(R.string.setting_lyrics_respect_performer_sub)) },
+                leadingContent = { SettingIcon(Icons.Default.RecordVoiceOver) },
+                trailingContent = {
+                    Switch(
+                        checked = lyricsRespectPerformer,
+                        onCheckedChange = { themeViewModel.setLyricsRespectPerformer(it) }
+                    )
+                },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+            Spacer(modifier = Modifier.height(16.dp))
+            SettingHeader(
+                title = stringResource(R.string.setting_lyrics_font),
+                subtitle = stringResource(R.string.setting_lyrics_font_sub),
+                icon = Icons.Default.TextFields
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            val fontPresets = listOf(
+                "" to stringResource(R.string.lyrics_font_system),
+                "serif" to stringResource(R.string.lyrics_font_serif),
+                "monospace" to stringResource(R.string.lyrics_font_monospace),
+                "cursive" to stringResource(R.string.lyrics_font_cursive),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                fontPresets.forEach { (key, label) ->
+                    FilterChip(
+                        selected = lyricsFont == key,
+                        onClick = {
+                            lyricsFontDraft = key
+                            themeViewModel.setLyricsFont(key)
+                        },
+                        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            OutlinedTextField(
+                value = lyricsFontDraft,
+                onValueChange = { lyricsFontDraft = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.setting_lyrics_font_custom)) },
+                singleLine = true
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            TextButton(
+                onClick = { themeViewModel.setLyricsFont(lyricsFontDraft.trim()) },
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text(stringResource(R.string.action_apply))
             }
         }
     }
@@ -2205,20 +2345,20 @@ fun SettingsBatteryGuideSection(context: android.content.Context) {
     val brands = listOf(
         "Xiaomi / Redmi / POCO" to
             "Ajustes > Bateria y rendimiento > Ahorro de bateria > Sin restricciones. " +
-            "Ademas activa Inicio automatico para VaultTube.",
+            "Ademas activa Inicio automatico para SpotyRip.",
         "Samsung" to
             "Ajustes > Bateria > Limites de uso en segundo plano. " +
-            "Quita VaultTube de las apps que el sistema suspende.",
+            "Quita SpotyRip de las apps que el sistema suspende.",
         "Huawei / Honor" to
-            "Ajustes > Bateria > Inicio de aplicaciones > VaultTube > " +
+            "Ajustes > Bateria > Inicio de aplicaciones > SpotyRip > " +
             "Administrar manualmente: activa todos los permisos.",
         "OPPO / Realme / OnePlus" to
-            "Ajustes > Bateria > Optimizacion de bateria > VaultTube > No optimizar.",
+            "Ajustes > Bateria > Optimizacion de bateria > SpotyRip > No optimizar.",
         "Vivo / iQOO" to
             "Ajustes > Bateria > Consumo elevado en segundo plano. " +
-            "Permite que VaultTube siga activo.",
+            "Permite que SpotyRip siga activo.",
         "Android puro" to
-            "Ajustes > Apps > VaultTube > Bateria > Sin restricciones.",
+            "Ajustes > Apps > SpotyRip > Bateria > Sin restricciones.",
     )
 
     Card(

@@ -1,20 +1,24 @@
 package com.mohamedaminelouati.oplayer.ui.feature.player.skin
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -75,6 +79,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,6 +112,7 @@ import com.mohamedaminelouati.oplayer.media.PlayerRepeatMode
 import com.mohamedaminelouati.oplayer.ui.common.AnimatedHeart
 import com.mohamedaminelouati.oplayer.ui.common.MarqueeText
 import com.mohamedaminelouati.oplayer.ui.common.UnifiedSeekBar
+import com.mohamedaminelouati.oplayer.ui.common.rememberHaptics
 import com.mohamedaminelouati.oplayer.ui.common.rememberReduceMotion
 
 @Immutable
@@ -171,16 +177,16 @@ class PlayerSkinActions(
     val onOpenCast: () -> Unit = {},
 )
 
-private val GlassAccent = Color(0xFF00E5FF)
-private val GlassIndigo = Color(0xFF6366F1)
-private val GlassViolet = Color(0xFFB14BFF)
-private val GlassBackground = Color(0xFF050508)
-private val EditorialAccent = Color(0xFFFF2D9B)
-private val EditorialViolet = Color(0xFFB14BFF)
+private val GlassAccent = Color(0xFFF5DABF)
+private val GlassIndigo = Color(0xFF0F3D3A)
+private val GlassViolet = Color(0xFF6C151E)
+private val GlassBackground = Color(0xFF071A18)
+private val EditorialAccent = Color(0xFFF5DABF)
+private val EditorialViolet = Color(0xFF6C151E)
 private val EditorialBackground = Color(0xFF000000)
-private val SwissBackground = Color(0xFF0D0D0D)
-private val SwissLine = Color(0xFF262626)
-private val SwissAccent = Color(0xFFFF4D00)
+private val SwissBackground = Color(0xFF071A18)
+private val SwissLine = Color(0xFF0F3D3A)
+private val SwissAccent = Color(0xFFF5DABF)
 
 /** Punto de entrada: elige la piel y deja intacto el estado de reproduccion. */
 @Composable
@@ -635,7 +641,7 @@ private fun VideoActionPill(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(50))
-            .background(Color(0xFF1E1E26))
+            .background(Color(0xFF0F3D3A))
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center,
@@ -726,24 +732,41 @@ private fun MediaContainer(
             }
         }
     } else {
+        // A5: clave estable para que el gesto no se reinicie en cada recomposición
+        // (mientras suena, el reproductor se redibuja sin parar).
+        val currentActions by rememberUpdatedState(actions)
         Box(
-            modifier = modifier.pointerInput(actions) {
+            modifier = modifier.pointerInput(Unit) {
                 detectTapGestures(
                     onDoubleTap = { offset ->
                         val third = size.width / 3f
                         when {
-                            offset.x < third -> actions.onRewind()
-                            offset.x > size.width - third -> actions.onForward()
-                            else -> actions.onPlayPauseCenter()
+                            offset.x < third -> currentActions.onRewind()
+                            offset.x > size.width - third -> currentActions.onForward()
+                            else -> currentActions.onPlayPauseCenter()
                         }
                     },
                 )
-            },
+            }
+                // A5 (SOL-044): deslizar la portada cambia de cancion, como en Metrolist.
+                .pointerInput(Unit) {
+                    var total = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { total = 0f },
+                        onHorizontalDrag = { _, dragAmount -> total += dragAmount },
+                        onDragEnd = {
+                            if (total <= -COVER_SWIPE_THRESHOLD) currentActions.onNext()
+                            else if (total >= COVER_SWIPE_THRESHOLD) currentActions.onPrevious()
+                        },
+                    )
+                },
         ) {
             CoverArt(state, Modifier.fillMaxSize())
         }
     }
 }
+
+private const val COVER_SWIPE_THRESHOLD = 90f
 
 /** Píldora Audio | Video. */
 @Composable
@@ -895,12 +918,18 @@ private fun PlayButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-            contentDescription = if (isPlaying) "Pausa" else "Reproducir",
-            tint = iconColor,
-            modifier = Modifier.size(size * 0.44f),
-        )
+        Crossfade(
+            targetState = isPlaying,
+            animationSpec = tween(if (reduceMotion) 0 else 180),
+            label = "playPauseIcon",
+        ) { playing ->
+            Icon(
+                if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                contentDescription = if (playing) "Pausa" else "Reproducir",
+                tint = iconColor,
+                modifier = Modifier.size(size * 0.44f),
+            )
+        }
     }
 }
 
@@ -913,7 +942,32 @@ private fun TransportIcon(
     onClick: () -> Unit,
     size: androidx.compose.ui.unit.Dp = 30.dp,
 ) {
-    IconButton(onClick = onClick, enabled = enabled) {
+    // A6 (SOL-044): muelle al pulsar + ripple y vibracion ligera; con «reducir movimiento»
+    // el boton no se escala pero sigue funcionando.
+    val reduceMotion = rememberReduceMotion()
+    val haptics = rememberHaptics()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && !reduceMotion) 0.86f else 1f,
+        animationSpec = if (reduceMotion) tween(0) else spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "transportPressScale",
+    )
+    IconButton(
+        onClick = {
+            haptics.tap()
+            onClick()
+        },
+        enabled = enabled,
+        interactionSource = interaction,
+        modifier = Modifier.graphicsLayer {
+            scaleX = pressScale
+            scaleY = pressScale
+        },
+    ) {
         Icon(
             icon,
             contentDescription = contentDescription,
@@ -1209,12 +1263,18 @@ private fun GlassSkin(
                         contentAlignment = Alignment.Center,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = null,
-                                tint = Color.Black,
-                                modifier = Modifier.size(26.dp),
-                            )
+                            Crossfade(
+                                targetState = state.isPlaying,
+                                animationSpec = tween(180),
+                                label = "widePlayPauseIcon",
+                            ) { playing ->
+                                Icon(
+                                    imageVector = if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = null,
+                                    tint = Color.Black,
+                                    modifier = Modifier.size(26.dp),
+                                )
+                            }
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = if (state.isPlaying) "Pausar" else "Reproducir",
@@ -1707,7 +1767,7 @@ private fun SwissSkin(
                             .joinToString("  ·  "),
                         color = Color.White.copy(alpha = 0.72f),
                         style = MaterialTheme.typography.labelMedium,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = com.mohamedaminelouati.oplayer.ui.theme.Figtree,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -2067,9 +2127,9 @@ private fun RulerScrubber(
                 timeText(if (dragging) (dragFraction * durationMs).toLong() else positionMs),
                 color = accent,
                 style = MaterialTheme.typography.labelMedium,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = com.mohamedaminelouati.oplayer.ui.theme.Figtree,
             )
-            Text(timeText(durationMs), color = Color.White.copy(alpha = 0.55f), style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace)
+            Text(timeText(durationMs), color = Color.White.copy(alpha = 0.55f), style = MaterialTheme.typography.labelMedium, fontFamily = com.mohamedaminelouati.oplayer.ui.theme.Figtree)
         }
     }
 }

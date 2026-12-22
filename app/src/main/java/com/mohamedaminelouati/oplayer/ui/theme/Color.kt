@@ -3,69 +3,106 @@ package com.mohamedaminelouati.oplayer.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Identidad base de VaultTube.
+ * Identidad SpotyRip (SOL-057 / SOL-058).
  *
- * La paleta anterior (naranja #FF5500 sobre azul #38BDF8) venía del fork y no tenía
- * armonía: casi complementarios con la misma luminosidad, lo que produce vibración
- * visual. Esta se calcula en OKLCH con un esquema análogo y un acento complementario:
+ * Tres anclas de la paleta:
+ *   Bordo  #6C151E  -> acentos, contenedores y portadas
+ *   Green  #0F3D3A  -> superficies, tarjetas y paneles
+ *   Cream  #F5DABF  -> texto, botones y estados activos
  *
- *   primario   violeta índigo  H≈272°
- *   secundario cian eléctrico  H≈192°   (análogo, -80°)
- *   terciario  magenta         H≈330°   (análogo, +58°)
- *   error      rojo propio, separado del acento
- *
- * Todos los pares texto/fondo cumplen contraste AA (≥4.5:1) en texto normal.
+ * Los derivados (tinta #071A18, bordo profundo #4A0E15 y green profundo #0A2826)
+ * solo se usan como fondo/sombra/separacion. Todos los pares de texto que la app
+ * usa por defecto cumplen contraste AA (>= 4.5:1).
  */
 object VaultPalette {
+    // --- Anclas ---
+    val Bordo = Color(0xFF6C151E)
+    val Green = Color(0xFF0F3D3A)
+    val Cream = Color(0xFFF5DABF)
+
+    // --- Derivados ---
+    val Ink = Color(0xFF071A18)
+    val BordoDeep = Color(0xFF4A0E15)
+    val GreenDeep = Color(0xFF0A2826)
+
     // --- Oscuro ---
-    val PrimaryDark = Color(0xFF6D5AE6)
-    val OnPrimaryDark = Color(0xFFFFFFFF)
-    val PrimaryContainerDark = Color(0xFF2E2660)
-    val OnPrimaryContainerDark = Color(0xFFD9D4FF)
+    val PrimaryDark = Cream
+    val OnPrimaryDark = BordoDeep
+    val PrimaryContainerDark = Bordo
+    val OnPrimaryContainerDark = Cream
 
-    val SecondaryDark = Color(0xFF22D3EE)
-    val OnSecondaryDark = Color(0xFF00323D)
-    val SecondaryContainerDark = Color(0xFF0E3B47)
-    val OnSecondaryContainerDark = Color(0xFFA5F3FC)
+    val SecondaryDark = Cream
+    val OnSecondaryDark = BordoDeep
+    val SecondaryContainerDark = Green
+    val OnSecondaryContainerDark = Cream
 
-    val TertiaryDark = Color(0xFFE0479E)
-    val OnTertiaryDark = Color(0xFF3D0024)
-    val TertiaryContainerDark = Color(0xFF4A1735)
-    val OnTertiaryContainerDark = Color(0xFFFFD9EC)
+    val TertiaryDark = Cream
+    val OnTertiaryDark = BordoDeep
+    val TertiaryContainerDark = Green
+    val OnTertiaryContainerDark = Cream
 
-    val SurfaceDark = Color(0xFF0B0B12)
-    val OnSurfaceDark = Color(0xFFEDEDF2)
-    val SurfaceVariantDark = Color(0xFF1F1F2B)
-    val OnSurfaceVariantDark = Color(0xFFA8A8BC)
-    val OutlineDark = Color(0xFF46465A)
+    val BackgroundDark = Ink
+    val SurfaceDark = Ink
+    val OnSurfaceDark = Cream
+    val SurfaceVariantDark = Green
+    val OnSurfaceVariantDark = Color(0xFFD8C2A8)
+    val OutlineDark = Color(0xFF9A8670)
+    val OutlineVariantDark = Color(0xFF35504A)
+
+    val SurfaceContainerLowestDark = Color(0xFF041110)
+    val SurfaceContainerLowDark = Color(0xFF0A2422)
+    val SurfaceContainerDark = Color(0xFF0D2F2C)
+    val SurfaceContainerHighDark = Green
+    val SurfaceContainerHighestDark = Color(0xFF174845)
+
+    val InverseSurfaceDark = Cream
+    val InverseOnSurfaceDark = Ink
+    val InversePrimaryDark = Bordo
 
     // --- Claro ---
-    val PrimaryLight = Color(0xFF5B48D9)
-    val OnPrimaryLight = Color(0xFFFFFFFF)
-    val PrimaryContainerLight = Color(0xFFE4E0FF)
-    val OnPrimaryContainerLight = Color(0xFF1A0F5C)
+    val PrimaryLight = Bordo
+    val OnPrimaryLight = Cream
+    val PrimaryContainerLight = Color(0xFFEAD1B5)
+    val OnPrimaryContainerLight = BordoDeep
 
-    val SecondaryLight = Color(0xFF0E7490)
-    val OnSecondaryLight = Color(0xFFFFFFFF)
-    val SecondaryContainerLight = Color(0xFFBFEAF5)
-    val OnSecondaryContainerLight = Color(0xFF001F27)
+    val SecondaryLight = Green
+    val OnSecondaryLight = Cream
+    val SecondaryContainerLight = Green
+    val OnSecondaryContainerLight = Cream
 
-    val TertiaryLight = Color(0xFFB02A72)
-    val OnTertiaryLight = Color(0xFFFFFFFF)
-    val TertiaryContainerLight = Color(0xFFFFD9EC)
-    val OnTertiaryContainerLight = Color(0xFF3D0024)
+    val TertiaryLight = Green
+    val OnTertiaryLight = Cream
+    val TertiaryContainerLight = Bordo
+    val OnTertiaryContainerLight = Cream
 
-    val SurfaceLight = Color(0xFFFDFBFF)
-    val OnSurfaceLight = Color(0xFF1B1B21)
-    val SurfaceVariantLight = Color(0xFFE5E3EC)
-    val OnSurfaceVariantLight = Color(0xFF48454F)
-    val OutlineLight = Color(0xFF79757F)
+    val BackgroundLight = Cream
+    val SurfaceLight = Cream
+    val OnSurfaceLight = Ink
+    val SurfaceVariantLight = Color(0xFFECD3B7)
+    val OnSurfaceVariantLight = Color(0xFF4E4032)
+    val OutlineLight = Color(0xFF7A6A58)
+    val OutlineVariantLight = Color(0xFFCDB69B)
 
-    // --- Error real, ya no reutiliza el acento ---
+    val SurfaceContainerLowestLight = Color(0xFFFBEDDD)
+    val SurfaceContainerLowLight = Color(0xFFF8E5CF)
+    val SurfaceContainerLight = Color(0xFFF3DCC3)
+    val SurfaceContainerHighLight = Color(0xFFEDD3B8)
+    val SurfaceContainerHighestLight = Color(0xFFE6CBAD)
+
+    val InverseSurfaceLight = Ink
+    val InverseOnSurfaceLight = Cream
+    val InversePrimaryLight = Cream
+
+    // --- Error real, separado del acento ---
     val ErrorDark = Color(0xFFF05252)
     val OnErrorDark = Color(0xFF3D0000)
+    val ErrorContainerDark = Color(0xFF5C151A)
+    val OnErrorContainerDark = Color(0xFFFFDAD6)
+
     val ErrorLight = Color(0xFFBA1A1A)
     val OnErrorLight = Color(0xFFFFFFFF)
+    val ErrorContainerLight = Color(0xFFFFDAD6)
+    val OnErrorContainerLight = Color(0xFF410002)
 }
 
 // Alias heredados: se mantienen para no romper las referencias existentes del fork.
@@ -107,26 +144,26 @@ val OnSurfaceVariantLight = VaultPalette.OnSurfaceVariantLight
 val Error = VaultPalette.ErrorDark
 val OnError = VaultPalette.OnErrorDark
 
-const val DefaultDarkPrimaryInt = 0xFF6D5AE6.toInt()
-const val DefaultDarkSecondaryInt = 0xFF22D3EE.toInt()
-const val DefaultLightPrimaryInt = 0xFF5B48D9.toInt()
-const val DefaultLightSecondaryInt = 0xFF0E7490.toInt()
+const val DefaultDarkPrimaryInt = 0xFFF5DABF.toInt()
+const val DefaultDarkSecondaryInt = 0xFFF5DABF.toInt()
+const val DefaultLightPrimaryInt = 0xFF6C151E.toInt()
+const val DefaultLightSecondaryInt = 0xFF0F3D3A.toInt()
 
 /**
- * Acentos rápidos para el onboarding y la galería. Se generan sobre la misma
- * familia armónica que la identidad, no como colores sueltos.
+ * Acentos rapidos para el onboarding y la galeria. Empiezan por la paleta
+ * SpotyRip y siguen con opciones existentes del selector de temas.
  */
 val PresetThemeColors = listOf(
-    VaultPalette.PrimaryDark,      // violeta índigo (por defecto)
-    VaultPalette.SecondaryDark,    // cian eléctrico
-    VaultPalette.TertiaryDark,     // magenta
-    Color(0xFF8B5CF6),             // violeta claro
-    Color(0xFF14B8A6),             // turquesa
-    Color(0xFF6366F1),             // índigo
-    Color(0xFFEC4899),             // rosa
-    Color(0xFF0EA5E9),             // azul cielo
-    Color(0xFF84CC16),             // lima
-    Color(0xFFF59E0B),             // ámbar
-    Color(0xFF10B981),             // esmeralda
-    Color(0xFF94A3B8),             // gris azulado
+    VaultPalette.Cream,
+    VaultPalette.Bordo,
+    VaultPalette.Green,
+    VaultPalette.BordoDeep,
+    Color(0xFF8B5CF6),
+    Color(0xFF14B8A6),
+    Color(0xFF6366F1),
+    Color(0xFFEC4899),
+    Color(0xFF0EA5E9),
+    Color(0xFF84CC16),
+    Color(0xFFF59E0B),
+    Color(0xFF94A3B8),
 )

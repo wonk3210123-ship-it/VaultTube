@@ -1,5 +1,12 @@
 package com.mohamedaminelouati.oplayer.ui.feature.player
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,13 +29,18 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mohamedaminelouati.oplayer.R
 import com.mohamedaminelouati.oplayer.media.PlayerRepeatMode
+import com.mohamedaminelouati.oplayer.ui.common.rememberHaptics
+import com.mohamedaminelouati.oplayer.ui.common.rememberReduceMotion
 
 enum class ControlsStyle { CLASSIC, COMPACT }
 
@@ -63,6 +75,33 @@ fun MusicPlayerControls(
     showNavigationBarPadding: Boolean = false,
 ) {
     val compact = LocalControlsStyle.current == ControlsStyle.COMPACT
+    val reduceMotion = rememberReduceMotion()
+    val haptics = rememberHaptics()
+    val prevInteraction = remember { MutableInteractionSource() }
+    val nextInteraction = remember { MutableInteractionSource() }
+    val playInteraction = remember { MutableInteractionSource() }
+    val prevPressed by prevInteraction.collectIsPressedAsState()
+    val nextPressed by nextInteraction.collectIsPressedAsState()
+    val playPressed by playInteraction.collectIsPressedAsState()
+    val pressSpec: androidx.compose.animation.core.AnimationSpec<Float> = if (reduceMotion) tween(0) else spring(
+        dampingRatio = Spring.DampingRatioMediumBouncy,
+        stiffness = Spring.StiffnessMedium,
+    )
+    val prevScale by animateFloatAsState(
+        targetValue = if (prevPressed && !reduceMotion) 0.90f else 1f,
+        animationSpec = pressSpec,
+        label = "ytmPrevPressScale",
+    )
+    val nextScale by animateFloatAsState(
+        targetValue = if (nextPressed && !reduceMotion) 0.90f else 1f,
+        animationSpec = pressSpec,
+        label = "ytmNextPressScale",
+    )
+    val playScale by animateFloatAsState(
+        targetValue = if (playPressed && !reduceMotion) 0.94f else 1f,
+        animationSpec = pressSpec,
+        label = "ytmPlayPressScale",
+    )
     val playSize = if (compact) 64.dp else 76.dp
     val playIconSize = if (compact) 32.dp else 40.dp
     val sideIconSize = if (compact) 30.dp else 36.dp
@@ -85,9 +124,18 @@ fun MusicPlayerControls(
                     // VT-436: el icono mide 36 dp pero el boton conserva las 48 dp
                     // minimas de area tactil que pide la guia de accesibilidad.
                     IconButton(
-                        onClick = onPreviousClick,
+                        onClick = {
+                            haptics.tap()
+                            onPreviousClick()
+                        },
                         enabled = hasPrevious,
-                        modifier = Modifier.size(sideButtonSize),
+                        interactionSource = prevInteraction,
+                        modifier = Modifier
+                            .size(sideButtonSize)
+                            .graphicsLayer {
+                                scaleX = prevScale
+                                scaleY = prevScale
+                            },
                     ) {
                         Icon(
                             Icons.Default.SkipPrevious,
@@ -106,9 +154,18 @@ fun MusicPlayerControls(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(
-                        onClick = onNextClick,
+                        onClick = {
+                            haptics.tap()
+                            onNextClick()
+                        },
                         enabled = hasNext,
-                        modifier = Modifier.size(sideButtonSize),
+                        interactionSource = nextInteraction,
+                        modifier = Modifier
+                            .size(sideButtonSize)
+                            .graphicsLayer {
+                                scaleX = nextScale
+                                scaleY = nextScale
+                            },
                     ) {
                         Icon(
                             Icons.Default.SkipNext,
@@ -121,21 +178,35 @@ fun MusicPlayerControls(
             }
 
             FilledIconButton(
-                onClick = onPlayPauseClick,
+                onClick = {
+                    haptics.tap()
+                    onPlayPauseClick()
+                },
+                interactionSource = playInteraction,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(playSize),
+                    .size(playSize)
+                    .graphicsLayer {
+                        scaleX = playScale
+                        scaleY = playScale
+                    },
                 shape = CircleShape,
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Color.White,
+                    containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = onPrimaryColor,
                 ),
             ) {
-                Icon(
-                    if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                    contentDescription = stringResource(R.string.action_play_pause),
-                    modifier = Modifier.size(playIconSize),
-                )
+                Crossfade(
+                    targetState = isPlaying,
+                    animationSpec = tween(if (reduceMotion) 0 else 180),
+                    label = "ytmPlayPauseIcon",
+                ) { playing ->
+                    Icon(
+                        if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        contentDescription = stringResource(R.string.action_play_pause),
+                        modifier = Modifier.size(playIconSize),
+                    )
+                }
             }
         }
 

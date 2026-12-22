@@ -73,13 +73,19 @@ class ThemeViewModel @Inject constructor(
     val theme: StateFlow<AppTheme> = themePreferences.theme.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = AppTheme.SYSTEM
+        initialValue = AppTheme.DARK
     )
 
     val dynamicColor: StateFlow<Boolean> = themePreferences.dynamicColor.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = true
+        initialValue = false
+    )
+
+    val artworkColor: StateFlow<Boolean> = themePreferences.artworkColor.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
     )
 
     val darkPrimaryColor: StateFlow<Int> = themePreferences.darkPrimaryColor.stateIn(
@@ -157,13 +163,13 @@ class ThemeViewModel @Inject constructor(
     val appIconPrimaryColor: StateFlow<Int> = themePreferences.appIconPrimaryColor.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = com.mohamedaminelouati.oplayer.ui.theme.DefaultDarkPrimaryInt
+        initialValue = 0xFF6C151E.toInt()
     )
 
     val appIconSecondaryColor: StateFlow<Int> = themePreferences.appIconSecondaryColor.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = com.mohamedaminelouati.oplayer.ui.theme.DefaultDarkSecondaryInt
+        initialValue = 0xFF4A0E15.toInt()
     )
 
     val appIconStyle: StateFlow<AppIconStyle> = themePreferences.appIconStyle
@@ -192,6 +198,56 @@ class ThemeViewModel @Inject constructor(
         initialValue = ""
     )
 
+    val navBarLabels: StateFlow<Boolean> = themePreferences.navBarLabels.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = true
+    )
+
+    val navBarFloating: StateFlow<Boolean> = themePreferences.navBarFloating.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
+
+    val hapticsEnabled: StateFlow<Boolean> = themePreferences.hapticsEnabled.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = true
+    )
+
+    val lyricsRespectPerformer: StateFlow<Boolean> = themePreferences.lyricsRespectPerformer.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
+
+    val lyricsFont: StateFlow<String> = themePreferences.lyricsFont.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = ""
+    )
+
+    fun setNavBarLabels(show: Boolean) {
+        viewModelScope.launch { themePreferences.saveNavBarLabels(show) }
+    }
+
+    fun setNavBarFloating(floating: Boolean) {
+        viewModelScope.launch { themePreferences.saveNavBarFloating(floating) }
+    }
+
+    fun setHapticsEnabled(enabled: Boolean) {
+        viewModelScope.launch { themePreferences.saveHapticsEnabled(enabled) }
+    }
+
+    fun setLyricsRespectPerformer(respect: Boolean) {
+        viewModelScope.launch { themePreferences.saveLyricsRespectPerformer(respect) }
+    }
+
+    fun setLyricsFont(family: String) {
+        viewModelScope.launch { themePreferences.saveLyricsFont(family) }
+    }
+
     val useIndianNumerals: StateFlow<Boolean> = themePreferences.useIndianNumerals.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -219,6 +275,12 @@ class ThemeViewModel @Inject constructor(
     fun setDynamicColor(enabled: Boolean) {
         viewModelScope.launch {
             themePreferences.saveDynamicColor(enabled)
+        }
+    }
+
+    fun setArtworkColor(enabled: Boolean) {
+        viewModelScope.launch {
+            themePreferences.saveArtworkColor(enabled)
         }
     }
 

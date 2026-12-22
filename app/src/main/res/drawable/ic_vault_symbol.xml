@@ -1,30 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Simbolo de VaultTube sin fondo, para cabeceras, splash y estados vacios.
-     Misma geometria que el icono de lanzador, pero a color de contenido para que
-     herede el tinte del tema. -->
+<!-- Simbolo SpotyRip sin fondo, para cabeceras, splash y estados vacios. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"
     android:height="48dp"
     android:viewportWidth="108"
-    android:viewportHeight="108"
-    android:tint="?attr/colorControlNormal">
+    android:viewportHeight="108">
 
     <path
-        android:pathData="M54,29 A25,25 0 0,1 54,79 A25,25 0 0,1 54,29 Z"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="3"
-        android:strokeAlpha="0.45"
+        android:pathData="M77.73,44.65 A25.5,25.5 0 1,1 63.35,30.27"
+        android:strokeColor="#F5DABF"
+        android:strokeWidth="6.33"
+        android:strokeLineCap="round"
         android:fillColor="@android:color/transparent" />
 
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M37.5,43 L46.2,43 L58.4,67 L51.4,67 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M70.5,43 L61.8,43 L49.6,67 L56.6,67 Z" />
+        android:fillColor="#0F3D3A"
+        android:pathData="M54,35.86 A18.14,18.14 0 1,1 54,72.14 A18.14,18.14 0 1,1 54,35.86 Z" />
 
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,52 A5,5 0 0,1 54,62 A5,5 0 0,1 54,52 Z" />
+        android:fillColor="#F5DABF"
+        android:pathData="M48.94,44.3 Q48.94,41.77 51.26,43.03 L62.65,50.84 Q64.97,52.31 62.65,53.79 L51.26,61.59 Q48.94,62.86 48.94,60.33 Z" />
 
 </vector>

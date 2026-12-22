@@ -49,7 +49,7 @@
     <string name="added_folder_to_playlist">已将文件夹添加到播放列表</string>
     <string name="added_to_playlist">已添加到播放列表</string>
     <string name="album_art">专辑封面</string>
-    <string name="app_name">VaultTube</string>
+    <string name="app_name">SpotyRip</string>
     <string name="app_theme">应用主题</string>
     <string name="apply_speed_temporarily">仅临时对此媒体应用</string>
     <string name="skip_silence">跳过静音</string>
@@ -296,7 +296,7 @@
     <string name="unknown_track">未知曲目</string>
     <string name="unlock_player_prompt">请先解锁播放器以退出</string>
     <string name="up_next">接下来播放</string>
-    <string name="version_format">O Media Player 版本：%1$s</string>
+    <string name="version_format">SpotyRip v:%1$s</string>
     <string name="video_badge">视频</string>
     <string name="video_info">视频详细信息</string>
     <string name="video_playback_default_title">视频播放</string>
@@ -386,7 +386,7 @@
     <string name="no_locked_items">未找到受锁定的项目</string>
     <string name="action_unlock_all">全部解锁</string>
     <string name="app_locked_title">应用程序已锁定</string>
-    <string name="app_locked_subtitle">请验证身份以进入 O Media Player</string>
+    <string name="app_locked_subtitle">请验证身份以进入 SpotyRip</string>
     <string name="locked_item_prompt">访问此受保护的项目需要进行身份验证</string>
     <string name="security_setup_required">请先在「设置」中配置 PIN 码或图案密码</string>
     <string name="search_settings">搜索设置项…</string>
@@ -438,7 +438,7 @@
     <string name="section_app_icon">应用图标</string>
     <string name="settings_app_icon_desc">自定义主屏幕上的应用图标颜色</string>
     <string name="app_icon_preview_title">主屏幕预览</string>
-    <string name="app_icon_default">默认（蓝橙渐变）</string>
+    <string name="app_icon_default">SpotyRip</string>
     <string name="app_icon_blue">海洋蓝</string>
     <string name="app_icon_orange">活力橙</string>
     <string name="app_icon_green">翡翠绿</string>

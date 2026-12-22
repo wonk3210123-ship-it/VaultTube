@@ -3,6 +3,7 @@ package com.mohamedaminelouati.oplayer.ui.feature.library.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -51,7 +52,7 @@ fun HomeDashboard(
         ) {
             itemsIndexed(availableTabs) { index, tab ->
                 val isSelected = pagerState.targetPage == index
-                val contentColor = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                 val tabLabel = when (tab) {
                     MediaTab.VIDEOS -> stringResource(R.string.tab_videos)
                     MediaTab.AUDIOS -> stringResource(R.string.tab_audios)
@@ -69,27 +70,17 @@ fun HomeDashboard(
                             indication = null,
                             onClick = { onTabSelected(tab) },
                         ),
-                    shape = RoundedCornerShape(16.dp),
-                    // SOL-2026-12-12-022: la pestana activa lleva el degradado coral/salmon.
+                    shape = RoundedCornerShape(50),
+                    // SpotyRip: chips tipo pildora; activo en crema con texto bordo.
                     color = Color.Transparent,
                 ) {
                     Box(
                         modifier = Modifier
                             .background(
                                 if (isSelected) {
-                                    Brush.linearGradient(
-                                        listOf(
-                                            MaterialTheme.colorScheme.secondary,
-                                            MaterialTheme.colorScheme.primary,
-                                        ),
-                                    )
+                                    MaterialTheme.colorScheme.primary
                                 } else {
-                                    Brush.linearGradient(
-                                        listOf(
-                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                        ),
-                                    )
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
                                 },
                             )
                             .padding(horizontal = 16.dp),
@@ -100,7 +91,7 @@ fun HomeDashboard(
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = contentColor,
-                            fontSize = 15.sp,
+                            fontSize = 13.5.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
@@ -159,7 +150,7 @@ fun ModernOmegaIcon(
 ) {
     Box(
         modifier = modifier
-            .size(48.dp)
+                    .size(48.dp)
             .clip(CircleShape)
             .then(
                 if (onClick != null) Modifier.clickable(onClick = onClick)
@@ -168,10 +159,15 @@ fun ModernOmegaIcon(
             .background(
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        MaterialTheme.colorScheme.secondary,
-                        MaterialTheme.colorScheme.primary
+                        MaterialTheme.colorScheme.primaryContainer,
+                        MaterialTheme.colorScheme.primaryContainer,
                     )
                 )
+            )
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+                shape = CircleShape,
             ),
         contentAlignment = Alignment.Center
     ) {

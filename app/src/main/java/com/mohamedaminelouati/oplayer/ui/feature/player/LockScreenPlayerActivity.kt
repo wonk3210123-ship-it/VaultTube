@@ -94,9 +94,9 @@ import com.mohamedaminelouati.oplayer.util.MediaUtils
 import com.mohamedaminelouati.oplayer.viewmodel.AudioViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
-private val RingCyan = Color(0xFF00E5FF)
-private val RingViolet = Color(0xFF8B5CF6)
-private val RingBlue = Color(0xFF4F7CFF)
+private val RingCyan = Color(0xFFF5DABF)
+private val RingViolet = Color(0xFF6C151E)
+private val RingBlue = Color(0xFFF5DABF)
 
 @AndroidEntryPoint
 class LockScreenPlayerActivity : ComponentActivity() {
@@ -192,7 +192,9 @@ private fun LockScreenPlayerScreen(
     val artworkUri = controller?.currentMediaItem?.mediaMetadata?.artworkUri
     val artworkModel: Any? = artworkUri ?: queueMatch?.albumId?.takeIf { it > 0L }
         ?.let { MediaUtils.albumArtUri(it) }
-    val artworkPalette = ArtworkColors.rememberArtworkPalette(artworkModel?.toString())
+    val artworkPalette = if (com.mohamedaminelouati.oplayer.ui.theme.LocalArtworkColorsEnabled.current) {
+        ArtworkColors.rememberArtworkPalette(artworkModel?.toString())
+    } else null
     val haloPrimary = artworkPalette?.first ?: RingCyan
     val haloSecondary = artworkPalette?.second ?: RingViolet
     val isFavorite = currentUri != null && favoriteUris.contains(currentUri)
@@ -214,7 +216,7 @@ private fun LockScreenPlayerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF080910))
+            .background(Color(0xFF071A18))
             .pointerInput(Unit) {
                 var totalDrag = 0f
                 detectVerticalDragGestures(
@@ -361,7 +363,7 @@ private fun LockScreenPlayerScreen(
                             CircleShape,
                         )
                         .clip(CircleShape)
-                        .background(Color(0xFF1A1A24)),
+                        .background(Color(0xFF0F3D3A)),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (artworkModel != null) {
@@ -400,7 +402,7 @@ private fun LockScreenPlayerScreen(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = artist.ifBlank { "VaultTube" },
+                text = artist.ifBlank { "SpotyRip" },
                 color = Color.White.copy(alpha = 0.7f),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
@@ -491,7 +493,7 @@ private fun LockScreenPlayerScreen(
                     Icon(
                         if (isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
                         contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
-                        tint = if (isFavorite) Color(0xFFFF4D6D) else Color.White.copy(alpha = 0.8f),
+                        tint = if (isFavorite) Color(0xFFF5DABF) else Color.White.copy(alpha = 0.8f),
                     )
                 }
                 IconButton(onClick = {
@@ -622,7 +624,7 @@ private fun LockScreenPlayerScreen(
                             .shadow(16.dp, CircleShape, ambientColor = haloPrimary, spotColor = haloSecondary)
                             .border(2.dp, Brush.linearGradient(listOf(haloPrimary, haloSecondary)), CircleShape)
                             .clip(CircleShape)
-                            .background(Color(0xFF1A1A24).copy(alpha = 0.85f)),
+                            .background(Color(0xFF0F3D3A).copy(alpha = 0.85f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(

@@ -1,6 +1,5 @@
 package com.mohamedaminelouati.oplayer.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import android.util.DisplayMetrics
 import android.view.WindowManager
@@ -33,8 +32,9 @@ val TextTruncationMode.maxLines: Int
     }
 
 /**
- * Heurística de pantalla AMOLED: modelos conocidos o densidades muy altas con
- * negros profundos. Se usa para activar el negro puro sin preguntar.
+ * Heuristica de pantalla AMOLED: modelos conocidos o densidades muy altas con
+ * negros profundos. Se conserva para compatibilidad; la identidad SpotyRip usa
+ * tinta #071A18 por defecto.
  */
 fun isLikelyAmoledScreen(context: android.content.Context): Boolean {
     val device = "${Build.MANUFACTURER} ${Build.MODEL}".lowercase()
@@ -63,58 +63,83 @@ val LocalSavePositionOnQuit = compositionLocalOf { true }
 val LocalShowHistoryDate = compositionLocalOf { true }
 val LocalPlaybackProgress = compositionLocalOf { emptyMap<String, Float>() }
 
+/** SOL-058: el color de portada es opcional y viene apagado de fabrica. */
+val LocalArtworkColorsEnabled = compositionLocalOf { false }
+
 private val DarkColorScheme = darkColorScheme(
-    primary = PrimaryDark,
-    onPrimary = OnPrimaryDark,
-    primaryContainer = PrimaryContainerDark,
-    onPrimaryContainer = OnPrimaryContainerDark,
-    secondary = SecondaryDark,
-    onSecondary = OnSecondaryDark,
-    secondaryContainer = SecondaryContainerDark,
-    onSecondaryContainer = OnSecondaryContainerDark,
+    primary = VaultPalette.PrimaryDark,
+    onPrimary = VaultPalette.OnPrimaryDark,
+    primaryContainer = VaultPalette.PrimaryContainerDark,
+    onPrimaryContainer = VaultPalette.OnPrimaryContainerDark,
+    secondary = VaultPalette.SecondaryDark,
+    onSecondary = VaultPalette.OnSecondaryDark,
+    secondaryContainer = VaultPalette.SecondaryContainerDark,
+    onSecondaryContainer = VaultPalette.OnSecondaryContainerDark,
     tertiary = VaultPalette.TertiaryDark,
     onTertiary = VaultPalette.OnTertiaryDark,
     tertiaryContainer = VaultPalette.TertiaryContainerDark,
     onTertiaryContainer = VaultPalette.OnTertiaryContainerDark,
+    background = VaultPalette.BackgroundDark,
+    onBackground = VaultPalette.OnSurfaceDark,
+    surface = VaultPalette.SurfaceDark,
+    onSurface = VaultPalette.OnSurfaceDark,
+    surfaceVariant = VaultPalette.SurfaceVariantDark,
+    onSurfaceVariant = VaultPalette.OnSurfaceVariantDark,
+    surfaceContainerLowest = VaultPalette.SurfaceContainerLowestDark,
+    surfaceContainerLow = VaultPalette.SurfaceContainerLowDark,
+    surfaceContainer = VaultPalette.SurfaceContainerDark,
+    surfaceContainerHigh = VaultPalette.SurfaceContainerHighDark,
+    surfaceContainerHighest = VaultPalette.SurfaceContainerHighestDark,
     outline = VaultPalette.OutlineDark,
-    background = SurfaceDark,
-    onBackground = OnSurfaceDark,
-    surface = SurfaceDark,
-    onSurface = OnSurfaceDark,
-    surfaceVariant = SurfaceVariantDark,
-    onSurfaceVariant = OnSurfaceVariantDark,
-    error = Error,
-    onError = OnError
+    outlineVariant = VaultPalette.OutlineVariantDark,
+    inverseSurface = VaultPalette.InverseSurfaceDark,
+    inverseOnSurface = VaultPalette.InverseOnSurfaceDark,
+    inversePrimary = VaultPalette.InversePrimaryDark,
+    error = VaultPalette.ErrorDark,
+    onError = VaultPalette.OnErrorDark,
+    errorContainer = VaultPalette.ErrorContainerDark,
+    onErrorContainer = VaultPalette.OnErrorContainerDark,
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = PrimaryLight,
-    onPrimary = OnPrimaryLight,
-    primaryContainer = PrimaryContainerLight,
-    onPrimaryContainer = OnPrimaryContainerLight,
-    secondary = SecondaryLight,
-    onSecondary = OnSecondaryLight,
-    secondaryContainer = SecondaryContainerLight,
-    onSecondaryContainer = OnSecondaryContainerLight,
+    primary = VaultPalette.PrimaryLight,
+    onPrimary = VaultPalette.OnPrimaryLight,
+    primaryContainer = VaultPalette.PrimaryContainerLight,
+    onPrimaryContainer = VaultPalette.OnPrimaryContainerLight,
+    secondary = VaultPalette.SecondaryLight,
+    onSecondary = VaultPalette.OnSecondaryLight,
+    secondaryContainer = VaultPalette.SecondaryContainerLight,
+    onSecondaryContainer = VaultPalette.OnSecondaryContainerLight,
     tertiary = VaultPalette.TertiaryLight,
     onTertiary = VaultPalette.OnTertiaryLight,
     tertiaryContainer = VaultPalette.TertiaryContainerLight,
     onTertiaryContainer = VaultPalette.OnTertiaryContainerLight,
+    background = VaultPalette.BackgroundLight,
+    onBackground = VaultPalette.OnSurfaceLight,
+    surface = VaultPalette.SurfaceLight,
+    onSurface = VaultPalette.OnSurfaceLight,
+    surfaceVariant = VaultPalette.SurfaceVariantLight,
+    onSurfaceVariant = VaultPalette.OnSurfaceVariantLight,
+    surfaceContainerLowest = VaultPalette.SurfaceContainerLowestLight,
+    surfaceContainerLow = VaultPalette.SurfaceContainerLowLight,
+    surfaceContainer = VaultPalette.SurfaceContainerLight,
+    surfaceContainerHigh = VaultPalette.SurfaceContainerHighLight,
+    surfaceContainerHighest = VaultPalette.SurfaceContainerHighestLight,
     outline = VaultPalette.OutlineLight,
-    background = SurfaceLight,
-    onBackground = OnSurfaceLight,
-    surface = SurfaceLight,
-    onSurface = OnSurfaceLight,
-    surfaceVariant = SurfaceVariantLight,
-    onSurfaceVariant = OnSurfaceVariantLight,
-    error = Error,
-    onError = OnError
+    outlineVariant = VaultPalette.OutlineVariantLight,
+    inverseSurface = VaultPalette.InverseSurfaceLight,
+    inverseOnSurface = VaultPalette.InverseOnSurfaceLight,
+    inversePrimary = VaultPalette.InversePrimaryLight,
+    error = VaultPalette.ErrorLight,
+    onError = VaultPalette.OnErrorLight,
+    errorContainer = VaultPalette.ErrorContainerLight,
+    onErrorContainer = VaultPalette.OnErrorContainerLight,
 )
 
 @Composable
 fun OMediaPlayerTheme(
-    appTheme: AppTheme = AppTheme.SYSTEM,
-    dynamicColor: Boolean = true,
+    appTheme: AppTheme = AppTheme.DARK,
+    dynamicColor: Boolean = false,
     oledBlack: Boolean = false,
     textTruncationMode: TextTruncationMode = TextTruncationMode.TWO_LINES,
     savePositionOnQuit: Boolean = true,
@@ -126,6 +151,7 @@ fun OMediaPlayerTheme(
     lightSecondaryColor: androidx.compose.ui.graphics.Color = SecondaryLight,
     artworkPrimary: androidx.compose.ui.graphics.Color? = null,
     artworkSecondary: androidx.compose.ui.graphics.Color? = null,
+    artworkColorsEnabled: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (appTheme) {
@@ -141,28 +167,20 @@ fun OMediaPlayerTheme(
 
     val customDarkScheme = DarkColorScheme.copy(
         primary = effDarkPrimary,
-        onPrimary = if (effDarkPrimary.luminance() > 0.5f) Color.Black else Color.White,
-        primaryContainer = effDarkPrimary.copy(alpha = 0.25f),
-        onPrimaryContainer = Color.White,
+        onPrimary = if (effDarkPrimary.luminance() > 0.5f) VaultPalette.BordoDeep else Color.White,
         secondary = effDarkSecondary,
-        onSecondary = if (effDarkSecondary.luminance() > 0.5f) Color.Black else Color.White,
-        secondaryContainer = effDarkSecondary.copy(alpha = 0.25f),
-        onSecondaryContainer = Color.White
+        onSecondary = if (effDarkSecondary.luminance() > 0.5f) VaultPalette.BordoDeep else Color.White,
     )
 
     val customLightScheme = LightColorScheme.copy(
         primary = effLightPrimary,
-        onPrimary = if (effLightPrimary.luminance() > 0.5f) Color.Black else Color.White,
-        primaryContainer = effLightPrimary.copy(alpha = 0.15f),
-        onPrimaryContainer = effLightPrimary,
+        onPrimary = if (effLightPrimary.luminance() > 0.5f) VaultPalette.BordoDeep else Color.White,
         secondary = effLightSecondary,
-        onSecondary = if (effLightSecondary.luminance() > 0.5f) Color.Black else Color.White,
-        secondaryContainer = effLightSecondary.copy(alpha = 0.15f),
-        onSecondaryContainer = effLightSecondary
+        onSecondary = if (effLightSecondary.luminance() > 0.5f) VaultPalette.BordoDeep else Color.White,
     )
 
     val rawColorScheme = when {
-        artworkPrimary != null -> if (darkTheme) customDarkScheme else customLightScheme
+        artworkPrimary != null && artworkColorsEnabled -> if (darkTheme) customDarkScheme else customLightScheme
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -171,32 +189,31 @@ fun OMediaPlayerTheme(
         else -> customLightScheme
     }
     val oledScheme = if (oledBlack && darkTheme) {
-        (if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) rawColorScheme else customDarkScheme)
-            .copy(
-                background = Color.Black,
-                surface = Color.Black,
-                surfaceVariant = Color(0xFF0A0A0A),
-                surfaceContainer = Color.Black,
-                surfaceContainerLow = Color(0xFF050505),
-                surfaceContainerHigh = Color(0xFF111111),
-                surfaceContainerHighest = Color(0xFF161616),
-            )
+        rawColorScheme.copy(
+            background = Color.Black,
+            surface = Color.Black,
+            surfaceContainerLowest = Color.Black,
+            surfaceContainerLow = Color.Black,
+            surfaceContainer = Color.Black,
+            surfaceContainerHigh = VaultPalette.GreenDeep,
+            surfaceContainerHighest = VaultPalette.GreenDeep,
+        )
     } else {
         rawColorScheme
     }
-    // El color de error ya no se sobrescribe con el acento: los errores tienen que
-    // leerse como errores. Solo se ajusta el onError si el esquema dinamico lo deja
-    // con poco contraste sobre el fondo oscuro.
     val colorScheme = oledScheme.copy(
         error = if (darkTheme) VaultPalette.ErrorDark else VaultPalette.ErrorLight,
         onError = if (darkTheme) VaultPalette.OnErrorDark else VaultPalette.OnErrorLight,
+        errorContainer = if (darkTheme) VaultPalette.ErrorContainerDark else VaultPalette.ErrorContainerLight,
+        onErrorContainer = if (darkTheme) VaultPalette.OnErrorContainerDark else VaultPalette.OnErrorContainerLight,
     )
 
     CompositionLocalProvider(
         LocalTextTruncationMode provides textTruncationMode,
         LocalSavePositionOnQuit provides savePositionOnQuit,
         LocalShowHistoryDate provides showHistoryDate,
-        LocalPlaybackProgress provides playbackProgressMap
+        LocalPlaybackProgress provides playbackProgressMap,
+        LocalArtworkColorsEnabled provides artworkColorsEnabled,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

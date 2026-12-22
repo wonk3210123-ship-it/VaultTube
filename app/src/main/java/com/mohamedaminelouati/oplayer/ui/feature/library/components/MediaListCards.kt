@@ -8,6 +8,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,8 +28,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import com.mohamedaminelouati.oplayer.R
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,10 +47,126 @@ import com.mohamedaminelouati.oplayer.ui.theme.maxLines
 import com.mohamedaminelouati.oplayer.ui.theme.overflow
 import com.mohamedaminelouati.oplayer.ui.common.videoThumbImageRequest
 import com.mohamedaminelouati.oplayer.ui.common.MarqueeText
+import com.mohamedaminelouati.oplayer.ui.common.rememberHaptics
 import com.mohamedaminelouati.oplayer.util.MediaUtils
 import com.mohamedaminelouati.oplayer.util.MediaUtils.formatDuration
 import com.mohamedaminelouati.oplayer.ui.theme.LocalPlaybackProgress
 import com.mohamedaminelouati.oplayer.ui.theme.LocalSavePositionOnQuit
+import kotlin.math.roundToInt
+
+/**
+ * Fila que se puede arrastrar en horizontal para lanzar una accion rapida:
+ * a la izquierda se anade al final de la cola y a la derecha se reproduce a
+ * continuacion (o se quita de la lista en las listas que lo permiten).
+ */
+@Composable
+fun SwipeableMediaRow(
+    onSwipeLeft: (() -> Unit)? = null,
+    onSwipeRight: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    leftLabel: String? = null,
+    rightLabel: String? = null,
+    leftIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    rightIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    content: @Composable () -> Unit,
+) {
+    if (onSwipeLeft == null && onSwipeRight == null) {
+        Box(modifier = modifier) { content() }
+        return
+    }
+    val haptics = rememberHaptics()
+    val density = LocalDensity.current
+    val threshold = with(density) { 96.dp.toPx() }
+    val maxReveal = with(density) { 140.dp.toPx() }
+    var offsetX by remember { mutableFloatStateOf(0f) }
+    val resolvedLeftLabel = leftLabel ?: stringResource(R.string.menu_add_to_queue)
+    val resolvedRightLabel = rightLabel ?: stringResource(R.string.action_play_next)
+    val resolvedLeftIcon = leftIcon ?: Icons.AutoMirrored.Filled.PlaylistAdd
+    val resolvedRightIcon = rightIcon ?: Icons.Default.SkipNext
+    Box(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(horizontal = 16.dp)
+                .clip(RoundedCornerShape(12.dp)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (offsetX < 0f && onSwipeLeft != null) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = resolvedLeftIcon,
+                        contentDescription = resolvedLeftLabel,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = resolvedLeftLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            if (offsetX > 0f && onSwipeRight != null) {
+                Spacer(Modifier.width(8.dp))
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = resolvedRightLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Icon(
+                        imageVector = resolvedRightIcon,
+                        contentDescription = resolvedRightLabel,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset { IntOffset(offsetX.roundToInt(), 0) }
+                .pointerInput(onSwipeLeft, onSwipeRight, threshold, maxReveal) {
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { change, dragAmount ->
+                            change.consume()
+                            offsetX = (offsetX + dragAmount).coerceIn(-maxReveal, maxReveal)
+                        },
+                        onDragEnd = {
+                            val dx = offsetX
+                            offsetX = 0f
+                            if (dx <= -threshold && onSwipeLeft != null) {
+                                haptics.tap()
+                                onSwipeLeft.invoke()
+                            } else if (dx >= threshold && onSwipeRight != null) {
+                                haptics.tap()
+                                onSwipeRight.invoke()
+                            }
+                        },
+                        onDragCancel = { offsetX = 0f },
+                    )
+                }
+        ) {
+            content()
+        }
+    }
+}
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
@@ -437,6 +557,13 @@ fun AudioListItem(
     }
 
     // SOL-2026-12-12-022: fila plana como la referencia, sin tarjeta ni sombra.
+    SwipeableMediaRow(
+        onSwipeLeft = if (!isSelectionMode) onAddToQueue else null,
+        onSwipeRight = if (!isSelectionMode) onPlayNext else null,
+        leftLabel = stringResource(R.string.menu_add_to_queue),
+        rightLabel = stringResource(R.string.action_play_next),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -796,5 +923,6 @@ fun AudioListItem(
                 }
             }
         }
+    }
     }
 }

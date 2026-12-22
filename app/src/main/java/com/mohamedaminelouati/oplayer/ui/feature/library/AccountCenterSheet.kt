@@ -97,7 +97,7 @@ fun AccountCenterSheet(
                 val imported = AccountCenterActions.importBackup(context, database, uri)
                 busy = false
                 message = if (imported == null) {
-                    "El archivo no es un respaldo válido de VaultTube"
+                    "El archivo no es un respaldo válido de SpotyRip"
                 } else {
                     "Importados $imported registros"
                 }
@@ -132,7 +132,7 @@ fun AccountCenterSheet(
                     Spacer(Modifier.size(12.dp))
                     Column {
                         Text(
-                            text = profile.name.ifBlank { "Cuenta de VaultTube" },
+                            text = profile.name.ifBlank { "Cuenta de SpotyRip" },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                         )

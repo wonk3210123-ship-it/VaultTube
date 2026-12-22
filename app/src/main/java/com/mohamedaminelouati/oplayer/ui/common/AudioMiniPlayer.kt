@@ -60,7 +60,8 @@ fun AudioMiniPlayer(
     mediaController: MediaController?,
     onBarClick: () -> Unit,
     onCloseClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    titleOverride: String? = null
 ) {
     val haptic = LocalHapticFeedback.current
     var position by remember { mutableLongStateOf(0L) }
@@ -137,35 +138,20 @@ fun AudioMiniPlayer(
                 shape = RoundedCornerShape(topStart = AUDIO_MINI_CORNER, topEnd = AUDIO_MINI_CORNER)
             )
             .clip(RoundedCornerShape(topStart = AUDIO_MINI_CORNER, topEnd = AUDIO_MINI_CORNER))
-            .clickable { onBarClick() }
-            .pointerInput(Unit) {
-                var totalDragX = 0f
-                var totalDragY = 0f
-                detectDragGestures(
-                    onDrag = { change, dragAmount ->
-                        change.consume()
-                        totalDragX += dragAmount.x
-                        totalDragY += dragAmount.y
+            .then(
+                rememberMiniPlayerGestures(
+                    onTap = onBarClick,
+                    onSwipeUp = onBarClick,
+                    onSwipeRight = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        mediaController?.seekToPrevious()
                     },
-                    onDragEnd = {
-                        if (totalDragY < -80f) {
-                            onBarClick()
-                        } else if (totalDragX > 120f) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            mediaController?.seekToPrevious()
-                        } else if (totalDragX < -120f) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            mediaController?.seekToNext()
-                        }
-                        totalDragX = 0f
-                        totalDragY = 0f
+                    onSwipeLeft = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        mediaController?.seekToNext()
                     },
-                    onDragCancel = {
-                        totalDragX = 0f
-                        totalDragY = 0f
-                    }
                 )
-            },
+            ),
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.86f),
         shape = RoundedCornerShape(topStart = AUDIO_MINI_CORNER, topEnd = AUDIO_MINI_CORNER),
         border = BorderStroke(
@@ -253,7 +239,8 @@ fun AudioMiniPlayer(
                 }
 
                 val defaultTitle = stringResource(R.string.unknown_track)
-                val mediaTitle = metadata.title?.toString()
+                val mediaTitle = titleOverride?.takeIf { it.isNotBlank() }
+                    ?: metadata.title?.toString()
                     ?: mediaItem.localConfiguration?.uri?.lastPathSegment
                     ?: defaultTitle
                 val mediaArtist = com.mohamedaminelouati.oplayer.util.MetadataCleaner

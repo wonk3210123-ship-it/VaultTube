@@ -341,7 +341,7 @@ object InnerTubeClient {
     }
 
     /** Solo para pruebas: parsea una respuesta JSON ya descargada. */
-    internal fun parseShelvesForTest(json: String): List<YouTubeShelf> {
+    fun parseShelvesForTest(json: String): List<YouTubeShelf> {
         val root = JsonParser.parseString(json).asJsonObject
         val shelves = mutableListOf<YouTubeShelf>()
         collectShelves(root, shelves)
@@ -350,7 +350,7 @@ object InnerTubeClient {
     }
 
     /** Solo para pruebas: recoge todos los elementos de una respuesta. */
-    internal fun parseItemsForTest(json: String): List<YouTubeItem> {
+    fun parseItemsForTest(json: String): List<YouTubeItem> {
         val root = JsonParser.parseString(json).asJsonObject
         val items = LinkedHashMap<String, YouTubeItem>()
         collectVideoRenderers(root, items, 0)
@@ -533,9 +533,11 @@ object InnerTubeClient {
         val id = lockup.str("contentId") ?: return null
         val type = lockup.str("contentType").orEmpty()
         val meta = lockup.obj("metadata")?.obj("lockupMetadataViewModel")
-        val title = meta?.obj("title")?.str("content")
-            ?: findString(lockup, "content")
-            ?: "Sin título"
+        val title = unescapeHtml(
+            meta?.obj("title")?.str("content")
+                ?: findString(lockup, "content")
+                ?: "Sin título"
+        )
         val texts = mutableListOf<String>()
         collectTextContents(meta?.obj("metadata"), texts, 0)
         val channel = texts.firstOrNull { it.length in 2..80 && !it.contains("•") && !it.contains("vista") && !it.matches(Regex(".*\\d.*")) }
@@ -586,7 +588,7 @@ object InnerTubeClient {
         if (element == null || depth > 12) return
         if (element.isJsonObject) {
             val obj = element.asJsonObject
-            (obj.get("content")?.takeIf { it.isJsonPrimitive }?.asString)?.let { out.add(it) }
+            (obj.get("content")?.takeIf { it.isJsonPrimitive }?.asString)?.let { out.add(unescapeHtml(it)) }
             obj.entrySet().forEach { (_, value) -> collectTextContents(value, out, depth + 1) }
         } else if (element.isJsonArray) {
             element.asJsonArray.forEach { collectTextContents(it, out, depth + 1) }
@@ -641,10 +643,12 @@ object InnerTubeClient {
     private fun parseShortsLockup(lockup: JsonObject): YouTubeItem? {
         val id = findReelVideoId(lockup) ?: findString(lockup, "videoId") ?: return null
         val overlay = lockup.obj("overlayMetadata")
-        val title = overlay?.obj("primaryText")?.str("content")
-            ?: findString(lockup, "accessibilityText")
-            ?: "Short"
-        val channel = overlay?.obj("secondaryText")?.str("content").orEmpty()
+        val title = unescapeHtml(
+            overlay?.obj("primaryText")?.str("content")
+                ?: findString(lockup, "accessibilityText")
+                ?: "Short"
+        )
+        val channel = unescapeHtml(overlay?.obj("secondaryText")?.str("content").orEmpty())
         return YouTubeItem(
             videoId = id,
             title = title,
@@ -923,8 +927,26 @@ object InnerTubeClient {
 
     private fun textOf(obj: JsonObject?): String? {
         obj ?: return null
-        obj.str("simpleText")?.let { return it }
-        return obj.arr("runs")?.firstOrNull()?.objOrNull()?.str("text")
+        obj.str("simpleText")?.let { return unescapeHtml(it) }
+        return obj.arr("runs")?.firstOrNull()?.objOrNull()?.str("text")?.let { unescapeHtml(it) }
+    }
+
+    /** YouTube devuelve entidades HTML en los textos (`&amp;`, `&quot;`…) y a veces
+     *  con doble escape (`&amp;amp;`); se deshacen hasta que no quede ninguna. */
+    private fun unescapeHtml(text: String): String {
+        var current = text
+        while (true) {
+            val next = current
+                .replace("&amp;", "&")
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&apos;", "'")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&nbsp;", " ")
+            if (next == current) return current
+            current = next
+        }
     }
 
     private fun thumbOf(thumbnail: JsonObject?): String? =

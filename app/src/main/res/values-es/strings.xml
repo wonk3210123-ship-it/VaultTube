@@ -56,7 +56,7 @@
     <string name="added_folder_to_playlist">Carpeta añadida a la lista de reproducción</string>
     <string name="added_to_playlist">Añadido a la lista de reproducción</string>
     <string name="album_art">Carátula del álbum</string>
-    <string name="app_name">VaultTube</string>
+    <string name="app_name">SpotyRip</string>
     <string name="app_theme">Tema de la aplicación</string>
     <string name="apply_speed_temporarily">Aplicar temporalmente para este archivo</string>
     <string name="skip_silence">Omitir silencios</string>
@@ -100,6 +100,8 @@
     <string name="dialog_exit_title">Salir de la aplicación</string>
     <string name="dynamic_color">Color dinámico</string>
     <string name="dynamic_color_sub">Usar colores Material You de tu fondo de pantalla</string>
+    <string name="artwork_color">Color de portada</string>
+    <string name="artwork_color_sub">Teñir la interfaz con los colores de la carátula actual</string>
     <string name="equalizer">Ecualizador</string>
     <string name="error_decoder">Error de decodificador</string>
     <string name="error_file_not_found">Archivo no encontrado</string>
@@ -304,7 +306,7 @@
     <string name="unknown_track">Pista desconocida</string>
     <string name="unlock_player_prompt">Desbloquea el reproductor para salir</string>
     <string name="up_next">A continuación</string>
-    <string name="version_format">VaultTube v:%1$s</string>
+    <string name="version_format">SpotyRip v:%1$s</string>
     <string name="video_badge">VIDEO</string>
     <string name="video_info">Información del video</string>
     <string name="video_playback_default_title">Reproducción de video</string>
@@ -394,7 +396,7 @@
     <string name="no_locked_items">No se encontraron elementos bloqueados</string>
     <string name="action_unlock_all">Desbloquear todo</string>
     <string name="app_locked_title">Aplicación bloqueada</string>
-    <string name="app_locked_subtitle">Autentícate para acceder a O Media Player</string>
+    <string name="app_locked_subtitle">Autentícate para acceder a SpotyRip</string>
     <string name="locked_item_prompt">Se requiere autenticación para acceder a este elemento</string>
     <string name="security_setup_required">Primero establece un código PIN o patrón en Ajustes</string>
     <string name="search_settings">Buscar en ajustes…</string>
@@ -446,7 +448,7 @@
     <string name="section_app_icon">Icono de la aplicación</string>
     <string name="settings_app_icon_desc">Personalizar el icono de la aplicación en la pantalla de inicio</string>
     <string name="app_icon_preview_title">Vista previa de la pantalla de inicio</string>
-    <string name="app_icon_default">Predeterminado (Azul y Naranja)</string>
+    <string name="app_icon_default">SpotyRip</string>
     <string name="app_icon_blue">Azul Océano</string>
     <string name="app_icon_orange">Naranja Vibrante</string>
     <string name="app_icon_green">Verde Esmeralda</string>
@@ -483,4 +485,19 @@
     <string name="seek_bar_preset_wavy">Wavy</string>
     <string name="seek_bar_preset_thin">Delgado</string>
     <string name="seek_bar_preset_ondulated">Ondulado</string>
+    <string name="setting_nav_bar_labels">Etiquetas en la barra de navegación</string>
+    <string name="setting_nav_bar_labels_sub">Mostrar el texto bajo los iconos de la barra inferior</string>
+    <string name="setting_nav_bar_floating">Barra de navegación flotante</string>
+    <string name="setting_nav_bar_floating_sub">La barra inferior flota separada sobre el área del sistema</string>
+    <string name="setting_haptics">Vibración al pulsar</string>
+    <string name="setting_haptics_sub">Vibra el teléfono al pulsar los botones y gestos del reproductor</string>
+    <string name="setting_lyrics_respect_performer">Respetar la posición del intérprete</string>
+    <string name="setting_lyrics_respect_performer_sub">Alinea las líneas de coro y de voces secundarias según su rol</string>
+    <string name="setting_lyrics_font">Fuente de las letras</string>
+    <string name="setting_lyrics_font_sub">Fuente del diálogo de letras; si no está disponible se usa la del sistema</string>
+    <string name="setting_lyrics_font_custom">Familia de fuente (opcional)</string>
+    <string name="lyrics_font_system">Sistema</string>
+    <string name="lyrics_font_serif">Serif</string>
+    <string name="lyrics_font_monospace">Monoespaciada</string>
+    <string name="lyrics_font_cursive">Manuscrita</string>
 </resources>

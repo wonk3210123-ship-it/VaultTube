@@ -293,3 +293,15 @@ gh release create v1.3.0 app/build/outputs/apk/release/app-release.apk
 - **Pendiente:** probar en teléfono la migración Room 16→17 instalando `-r` encima;
   conectar los estilos de barra al reproductor local y de vídeo (fase 4); fases 3, 4-11,
   13 y el resto de la 14.
+
+### 2026-12-19 — Screenshot testing con test suites de AGP
+
+- **Qué:** test suites de AGP 9.5.1 (`screenshotTests.create("screenshotTest")`, engine
+  `0.0.1-alpha16`, variante `debug`) en `app/build.gradle.kts`; flags experimentales en
+  `gradle.properties`; `unitTests.isIncludeAndroidResources = true`; `enableUnitTest = true`
+  para todas las variantes vía `androidComponents`; prueba en
+  `app/src/screenshotTest/kotlin/.../ui/preview/ScreenshotPreviews.kt`.
+- **Tareas:** `gradlew :app:updateDebugScreenshotTestDefaultTestSuite` (genera referencia en
+  `app/src/screenshotTestDefaultDebug/reference/`) y
+  `gradlew :app:testDebugScreenshotTestDefaultTestSuite` (verde 2026-12-19).
+- **Origen:** SOL-2026-12-19-007 del expediente Herramientas (preview local del frontend).

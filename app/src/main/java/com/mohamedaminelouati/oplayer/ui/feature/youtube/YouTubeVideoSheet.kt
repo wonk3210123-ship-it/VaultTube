@@ -245,7 +245,7 @@ fun YouTubeVideoSheet(
                                 append(channel.ifBlank { "Canal de YouTube" })
                                 stats?.views?.let { append("\n${it.formatCount()} vistas") }
                                 if (!duration.isNullOrBlank()) append(" · $duration")
-                                append("\n\nVídeo de YouTube reproducido en VaultTube.")
+                                append("\n\nVídeo de YouTube reproducido en SpotyRip.")
                             },
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = if (descriptionExpanded) Int.MAX_VALUE else 3,

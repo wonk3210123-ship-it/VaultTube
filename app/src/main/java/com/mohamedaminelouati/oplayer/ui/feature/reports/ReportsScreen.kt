@@ -115,7 +115,7 @@ fun ReportsScreen(
                 }
             }
             Text(
-                text = "Cuenta todo lo reproducido en VaultTube: biblioteca, YouTube y YouTube Music.",
+                text = "Cuenta todo lo reproducido en SpotyRip: biblioteca, YouTube y YouTube Music.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

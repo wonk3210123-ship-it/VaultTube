@@ -2,76 +2,91 @@ package com.mohamedaminelouati.oplayer.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.mohamedaminelouati.oplayer.R
+
+/**
+ * Figtree (SIL Open Font License 1.1): sans geometrica de la identidad SpotyRip.
+ * Pesos empaquetados en res/font/figtree_*.ttf.
+ */
+val Figtree = FontFamily(
+    Font(R.font.figtree_regular, FontWeight.Normal),
+    Font(R.font.figtree_medium, FontWeight.Medium),
+    Font(R.font.figtree_semibold, FontWeight.SemiBold),
+    Font(R.font.figtree_bold, FontWeight.Bold),
+    Font(R.font.figtree_extrabold, FontWeight.ExtraBold),
+    Font(R.font.figtree_black, FontWeight.Black),
+)
 
 val Typography = Typography(
     displayLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Figtree,
         fontWeight = FontWeight.Black,
         fontSize = 57.sp,
         lineHeight = 64.sp,
         letterSpacing = (-0.25).sp
     ),
     displayMedium = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Figtree,
         fontWeight = FontWeight.Bold,
         fontSize = 45.sp,
         lineHeight = 52.sp,
         letterSpacing = 0.sp
     ),
     headlineLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Figtree,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 32.sp,
         lineHeight = 40.sp,
         letterSpacing = 0.sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Figtree,
         fontWeight = FontWeight.Bold,
         fontSize = 24.sp,
         lineHeight = 32.sp,
         letterSpacing = 0.sp
     ),
     titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Figtree,
         fontWeight = FontWeight.Bold,
         fontSize = 22.sp,
         lineHeight = 28.sp,
         letterSpacing = 0.sp
     ),
     titleMedium = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Figtree,
         fontWeight = FontWeight.Bold,
         fontSize = 18.sp,
         lineHeight = 24.sp,
         letterSpacing = 0.1.sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Figtree,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 24.sp,
         letterSpacing = 0.5.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Figtree,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
         letterSpacing = 0.25.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Figtree,
         fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         lineHeight = 20.sp,
         letterSpacing = 0.1.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Figtree,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 16.sp,
@@ -80,23 +95,24 @@ val Typography = Typography(
 )
 
 /**
- * Estilo para tiempos, contadores y porcentajes: números de ancho fijo
+ * Estilo para tiempos, contadores y porcentajes: numeros de ancho fijo
  * (tnum) para que el texto no salte al cambiar de segundo o de cifra.
  */
 val TabularNumbers = TextStyle(
+    fontFamily = Figtree,
     fontFeatureSettings = "tnum",
     fontWeight = FontWeight.Medium,
 )
 
 /**
- * Escalera tipográfica expresiva, para las historias de Mi música (fase 11).
- * Se separa de MaterialTheme.Typography a propósito: estos estilos rompen la
+ * Escalera tipografica expresiva, para las historias de Mi musica (fase 11).
+ * Se separa de MaterialTheme.Typography a proposito: estos estilos rompen la
  * escala normal y solo deben usarse en pantallas a sangre.
  */
 object DisplayType {
     /** Cifras gigantes: "1.284", "42 000". */
     val heroNumber = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Figtree,
         fontWeight = FontWeight.Black,
         fontSize = 150.sp,
         lineHeight = 128.sp,
@@ -104,27 +120,27 @@ object DisplayType {
         fontFeatureSettings = "tnum",
     )
 
-    /** Una palabra a tamaño póster: "RECUERDOS". */
+    /** Una palabra a tamano poster: "RECUERDOS". */
     val posterTitle = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Figtree,
         fontWeight = FontWeight.Black,
         fontSize = 96.sp,
         lineHeight = 88.sp,
         letterSpacing = (-4).sp,
     )
 
-    /** Etiqueta de capítulo en caja alta: "TU ARTISTA #1". */
+    /** Etiqueta de capitulo en caja alta: "TU ARTISTA #1". */
     val chapterTag = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Figtree,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 16.sp,
         letterSpacing = 2.sp,
     )
 
-    /** Línea de créditos del cierre. */
+    /** Linea de creditos del cierre. */
     val creditsLine = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = Figtree,
         fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
         lineHeight = 20.sp,

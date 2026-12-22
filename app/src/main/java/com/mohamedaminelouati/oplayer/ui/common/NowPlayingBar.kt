@@ -85,6 +85,12 @@ fun NowPlayingBar(
             ) {
                 val item = currentMediaItem ?: return@Box
                 val uriString = item.localConfiguration?.uri?.toString() ?: ""
+                // A5/A3: en cola remota el título del ítem viene de RemoteNowPlaying.
+                val remoteTitleOverride = if (item.mediaId.startsWith("vaulttube://youtube/")) {
+                    com.mohamedaminelouati.oplayer.media.RemoteNowPlaying
+                        .itemAt(mediaController?.currentMediaItemIndex ?: 0)?.title
+                        ?.takeIf { it.isNotBlank() }
+                } else null
                 val onClick = if (isVideo) {
                     { if (uriString.isNotEmpty()) onVideoClick(uriString) }
                 } else {
@@ -97,6 +103,7 @@ fun NowPlayingBar(
                         isPlaying = isPlaying,
                         mediaController = mediaController,
                         onExpandClick = onClick,
+                        titleOverride = remoteTitleOverride,
                         onCloseClick = {
                             mediaController?.stop()
                             mediaController?.clearMediaItems()
@@ -108,6 +115,7 @@ fun NowPlayingBar(
                         isPlaying = isPlaying,
                         mediaController = mediaController,
                         onBarClick = onClick,
+                        titleOverride = remoteTitleOverride,
                         onCloseClick = {
                             mediaController?.stop()
                             mediaController?.clearMediaItems()

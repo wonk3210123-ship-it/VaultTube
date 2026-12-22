@@ -49,7 +49,7 @@
     <string name="added_folder_to_playlist">Dossier ajouté à la playlist</string>
     <string name="added_to_playlist">Ajouté à la playlist</string>
     <string name="album_art">Pochette d\'album</string>
-    <string name="app_name">VaultTube</string>
+    <string name="app_name">SpotyRip</string>
     <string name="app_theme">Thème de l\'application</string>
     <string name="apply_speed_temporarily">Appliquer temporairement pour ce média</string>
     <string name="skip_silence">Passer les silences</string>
@@ -293,7 +293,7 @@
     <string name="unknown_track">Piste inconnue</string>
     <string name="unlock_player_prompt">Déverrouillez le lecteur pour quitter</string>
     <string name="up_next">À suivre</string>
-    <string name="version_format">O Media Player v:%1$s</string>
+    <string name="version_format">SpotyRip v:%1$s</string>
     <string name="video_badge">VIDÉO</string>
     <string name="video_info">Informations vidéo</string>
     <string name="video_playback_default_title">Lecture vidéo</string>
@@ -383,7 +383,7 @@
     <string name="no_locked_items">Aucun élément verrouillé trouvé</string>
     <string name="action_unlock_all">Tout déverrouiller</string>
     <string name="app_locked_title">Application verrouillée</string>
-    <string name="app_locked_subtitle">Authentifiez-vous pour accéder à O Media Player</string>
+    <string name="app_locked_subtitle">Authentifiez-vous pour accéder à SpotyRip</string>
     <string name="locked_item_prompt">Authentification requise pour accéder à cet élément</string>
     <string name="security_setup_required">Veuillez d\'abord définir un code PIN ou un schéma dans les Paramètres</string>
     <string name="search_settings">Rechercher dans les paramètres…</string>
@@ -435,7 +435,7 @@
     <string name="section_app_icon">Icône de l\'application</string>
     <string name="settings_app_icon_desc">Personnaliser l\'icône de l\'application sur l\'écran d\'accueil</string>
     <string name="app_icon_preview_title">Aperçu écran d\'accueil</string>
-    <string name="app_icon_default">Par défaut (Bleu &amp; Orange)</string>
+    <string name="app_icon_default">SpotyRip</string>
     <string name="app_icon_blue">Bleu Océan</string>
     <string name="app_icon_orange">Orange Vibrant</string>
     <string name="app_icon_green">Vert Émeraude</string>

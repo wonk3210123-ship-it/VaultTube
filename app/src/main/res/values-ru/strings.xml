@@ -49,7 +49,7 @@
     <string name="added_folder_to_playlist">Папка добавлена в плейлист</string>
     <string name="added_to_playlist">Добавлено в плейлист</string>
     <string name="album_art">Обложка альбома</string>
-    <string name="app_name">VaultTube</string>
+    <string name="app_name">SpotyRip</string>
     <string name="app_theme">Тема оформления</string>
     <string name="apply_speed_temporarily">Применить временно для этого файла</string>
     <string name="skip_silence">Пропускать тишину</string>
@@ -296,7 +296,7 @@
     <string name="unknown_track">Неизвестный трек</string>
     <string name="unlock_player_prompt">Разблокируйте плеер для выхода</string>
     <string name="up_next">Далее</string>
-    <string name="version_format">O Media Player v:%1$s</string>
+    <string name="version_format">SpotyRip v:%1$s</string>
     <string name="video_badge">ВИДЕО</string>
     <string name="video_info">Информация о видео</string>
     <string name="video_playback_default_title">Воспроизведение видео</string>
@@ -386,7 +386,7 @@
     <string name="no_locked_items">Нет заблокированных объектов</string>
     <string name="action_unlock_all">Разблокировать все</string>
     <string name="app_locked_title">Приложение заблокировано</string>
-    <string name="app_locked_subtitle">Авторизуйтесь для доступа к O Media Player</string>
+    <string name="app_locked_subtitle">Авторизуйтесь для доступа к SpotyRip</string>
     <string name="locked_item_prompt">Требуется авторизация для доступа к этому объекту</string>
     <string name="security_setup_required">Сначала задайте PIN-код или графический ключ в Настройках</string>
     <string name="search_settings">Поиск настроек…</string>
@@ -438,7 +438,7 @@
     <string name="section_app_icon">Значок приложения</string>
     <string name="settings_app_icon_desc">Настроить значок приложения на главном экране</string>
     <string name="app_icon_preview_title">Предпросмотр на главном экране</string>
-    <string name="app_icon_default">По умолчанию (Синий и Оранжевый)</string>
+    <string name="app_icon_default">SpotyRip</string>
     <string name="app_icon_blue">Океанский синий</string>
     <string name="app_icon_orange">Яркий оранжевый</string>
     <string name="app_icon_green">Изумрудно-зеленый</string>

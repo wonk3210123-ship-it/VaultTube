@@ -14,8 +14,8 @@ android {
         applicationId = "com.vaulttube.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 11
-        versionName = "1.9.0"
+        versionCode = 12
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -66,6 +66,17 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        screenshotTests.create("screenshotTest") {
+            engineVersion = "0.0.1-alpha16"
+            targetVariants.add("debug")
+            dependencies {
+                implementation(libs.androidx.compose.ui.tooling)
+                implementation("com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha16")
+            }
+        }
+    }
     lint {
         abortOnError = false
     }
@@ -73,6 +84,12 @@ android {
 
 baselineProfile {
     saveInSrc = true
+}
+
+androidComponents {
+    beforeVariants(selector().all()) { variant ->
+        (variant as com.android.build.api.variant.HasUnitTestBuilder).enableUnitTest = true
+    }
 }
 
 dependencies {

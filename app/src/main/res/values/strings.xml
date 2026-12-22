@@ -56,7 +56,7 @@
     <string name="added_folder_to_playlist">Added folder to playlist</string>
     <string name="added_to_playlist">Added to playlist</string>
     <string name="album_art">Album Art</string>
-    <string name="app_name">VaultTube</string>
+    <string name="app_name">SpotyRip</string>
     <string name="app_theme">App Theme</string>
     <string name="apply_speed_temporarily">Apply temporarily for this media</string>
     <string name="skip_silence">Skip silence</string>
@@ -100,6 +100,8 @@
     <string name="dialog_exit_title">Exit App</string>
     <string name="dynamic_color">Dynamic Color</string>
     <string name="dynamic_color_sub">Use Material You colors from your wallpaper</string>
+    <string name="artwork_color">Cover colors</string>
+    <string name="artwork_color_sub">Tint the interface with colors from the current artwork</string>
     <string name="equalizer">Equalizer</string>
     <string name="error_decoder">Decoder error</string>
     <string name="error_file_not_found">File not found</string>
@@ -306,7 +308,7 @@
     <string name="unknown_track">Unknown Track</string>
     <string name="unlock_player_prompt">Unlock the player to exit</string>
     <string name="up_next">Up Next</string>
-    <string name="version_format">O Media Player v:%1$s</string>
+    <string name="version_format">SpotyRip v:%1$s</string>
     <string name="video_badge">VIDEO</string>
     <string name="video_info">Video Information</string>
     <string name="video_playback_default_title">Video Playback</string>
@@ -396,7 +398,7 @@
     <string name="no_locked_items">No locked items found</string>
     <string name="action_unlock_all">Unlock All</string>
     <string name="app_locked_title">Application Locked</string>
-    <string name="app_locked_subtitle">Authenticate to access O Media Player</string>
+    <string name="app_locked_subtitle">Authenticate to access SpotyRip</string>
     <string name="locked_item_prompt">Authentication required to access this item</string>
     <string name="security_setup_required">Please set a PIN code or pattern in Settings first</string>
     <string name="search_settings">Search settings…</string>
@@ -448,7 +450,7 @@
     <string name="section_app_icon">App Icon</string>
     <string name="settings_app_icon_desc">Customize the application icon on the home screen</string>
     <string name="app_icon_preview_title">Home Screen Preview</string>
-    <string name="app_icon_default">Default (Blue &amp; Orange)</string>
+    <string name="app_icon_default">SpotyRip</string>
     <string name="app_icon_blue">Ocean Blue</string>
     <string name="app_icon_orange">Vibrant Orange</string>
     <string name="app_icon_green">Emerald Green</string>
@@ -485,4 +487,19 @@
     <string name="seek_bar_preset_wavy">Wavy</string>
     <string name="seek_bar_preset_thin">Thin</string>
     <string name="seek_bar_preset_ondulated">Ondulated</string>
+    <string name="setting_nav_bar_labels">Navigation bar labels</string>
+    <string name="setting_nav_bar_labels_sub">Show the text under the bottom navigation bar icons</string>
+    <string name="setting_nav_bar_floating">Floating navigation bar</string>
+    <string name="setting_nav_bar_floating_sub">The bottom bar floats above the system area</string>
+    <string name="setting_haptics">Haptic feedback</string>
+    <string name="setting_haptics_sub">Vibrate when pressing player buttons and gestures</string>
+    <string name="setting_lyrics_respect_performer">Respect performer position</string>
+    <string name="setting_lyrics_respect_performer_sub">Align chorus and secondary voice lines according to their role</string>
+    <string name="setting_lyrics_font">Lyrics font</string>
+    <string name="setting_lyrics_font_sub">Font used in the lyrics dialog; falls back to the system font if unavailable</string>
+    <string name="setting_lyrics_font_custom">Font family (optional)</string>
+    <string name="lyrics_font_system">System</string>
+    <string name="lyrics_font_serif">Serif</string>
+    <string name="lyrics_font_monospace">Monospace</string>
+    <string name="lyrics_font_cursive">Cursive</string>
 </resources>

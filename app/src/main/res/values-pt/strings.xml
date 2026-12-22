@@ -49,7 +49,7 @@
     <string name="added_folder_to_playlist">Pasta adicionada à lista de reprodução</string>
     <string name="added_to_playlist">Adicionado à lista de reprodução</string>
     <string name="album_art">Arte do Álbum</string>
-    <string name="app_name">VaultTube</string>
+    <string name="app_name">SpotyRip</string>
     <string name="app_theme">Tema do Aplicativo</string>
     <string name="apply_speed_temporarily">Aplicar temporariamente para esta mídia</string>
     <string name="skip_silence">Pular silêncio</string>
@@ -296,7 +296,7 @@ Licenciado sob GNU GPL v3.0</string>
     <string name="unknown_track">Faixa Desconhecida</string>
     <string name="unlock_player_prompt">Desbloqueie o player para sair</string>
     <string name="up_next">A seguir</string>
-    <string name="version_format">O Media Player v:%1$s</string>
+    <string name="version_format">SpotyRip v:%1$s</string>
     <string name="video_badge">VÍDEO</string>
     <string name="video_info">Informações do Vídeo</string>
     <string name="video_playback_default_title">Reprodução de Vídeo</string>
@@ -386,7 +386,7 @@ Licenciado sob GNU GPL v3.0</string>
     <string name="no_locked_items">Nenhum item bloqueado encontrado</string>
     <string name="action_unlock_all">Desbloquear Tudo</string>
     <string name="app_locked_title">Aplicativo Bloqueado</string>
-    <string name="app_locked_subtitle">Autentique-se para acessar o O Media Player</string>
+    <string name="app_locked_subtitle">Autentique-se para acessar o SpotyRip</string>
     <string name="locked_item_prompt">Autenticação necessária para acessar este item</string>
     <string name="security_setup_required">Defina um código PIN ou padrão nas Configurações primeiro</string>
     <string name="search_settings">Pesquisar configurações…</string>
@@ -438,7 +438,7 @@ Licenciado sob GNU GPL v3.0</string>
     <string name="section_app_icon">Ícone do Aplicativo</string>
     <string name="settings_app_icon_desc">Personalizar o ícone do aplicativo na tela inicial</string>
     <string name="app_icon_preview_title">Prévia da Tela Inicial</string>
-    <string name="app_icon_default">Padrão (Azul e Laranja)</string>
+    <string name="app_icon_default">SpotyRip</string>
     <string name="app_icon_blue">Azul Oceano</string>
     <string name="app_icon_orange">Laranja Vibrante</string>
     <string name="app_icon_green">Verde Esmeralda</string>

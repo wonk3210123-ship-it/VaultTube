@@ -53,6 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -100,8 +101,9 @@ fun MusicNowPlayingScreen(
     }
 
     val artwork = currentItem?.mediaMetadata?.artworkUri
-    val artworkColors = com.mohamedaminelouati.oplayer.ui.theme.ArtworkColors
-        .rememberArtworkColors(artwork?.toString())
+    val artworkColors = if (com.mohamedaminelouati.oplayer.ui.theme.LocalArtworkColorsEnabled.current) {
+        com.mohamedaminelouati.oplayer.ui.theme.ArtworkColors.rememberArtworkColors(artwork?.toString())
+    } else null
     val tintPrimary = artworkColors?.first ?: MaterialTheme.colorScheme.primary
     val tintSecondary = artworkColors?.second ?: MaterialTheme.colorScheme.secondary
     val animatedTint by androidx.compose.animation.animateColorAsState(
@@ -169,6 +171,7 @@ fun MusicNowPlayingScreen(
     var volumeFraction by remember { mutableFloatStateOf(0f) }
     var showMoreSheet by remember { mutableStateOf(false) }
     var showQueueSheet by remember { mutableStateOf(false) }
+    var queueRefresh by remember { mutableIntStateOf(0) }
     var showSleepDialog by remember { mutableStateOf(false) }
     var showMetadataDialog by remember { mutableStateOf(false) }
     var editTitle by remember { mutableStateOf("") }
@@ -593,6 +596,7 @@ fun MusicNowPlayingScreen(
     if (showQueueSheet) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(onDismissRequest = { showQueueSheet = false }, sheetState = sheetState) {
+            queueRefresh
             val count = controller?.mediaItemCount ?: 0
             val currentIndex = controller?.currentMediaItemIndex ?: 0
             LazyColumn(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -607,20 +611,34 @@ fun MusicNowPlayingScreen(
                 items(count) { index ->
                     val item = controller?.getMediaItemAt(index)
                     val isCurrent = index == currentIndex
-                    Text(
-                        text = item?.mediaMetadata?.title?.toString() ?: "Pista ${index + 1}",
-                        color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                controller?.seekTo(index, 0L)
-                                showQueueSheet = false
-                            }
-                            .padding(vertical = 12.dp),
-                    )
+                    val removeItem: () -> Unit = {
+                        if (index in 0 until (controller?.mediaItemCount ?: 0)) {
+                            controller?.removeMediaItem(index)
+                            queueRefresh++
+                        }
+                    }
+                    com.mohamedaminelouati.oplayer.ui.feature.library.components.SwipeableMediaRow(
+                        onSwipeLeft = removeItem,
+                        onSwipeRight = removeItem,
+                        leftLabel = "Quitar de la cola",
+                        rightLabel = "Quitar de la cola",
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = item?.mediaMetadata?.title?.toString() ?: "Pista ${index + 1}",
+                            color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    controller?.seekTo(index, 0L)
+                                    showQueueSheet = false
+                                }
+                                .padding(vertical = 12.dp),
+                        )
+                    }
                 }
             }
         }

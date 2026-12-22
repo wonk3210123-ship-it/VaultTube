@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -779,9 +780,9 @@ fun YouTubeScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = if (musicMode) "YouTube Music" else "YouTube",
+                text = if (musicMode) "SpotyRip · YouTube Music" else "SpotyRip · YouTube",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onOpenDownloads) {
@@ -821,12 +822,12 @@ fun YouTubeScreen(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
+                            .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = profileInitial.take(1).uppercase(),
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                         )
@@ -854,25 +855,31 @@ fun YouTubeScreen(
             }
         }
 
-        androidx.compose.material3.ScrollableTabRow(
-            selectedTabIndex = state.selectedTab.coerceIn(0, visibleTabs.lastIndex),
-            edgePadding = 0.dp,
-            divider = {},
-            containerColor = androidx.compose.ui.graphics.Color.Transparent,
-            indicator = { tabPositions ->
-                val index = state.selectedTab.coerceIn(0, tabPositions.lastIndex)
-                androidx.compose.material3.TabRowDefaults.SecondaryIndicator(
-                    modifier = Modifier.tabIndicatorOffset(tabPositions[index]),
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            },
+        // SpotyRip: pestanas como chips tipo pildora (activo crema / texto bordo).
+        androidx.compose.foundation.lazy.LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(vertical = 6.dp),
         ) {
-            visibleTabs.forEachIndexed { index, label ->
-                androidx.compose.material3.Tab(
-                    selected = state.selectedTab == index,
-                    onClick = { state.selectedTab = index },
-                    text = { Text(label) },
-                )
+            itemsIndexed(visibleTabs) { index, label ->
+                val selected = state.selectedTab == index
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50.dp))
+                        .background(
+                            if (selected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+                        )
+                        .clickable { state.selectedTab = index }
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selected) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
 

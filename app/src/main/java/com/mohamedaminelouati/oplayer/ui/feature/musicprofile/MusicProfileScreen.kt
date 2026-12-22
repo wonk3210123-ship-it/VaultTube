@@ -173,7 +173,7 @@ fun MusicProfileScreen(
                         if (profile.genres.isNotEmpty()) {
                             profile.genres.joinToString(" · ")
                         } else {
-                            "Lo que escuchas en VaultTube"
+                            "Lo que escuchas en SpotyRip"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -518,7 +518,7 @@ private fun MusicDnaCard(
                 Column(modifier = Modifier.padding(start = 12.dp)) {
                     Text("Tu ADN musical", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        "Calculado con lo que suena en VaultTube",
+                        "Calculado con lo que suena en SpotyRip",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -701,7 +701,7 @@ private fun StoryDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF071A18))) {
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
@@ -709,7 +709,7 @@ private fun StoryDialog(
                 val page = pages[index]
                 val gradient = when (page) {
                     is StoryPage.Artist -> colorsFor(page.artist.name)
-                    else -> listOf(Color(0xFF1B1035), Color(0xFF4A1D6E))
+                    else -> listOf(Color(0xFF6C151E), Color(0xFF0F3D3A))
                 }
                 Box(
                     modifier = Modifier

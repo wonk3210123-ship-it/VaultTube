@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="SpotyRip">
+  <!-- SpotyRip mark: vinilo con corte diagonal ("rip") y boton de reproduccion.
+       Colores de la paleta: Bordo #6C151E, Green #0F3D3A, Cream #F5DABF. -->
+  <rect width="256" height="256" rx="68" fill="#6C151E"/>
+  <circle cx="128" cy="128" r="66" fill="none" stroke="#F5DABF" stroke-width="15"/>
+  <circle cx="128" cy="128" r="43" fill="#0F3D3A"/>
+  <path d="M116 105 Q116 99 121.5 102 L148.5 120.5 Q154 124 148.5 127.5 L121.5 146 Q116 149 116 143 Z" fill="#F5DABF"/>
+  <!-- Muesca diagonal que abre el anillo (el "rip") -->
+  <rect x="148" y="73" width="54" height="16" rx="8" fill="#6C151E" transform="rotate(45 175 81)"/>
+</svg>

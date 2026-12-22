@@ -135,6 +135,7 @@ class MainActivity : FragmentActivity() {
 
             val appTheme by themeViewModel.theme.collectAsState()
             val dynamicColor by themeViewModel.dynamicColor.collectAsState()
+            val artworkColorEnabled by themeViewModel.artworkColor.collectAsState()
             val appIconPrimary by themeViewModel.appIconPrimaryColor.collectAsState()
             val appIconSecondary by themeViewModel.appIconSecondaryColor.collectAsState()
             val backgroundImageUri by themeViewModel.backgroundImageUri.collectAsState()
@@ -158,7 +159,7 @@ class MainActivity : FragmentActivity() {
                 .collectAsStateWithLifecycle().value
                 ?.mediaMetadata?.artworkUri?.toString()
             val artworkPalette = com.mohamedaminelouati.oplayer.ui.theme.ArtworkColors
-                .rememberArtworkColors(artworkUri)
+                .rememberArtworkColors(if (artworkColorEnabled) artworkUri else null)
             
             val isDarkTheme = when (appTheme) {
                 com.mohamedaminelouati.oplayer.data.AppTheme.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
@@ -214,9 +215,7 @@ class MainActivity : FragmentActivity() {
                     OMediaPlayerTheme(
                         appTheme = appTheme,
                         dynamicColor = dynamicColor,
-                        oledBlack = androidx.compose.runtime.remember {
-                            com.mohamedaminelouati.oplayer.ui.theme.isLikelyAmoledScreen(this@MainActivity)
-                        },
+                        oledBlack = false,
                         textTruncationMode = textTruncationMode,
                         savePositionOnQuit = savePositionOnQuit,
                         showHistoryDate = showHistoryDate,
@@ -225,7 +224,8 @@ class MainActivity : FragmentActivity() {
                         lightPrimaryColor = androidx.compose.ui.graphics.Color(lightPrimaryColor),
                         lightSecondaryColor = androidx.compose.ui.graphics.Color(lightSecondaryColor),
                         artworkPrimary = artworkPalette?.first,
-                        artworkSecondary = artworkPalette?.second
+                        artworkSecondary = artworkPalette?.second,
+                        artworkColorsEnabled = artworkColorEnabled
                     ) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
@@ -300,7 +300,8 @@ class MainActivity : FragmentActivity() {
                                     sharedTransitionScope = this@SharedTransitionLayout,
                                     animatedVisibilityScope = this@composable,
                                     isDarkTheme = isDarkTheme,
-                                    initialTab = homeTab
+                                    initialTab = homeTab,
+                                    artworkColorEnabled = artworkColorEnabled
                                 )
                             }
                             composable(
@@ -442,6 +443,12 @@ class MainActivity : FragmentActivity() {
                                             popUpTo(Screen.AudioPlayer.route) { inclusive = true }
                                         }
                                     },
+                                    onSectionSelected = { target ->
+                                        navController.previousBackStackEntry
+                                            ?.savedStateHandle
+                                            ?.set("section", AppSection.indexOf(target))
+                                        navController.popBackStack()
+                                    },
                                     onAudioTransition = { newAudioUri ->
                                         navController.navigate(Screen.AudioPlayer.createRoute(newAudioUri)) {
                                             popUpTo(Screen.AudioPlayer.route) { inclusive = true }
@@ -461,14 +468,29 @@ class MainActivity : FragmentActivity() {
                                 val remoteUrl = remote?.url.orEmpty()
                                 LaunchedEffect(remoteUrl) {
                                     if (remoteUrl.isNotBlank()) {
+                                        val currentUri = playbackConnection.mediaController.value
+                                            ?.currentMediaItem?.localConfiguration?.uri?.toString()
+                                        if (currentUri == remoteUrl) return@LaunchedEffect
                                         val handoff = com.mohamedaminelouati.oplayer.media.RemoteQueueHandoff.take()
                                         if (handoff != null && handoff.first.size > 1) {
+                                            com.mohamedaminelouati.oplayer.media.RemoteNowPlaying.set(handoff.first)
                                             playbackConnection.playRemoteQueue(
                                                 items = handoff.first,
                                                 startIndex = handoff.second,
                                                 isVideo = !(remote?.isMusic ?: false),
                                             )
                                         } else {
+                                            com.mohamedaminelouati.oplayer.media.RemoteNowPlaying.set(
+                                                listOf(
+                                                    com.mohamedaminelouati.oplayer.media.RemoteItem(
+                                                        url = remoteUrl,
+                                                        title = remote?.title.orEmpty(),
+                                                        artist = remote?.artist,
+                                                        artworkUrl = remote?.artworkUrl,
+                                                        mediaId = remote?.videoId?.let { "vaulttube://youtube/$it" },
+                                                    )
+                                                )
+                                            )
                                             playbackConnection.playRemote(
                                                 url = remoteUrl,
                                                 title = remote?.title,
@@ -486,6 +508,8 @@ class MainActivity : FragmentActivity() {
                                 }
                                 val activity = this@MainActivity
                                 val remoteVm: VideoViewModel = hiltViewModel(activity)
+                                // Mantiene suscrito Auto-PiP mientras se ve el reproductor.
+                                val autoPipSubscribed by remoteVm.autoPip.collectAsStateWithLifecycle()
                                 videoViewModel = remoteVm
                                 VideoPlayerScreen(
                                     videoUri = remoteUrl,
@@ -511,6 +535,12 @@ class MainActivity : FragmentActivity() {
                                             }
                                         }
                                     },
+                                    onSectionSelected = { target ->
+                                        navController.previousBackStackEntry
+                                            ?.savedStateHandle
+                                            ?.set("section", AppSection.indexOf(target))
+                                        navController.popBackStack()
+                                    },
                                     onAudioTransition = { audioUri ->
                                         navController.navigate(Screen.AudioPlayer.createRoute(audioUri)) {
                                             popUpTo(Screen.Remote.route) { inclusive = true }
@@ -531,12 +561,24 @@ class MainActivity : FragmentActivity() {
                                     if (remoteUrl.isNotBlank()) {
                                         val handoff = com.mohamedaminelouati.oplayer.media.RemoteQueueHandoff.take()
                                         if (handoff != null && handoff.first.size > 1) {
+                                            com.mohamedaminelouati.oplayer.media.RemoteNowPlaying.set(handoff.first)
                                             playbackConnection.playRemoteQueue(
                                                 items = handoff.first,
                                                 startIndex = handoff.second,
                                                 isVideo = false,
                                             )
                                         } else {
+                                            com.mohamedaminelouati.oplayer.media.RemoteNowPlaying.set(
+                                                listOf(
+                                                    com.mohamedaminelouati.oplayer.media.RemoteItem(
+                                                        url = remoteUrl,
+                                                        title = remote?.title.orEmpty(),
+                                                        artist = remote?.artist,
+                                                        artworkUrl = remote?.artworkUrl,
+                                                        mediaId = remote?.videoId?.let { "vaulttube://youtube/$it" },
+                                                    )
+                                                )
+                                            )
                                             playbackConnection.playRemote(
                                                 url = remoteUrl,
                                                 title = remote?.title,
@@ -680,7 +722,8 @@ fun MainScreen(
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     isDarkTheme: Boolean,
-    initialTab: com.mohamedaminelouati.oplayer.ui.feature.library.MediaTab? = null
+    initialTab: com.mohamedaminelouati.oplayer.ui.feature.library.MediaTab? = null,
+    artworkColorEnabled: Boolean = false
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -784,20 +827,42 @@ fun MainScreen(
                             navController.navigate(Screen.AudioPlayer.createRoute(uri))
                         },
                         onVideoClick = { uri ->
-                            navController.navigate(Screen.Player.createRoute(uri))
+                            if (uri.startsWith("http://") || uri.startsWith("https://")) {
+                                val meta = currentMediaItem?.mediaMetadata
+                                val queueIndex = playbackConnection.mediaController.value?.currentMediaItemIndex ?: 0
+                                val queueItem = com.mohamedaminelouati.oplayer.media.RemoteNowPlaying.itemAt(queueIndex)
+                                val videoId = queueItem?.mediaId
+                                    ?.takeIf { it.startsWith("vaulttube://youtube/") }
+                                    ?.removePrefix("vaulttube://youtube/")
+                                    ?: currentMediaItem?.mediaId
+                                        ?.takeIf { it.startsWith("vaulttube://youtube/") }
+                                        ?.removePrefix("vaulttube://youtube/")
+                                navController.navigate(
+                                    Screen.Remote.createRoute(
+                                        url = uri,
+                                        title = queueItem?.title?.takeIf { it.isNotBlank() }
+                                            ?: meta?.title?.toString(),
+                                        artist = queueItem?.artist ?: meta?.artist?.toString(),
+                                        artworkUrl = queueItem?.artworkUrl ?: meta?.artworkUri?.toString(),
+                                        videoId = videoId,
+                                    )
+                                )
+                            } else {
+                                navController.navigate(Screen.Player.createRoute(uri))
+                            }
                         }
                     )
                 }
                 androidx.compose.foundation.layout.Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(2.dp)
+                        .height(1.dp)
                         .background(
                             androidx.compose.ui.graphics.Brush.horizontalGradient(
                                 listOf(
-                                    MaterialTheme.colorScheme.primary,
-                                    MaterialTheme.colorScheme.tertiary,
-                                    MaterialTheme.colorScheme.secondary,
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
                                 )
                             )
                         )
@@ -818,7 +883,7 @@ fun MainScreen(
         val playerArtwork = currentMediaItem?.mediaMetadata?.artworkUri
         val artworkPalette = com.mohamedaminelouati.oplayer.ui.theme.ArtworkColors
             .rememberArtworkPalette(playerArtwork?.toString())
-        if (playerArtwork != null) {
+        if (playerArtwork != null && artworkColorEnabled) {
             val tintA = artworkPalette?.first ?: MaterialTheme.colorScheme.primary
             val tintB = artworkPalette?.second ?: MaterialTheme.colorScheme.tertiary
             coil.compose.AsyncImage(

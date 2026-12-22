@@ -69,6 +69,7 @@ fun AudioPlayerScreen(
     onBack: () -> Unit,
     onVideoTransition: (String) -> Unit = {},
     onAudioTransition: (String) -> Unit = {},
+    onSectionSelected: (com.mohamedaminelouati.oplayer.ui.navigation.AppSection) -> Unit = {},
     initialPosition: Long = -1L
 ) {
     var showMoreOptions by remember { mutableStateOf(false) }
@@ -88,6 +89,9 @@ fun AudioPlayerScreen(
     var abLoopStart by remember { mutableStateOf<Long?>(null) }
     var abLoopEnd by remember { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
+    val lyricsPrefs = remember { com.mohamedaminelouati.oplayer.data.ThemePreferences(context) }
+    val lyricsRespectPerformer by lyricsPrefs.lyricsRespectPerformer.collectAsStateWithLifecycle(initialValue = false)
+    val lyricsFont by lyricsPrefs.lyricsFont.collectAsStateWithLifecycle(initialValue = "")
     val bookmarkDao = remember { com.mohamedaminelouati.oplayer.data.AppDatabase.getDatabase(context).appDao() }
     val bookmarks by remember(audioUri) { bookmarkDao.getBookmarksFlow(audioUri) }
         .collectAsStateWithLifecycle(initialValue = emptyList())
@@ -626,6 +630,8 @@ fun AudioPlayerScreen(
             currentPositionMs = currentPosition,
             loading = lyricsLoading,
             onDismiss = { showLyricsDialog = false },
+            respectPerformer = lyricsRespectPerformer,
+            fontFamily = resolveLyricsFontFamily(lyricsFont),
         )
     }
 
@@ -741,7 +747,7 @@ fun AudioPlayerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(MaterialTheme.colorScheme.background)
             .pointerInput(Unit) {
                 detectDragGestures(
                     onDragStart = { offset ->
@@ -803,7 +809,7 @@ fun AudioPlayerScreen(
     val controlsStyle = if (controlsStyleRaw == "compact") ControlsStyle.COMPACT else ControlsStyle.CLASSIC
 
         Scaffold(
-            containerColor = Color.Black,
+            containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     AudioPlayerTopBar(
@@ -984,6 +990,7 @@ fun AudioPlayerScreen(
                     viewModel.setRepeatMode(next)
                 },
                 onSeekTo = { target -> controller?.seekTo(target) },
+                onSectionSelected = onSectionSelected,
                 videoMode = videoMode,
                 videoAvailable = controller?.currentMediaItem?.let {
                     com.mohamedaminelouati.oplayer.util.MediaUtils.isVideoMediaItem(it)

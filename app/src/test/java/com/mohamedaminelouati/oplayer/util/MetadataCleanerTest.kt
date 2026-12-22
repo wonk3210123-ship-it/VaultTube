@@ -88,6 +88,22 @@ class MetadataCleanerTest {
     }
 
     @Test
+    fun decodesDoubleEscapedHtmlEntities() {
+        assertEquals(
+            "Dices (Remix) (feat. Arcangel & Wisin)",
+            MetadataCleaner.clean("Dices (Remix) (feat. Arcangel &amp;amp; Wisin) [251].mp3"),
+        )
+        assertEquals("A & B & C", MetadataCleaner.clean("A &amp;amp; B &amp; C"))
+        assertEquals("Rock & Roll", MetadataCleaner.clean("Rock &amp;amp;amp; Roll"))
+    }
+
+    @Test
+    fun cleanArtistDecodesHtmlEntities() {
+        assertEquals("Simon & Garfunkel", MetadataCleaner.cleanArtist("Simon &amp; Garfunkel"))
+        assertEquals("AC/DC & Co", MetadataCleaner.cleanArtist("AC/DC &amp;amp; Co"))
+    }
+
+    @Test
     fun emptyAfterCleaningFallsBack() {
         assertEquals("Pista sin título", MetadataCleaner.clean("[251].mp3"))
         assertEquals("Pista sin título", MetadataCleaner.clean("AUD-.mp3"))

@@ -1,0 +1,22 @@
+EVIDENCIA RELEASE SpotyRip 2.0.0 (2026-12-21)
+
+== Compilacion y pruebas ==
+- compileDebugKotlin: BUILD SUCCESSFUL
+- testDebugUnitTest: BUILD SUCCESSFUL - 15 XML, 89 tests, 0 failures, 0 errors
+- assembleRelease: BUILD SUCCESSFUL (build-release2.log, 7m 57s)
+- APK: C:\Users\USER\VaultTube\app\build\outputs\apk\release\app-release.apk | bytes=6471989 | mtime=12/21/2026 22:41:23
+
+== Identidad ==
+- FontFamily.Default en Type.kt: 0
+- TTF Figtree: figtree_black.ttf, figtree_bold.ttf, figtree_extrabold.ttf, figtree_medium.ttf, figtree_regular.ttf, figtree_semibold.ttf
+- app_name SpotyRip en strings: 8/8
+- version_format SpotyRip en strings: 8/8
+- O Media Player/VaultTube en strings: 0
+- dynamic_color default false: 1
+- artwork_color default false: 1
+- version: versionCode = 12 | versionName = "2.0.0"
+
+== Git previo ==
+- git status --short lineas: 86
+- trabajo previo SOL-053..056 presente (sin checkout/reset/stash)
+

@@ -141,13 +141,9 @@ fun HomeHeader(
                                 text = stringResource(R.string.app_name),
                                 style = MaterialTheme.typography.headlineSmall.copy(
                                     fontWeight = FontWeight.Black,
-                                    brush = Brush.linearGradient(
-                                        colors = listOf(
-                                            MaterialTheme.colorScheme.secondary,
-                                            MaterialTheme.colorScheme.primary
-                                        )
-                                    )
-                                )
+                                    letterSpacing = (-0.5).sp,
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -170,13 +166,13 @@ fun HomeHeader(
                         )
                     } else {
                         Box(
-                            modifier = avatarModifier.background(MaterialTheme.colorScheme.primary),
+                            modifier = avatarModifier.background(MaterialTheme.colorScheme.primaryContainer),
                             contentAlignment = Alignment.Center,
                         ) {
                             if (profile.name.isNotBlank()) {
                                 Text(
                                     text = profile.name.take(1).uppercase(),
-                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                 )
@@ -184,7 +180,7 @@ fun HomeHeader(
                                 Icon(
                                     imageVector = Icons.Default.Person,
                                     contentDescription = "Perfil",
-                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(20.dp),
                                 )
                             }

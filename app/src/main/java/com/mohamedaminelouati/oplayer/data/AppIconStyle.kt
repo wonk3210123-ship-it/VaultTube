@@ -15,8 +15,8 @@ enum class AppIconStyle(
         id = "default",
         titleRes = R.string.app_icon_default,
         aliasName = "com.mohamedaminelouati.oplayer.MainActivityDefault",
-        secondaryColor = Color(0xFF38BDF8),
-        primaryColor = Color(0xFFFF5500)
+        secondaryColor = Color(0xFF4A0E15),
+        primaryColor = Color(0xFF6C151E)
     ),
     ORANGE(
         id = "orange",
@@ -268,8 +268,8 @@ enum class AppIconStyle(
         fun fromId(id: String): AppIconStyle = entries.find { it.id == id } ?: DEFAULT
 
         fun findClosestStyle(primaryInt: Int, secondaryInt: Int): AppIconStyle {
-            val exactDefault = primaryInt == com.mohamedaminelouati.oplayer.ui.theme.DefaultDarkPrimaryInt &&
-                    secondaryInt == com.mohamedaminelouati.oplayer.ui.theme.DefaultDarkSecondaryInt
+            val exactDefault = primaryInt == DEFAULT.primaryColor.toArgb() &&
+                    secondaryInt == DEFAULT.secondaryColor.toArgb()
             if (exactDefault) return DEFAULT
 
             val nonDefault = entries.filter { it != DEFAULT }

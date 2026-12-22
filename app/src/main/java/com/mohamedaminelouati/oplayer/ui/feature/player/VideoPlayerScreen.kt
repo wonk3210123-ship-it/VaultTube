@@ -23,6 +23,7 @@ import com.mohamedaminelouati.oplayer.data.PlaybackSpeedScope
 import com.mohamedaminelouati.oplayer.data.BrightnessScope
 import com.mohamedaminelouati.oplayer.media.PlaybackSource
 import com.mohamedaminelouati.oplayer.media.PlayerRepeatMode
+import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerAudioHeader
 import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin
 import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinActions
 import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinBody
@@ -550,9 +551,9 @@ fun VideoPlayerScreen(
     // SOL-2026-12-12-021: el boton de play y su acento siguen la piel elegida.
     val playerSkin by viewModel.playerSkin.collectAsStateWithLifecycle()
     val skinAccent = when (playerSkin) {
-        com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.GLASS -> Color(0xFF00E5FF)
-        com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.EDITORIAL -> Color(0xFFFF2D9B)
-        com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.SWISS -> Color(0xFFFF4D00)
+        com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.GLASS -> Color(0xFFF5DABF)
+        com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.EDITORIAL -> Color(0xFFF5DABF)
+        com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.SWISS -> Color(0xFFF5DABF)
     }
     val playButtonShape = if (playerSkin == com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.GLASS) {
         CircleShape
@@ -809,6 +810,8 @@ fun VideoPlayerScreen(
 
     var currentPosition by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
+    // A3 (SOL-044): tramo de buffer real que dibuja la barra unificada.
+    var bufferedFraction by remember { mutableFloatStateOf(0f) }
 
     
     var activeCenterAction by remember { mutableStateOf(CenterActionType.NONE) }
@@ -866,6 +869,9 @@ fun VideoPlayerScreen(
                 val pos = player.currentPosition
                 val dur = player.duration
                 if (dur > 0) duration = dur
+                bufferedFraction = if (dur > 0L) {
+                    (player.bufferedPosition.toFloat() / dur.toFloat()).coerceIn(0f, 1f)
+                } else 0f
                 if (!isDraggingSlider) {
                     if (pendingSeekPosition >= 0) {
                         if (System.currentTimeMillis() > seekGracePeriod || kotlin.math.abs(pos - pendingSeekPosition) < SEEK_TOLERANCE_MS) {
@@ -919,6 +925,40 @@ fun VideoPlayerScreen(
             }
             queriedName ?: fallbackVideoName
         }
+    }
+
+    // A3 (SOL-044): en YouTube Compartir manda el enlace del video, Me gusta es un
+    // corazon animado y el boton TV abre los ajustes de transmision del sistema.
+    val prefs = remember { com.mohamedaminelouati.oplayer.data.ThemePreferences(context) }
+    val seekBarStyle by prefs.seekBarStyle.collectAsStateWithLifecycle(initialValue = "line")
+    var isLikedRemote by remember(videoUri) { mutableStateOf(false) }
+    val shareRemoteVideo: () -> Unit = {
+        val link = remoteVideoId?.let { "https://www.youtube.com/watch?v=$it" } ?: playingUri
+        runCatching {
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, remoteTitle ?: videoName)
+                putExtra(Intent.EXTRA_TEXT, link)
+            }
+            context.startActivity(
+                Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+        controlsLastInteraction = System.currentTimeMillis()
+    }
+    val openCastSettings: () -> Unit = {
+        runCatching {
+            context.startActivity(
+                Intent("android.settings.CAST_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }.onFailure {
+            Toast.makeText(
+                context,
+                "Este teléfono no tiene ajustes de transmisión",
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+        controlsLastInteraction = System.currentTimeMillis()
     }
 
     if (isInPiPMode) {
@@ -1983,8 +2023,14 @@ fun VideoPlayerScreen(
 
         // Bloque B: en vertical manda la piel; los controles de arriba son los de video.
         if (!isLandscape) {
+            // A3: en YouTube el titulo sigue al elemento actual de la cola (Anterior/Siguiente).
+            val remoteDisplayTitle = com.mohamedaminelouati.oplayer.media.RemoteNowPlaying
+                .itemAt(currentMediaIndexState)?.title?.takeIf { it.isNotBlank() }
+                ?: currentMediaItem?.mediaMetadata?.title?.toString()
+                    ?.takeIf { it.isNotBlank() } ?: remoteTitle?.takeIf { it.isNotBlank() }
             val portraitState = PlayerSkinState(
-                title = remoteTitle?.takeIf { it.isNotBlank() } ?: videoName,
+                title = if (remoteVideoId != null) (remoteDisplayTitle ?: videoName)
+                else remoteTitle?.takeIf { it.isNotBlank() } ?: videoName,
                 subtitle = listOfNotNull(
                     remoteChannel?.takeIf { it.isNotBlank() },
                     remoteViews?.takeIf { it.isNotBlank() },
@@ -2013,6 +2059,11 @@ fun VideoPlayerScreen(
                 isMuted = isMuted,
                 isLocked = isLocked,
                 isRemoteVideo = remoteVideoId != null,
+                isFavorite = isLikedRemote,
+                showFavorite = remoteVideoId != null,
+                showModePill = remoteVideoId == null,
+                seekBarStyle = seekBarStyle,
+                bufferedFraction = bufferedFraction,
             )
             val portraitActions = PlayerSkinActions(
                 onPlayPause = {
@@ -2089,15 +2140,22 @@ fun VideoPlayerScreen(
                     isControlsVisible = false
                     controlsLastInteraction = System.currentTimeMillis()
                 },
+                onShare = if (remoteVideoId != null) shareRemoteVideo else shareCurrentVideo,
+                onOpenCast = openCastSettings,
+                onToggleFavorite = { isLikedRemote = !isLikedRemote },
             )
-            Column(modifier = Modifier.fillMaxSize()) {
-            PlayerSkinBody(
+            // A3 (SOL-044): el reproductor de YouTube se monta sobre el reproductor
+            // compartido estilo Metrolist; su apartado es el de la barra inferior de YouTube.
+            MetrolistPlayer(
                 skin = playerSkin,
                 state = portraitState,
                 actions = portraitActions,
-                modifier = Modifier.weight(1f),
+                section = AppSection.YOUTUBE,
+                onSectionSelected = onSectionSelected,
+                showSectionBar = remoteVideoId != null,
                 videoContent = { m -> playerSurface(m) },
-                topContent = {
+                header = {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -2113,7 +2171,8 @@ fun VideoPlayerScreen(
                             modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
                         ) {
                             Text(
-                                text = remoteTitle?.takeIf { it.isNotBlank() } ?: videoName,
+                                text = if (remoteVideoId != null) (remoteDisplayTitle ?: videoName)
+                                else remoteTitle?.takeIf { it.isNotBlank() } ?: videoName,
                                 color = Color.White,
                                 style = if (remoteVideoId == null) MaterialTheme.typography.titleLarge
                                 else MaterialTheme.typography.titleSmall,
@@ -2266,25 +2325,17 @@ fun VideoPlayerScreen(
                             )
                         }
                     }
+                        // Pildora Cancion | Video y boton TV compartidos con el reproductor de musica.
+                        if (remoteVideoId != null) {
+                            PlayerAudioHeader(
+                                state = portraitState,
+                                actions = portraitActions,
+                                accent = skinAccent,
+                            )
+                        }
+                    }
                 },
             )
-            // Bloque B4: la barra de secciones sigue visible fuera de pantalla completa.
-            // En el vídeo local la sustituye la barra de píldoras de la piel.
-            if (remoteVideoId != null) {
-                SectionBottomBar(
-                    section = AppSection.PLAYER,
-                    items = listOf(
-                        SectionBarItem("Reproductor", Icons.Default.PlayArrow),
-                        SectionBarItem("YouTube", Icons.Default.SmartDisplay),
-                        SectionBarItem("YT Music", Icons.Default.MusicNote),
-                        SectionBarItem("Mi música", Icons.Default.Person),
-                    ),
-                    selectedIndex = 0,
-                    onItemSelected = { index -> onSectionSelected(AppSection.fromIndex(index)) },
-                    onLongPress = {},
-                )
-            }
-            }
         }
 
         if (showPlaybackSpeedDialog) {
@@ -2652,7 +2703,7 @@ private fun VideoSpeedPill(
         modifier = Modifier
             .padding(horizontal = 4.dp)
             .clip(RoundedCornerShape(50))
-            .background(Color(0xFF1E1E26))
+            .background(Color(0xFF0F3D3A))
             .combinedClickable(
                 onClick = onCycleSpeed,
                 onLongClick = onOpenSpeedDialog,

@@ -252,7 +252,7 @@ fun AudioEqualizerDialog(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Presets VaultTube", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text("Presets SpotyRip", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),

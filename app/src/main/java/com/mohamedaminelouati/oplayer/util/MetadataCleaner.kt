@@ -24,14 +24,21 @@ object MetadataCleaner {
     // Bloques numéricos largos que quedan de fechas/horas de grabación.
     private val numericStamp = Regex("\\b\\d{6,}\\b")
 
-    private fun unescapeHtml(value: String): String = value
-        .replace("&amp;", "&")
-        .replace("&quot;", "\"")
-        .replace("&#39;", "'")
-        .replace("&apos;", "'")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&nbsp;", " ")
+    private fun unescapeHtml(value: String): String {
+        var current = value
+        while (true) {
+            val next = current
+                .replace("&amp;", "&")
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&apos;", "'")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&nbsp;", " ")
+            if (next == current) return current
+            current = next
+        }
+    }
 
     fun clean(rawName: String?, fallbackTitle: String = "Pista sin título"): String {
         val original = rawName?.trim().orEmpty()
@@ -74,7 +81,7 @@ object MetadataCleaner {
     }
 
     fun cleanArtist(rawArtist: String?, fallback: String = "Artista desconocido"): String {
-        val artist = rawArtist?.trim().orEmpty()
+        val artist = unescapeHtml(rawArtist?.trim().orEmpty())
         if (artist.isBlank() || artist == "<unknown>" || artist.equals("unknown", true)) return fallback
         return artist
     }

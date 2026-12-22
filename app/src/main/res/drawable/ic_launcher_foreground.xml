@@ -1,57 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Logo VaultTube: una boveda que tambien es disco de vinilo.
-
-  Tres lecturas en un solo simbolo:
-    - circulo con surcos concentricos  -> disco
-    - corte en V                       -> la V de Vault
-    - punto central                    -> el eje del disco / la cerradura
-
-  Los circulos se construyen con dos arcos de media vuelta (de arriba abajo y de
-  vuelta). Un solo arco con inicio y fin casi iguales puede degenerar segun el
-  renderizador, asi que se evita.
-
-  Todo cabe dentro del circulo seguro de 66 dp (radio 33 desde 54,54) para que el
-  mask adaptativo circular y el squircle no lo recorten.
--->
+<!-- SpotyRip: vinilo con corte diagonal ("rip") y boton de reproduccion.
+     Todo cabe dentro del circulo seguro de 66 dp (radio 33 desde 54,54). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Surco exterior (radio 25) -->
+    <!-- Anillo de vinilo con muesca diagonal arriba a la derecha -->
     <path
-        android:pathData="M54,29 A25,25 0 0,1 54,79 A25,25 0 0,1 54,29 Z"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="2.2"
-        android:strokeAlpha="0.40"
+        android:pathData="M77.73,44.65 A25.5,25.5 0 1,1 63.35,30.27"
+        android:strokeColor="#F5DABF"
+        android:strokeWidth="6.33"
+        android:strokeLineCap="round"
         android:fillColor="@android:color/transparent" />
 
-    <!-- Surco interior (radio 18) -->
+    <!-- Disco interior verde -->
     <path
-        android:pathData="M54,36 A18,18 0 0,1 54,72 A18,18 0 0,1 54,36 Z"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="1.8"
-        android:strokeAlpha="0.26"
-        android:fillColor="@android:color/transparent" />
+        android:fillColor="#0F3D3A"
+        android:pathData="M54,35.86 A18.14,18.14 0 1,1 54,72.14 A18.14,18.14 0 1,1 54,35.86 Z" />
 
-    <!-- Brazo izquierdo de la V -->
+    <!-- Play crema -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M37.5,43 L46.2,43 L58.4,67 L51.4,67 Z" />
-
-    <!-- Brazo derecho de la V -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M70.5,43 L61.8,43 L49.6,67 L56.6,67 Z" />
-
-    <!-- Punto central: eje del vinilo, con un hueco del color del fondo -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,52 A5,5 0 0,1 54,62 A5,5 0 0,1 54,52 Z" />
-    <path
-        android:fillColor="#1E4A63"
-        android:pathData="M54,55.2 A1.8,1.8 0 0,1 54,58.8 A1.8,1.8 0 0,1 54,55.2 Z" />
+        android:fillColor="#F5DABF"
+        android:pathData="M48.94,44.3 Q48.94,41.77 51.26,43.03 L62.65,50.84 Q64.97,52.31 62.65,53.79 L51.26,61.59 Q48.94,62.86 48.94,60.33 Z" />
 
 </vector>
