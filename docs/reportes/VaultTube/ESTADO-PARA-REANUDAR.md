@@ -176,4 +176,5 @@ adb shell cmd appops set com.vaulttube.app 10021 allow
 - **Capturas:** `capturas/2026-12-24-sol059/` (01–12, 15 y 21 del build final; 13–14 y 16–20 del build previo; 22–24 de la prueba de interruptores).
 - **Seguimientos menores (SOL-059 §5):** re-capturar 13/14 y 16–20; el badge de duración de 5 caracteres se parte en dos líneas; ajenos: títulos en Historial/mini/Cola, botón Volver de Descargas, bloqueo con PIN/patrón, letra de ÓXIDO no hallada en lrclib; probar bloqueo de carpetas, editar perfil y descarga real.
 - **SOL-058** queda `en-curso` con la aprobación literal registrada en su §5.
-- **Git:** commits `feat(ui): ...` + `docs(reportes): SOL-059` y push a `origin/master` (`wonk3210123-ship-it/VaultTube`).
+- **Release 2.0.1 publicado** (pedido por Hernán «sube el releases cuando termines»): `versionName 2.0.1` / `versionCode 13`, commit `716a7cc`, tag `v2.0.1`, APK firmado (CN=VaultTube, SHA-256 `881A…`), asset `SpotyRip-2.0.1.apk` en https://github.com/wonk3210123-ship-it/VaultTube/releases/tag/v2.0.1 · `CHANGELOG.md` actualizado.
+- **Git:** commits `feat(ui): ...` (`8e2ff64`), `docs(reportes): SOL-059`, `chore(release): SpotyRip 2.0.1` (`716a7cc`) + tag `v2.0.1` y push a `origin/master` (`wonk3210123-ship-it/VaultTube`).

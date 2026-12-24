@@ -2,7 +2,7 @@
 
 **Última actualización:** 2026-12-24
 **Repo:** `C:\Users\USER\VaultTube` · **Rama:** `master`
-**App de prueba:** Xiaomi 12 `cupid`, Android 13 · 2.0.0 (`versionCode 12`, build debug 11:47:58)
+**App de prueba:** Xiaomi 12 `cupid`, Android 13 · 2.0.0 (`versionCode 12`, build debug 11:47:58) · release **2.0.1** (`versionCode 13`) publicado
 **Pendientes por fase:** `PENDIENTES-POR-FASE-2026-12-11.md` · 177 puntos con casilla para marcar.
 
 ## Resumen
@@ -55,6 +55,10 @@
 > y 4 `[~]` con seguimientos menores en SOL-059 §5. Sin versión ni release nuevos. Recuento al
 > cierre: pendiente 6→5 y hecho 26→27 → **5 + 16 + 27 + 0 + 5 = 53**. SOL-058 queda `en-curso` con la
 > aprobación registrada en su §5.
+> **Release 2.0.1 (2026-12-24, misma sesión):** pedido por Hernán («sube el releases cuando
+> termines»). Versión `2.0.1` / `versionCode 13`; commit `716a7cc` + tag `v2.0.1`; `assembleRelease`
+> OK (6 471 989 B, firmado V2 CN=VaultTube, SHA-256 `881A…`); release publicado con asset
+> `SpotyRip-2.0.1.apk`: https://github.com/wonk3210123-ship-it/VaultTube/releases/tag/v2.0.1
 
 > Migración inicial desde `Desktop\HERNAN\VaultTube-DECISIONES-Y-ERRORES-2026-12-09.md`
 > (14 decisiones DEC, 12 errores ERR y 1 estudio visual). El documento original se conserva
@@ -116,7 +120,7 @@
 | SOL-2026-12-19-056 | 2026-12-19 | alta / Must | en-curso | Seguir trabajando en VaultTube (retomar tras reinicio: Y0/Y1 de SOL-055 y SOL-054) | `solicitudes/2026-12-19-056.md` |
 | SOL-2026-12-21-057 | 2026-12-21 | Must / alta | hecho | SpotyRip: paleta Bordo/Green/Cream, logo SVG recreado, nombre nuevo y Figtree — mockup de 5 pantallas + logo SVG entregados (C1–C8 evidenciados en `docs/diseno-spotirip/`, artefacto v2) y **aprobado por Hernán** («si me encanto», 2026-12-21) | `solicitudes/2026-12-21-057.md` |
 | SOL-2026-12-21-058 | 2026-12-21 | Must / alta | en-curso | «si vale» — implementación SpotyRip 2.0.0; reskin terminado y probado en el Xiaomi 12 (SOL-059); aprobación literal de Hernán «si vale cierralo» (2026-12-24); seguimientos menores en SOL-059 §5 | `solicitudes/2026-12-21-058.md` |
-| SOL-2026-12-24-059 | 2026-12-24 | Must / alta | hecho | «spotyrip» · «vaultube» · «Trabajar en un repo existente» · «la 1 pero la prueba la haremos despues termina de trabajar en esa actualizacion» — reskin terminado: 8 componentes SpotyRip, 0 colores duros heredados, 3 pieles con paleta, 6 defectos corregidos, builds 89/0, instalado 2.0.0/12 en el Xiaomi 12, capturas, aprobación «si vale cierralo» (3 seguimientos menores en §5) | `solicitudes/2026-12-24-059.md` |
+| SOL-2026-12-24-059 | 2026-12-24 | Must / alta | hecho | «spotyrip» · «vaultube» · «Trabajar en un repo existente» · «la 1 pero la prueba la haremos despues termina de trabajar en esa actualizacion» — reskin terminado: 8 componentes SpotyRip, 0 colores duros heredados, 3 pieles con paleta, 6 defectos corregidos, builds 89/0, instalado 2.0.0/12 en el Xiaomi 12, capturas, aprobación «si vale cierralo»; release **2.0.1** publicado (`v2.0.1`, `SpotyRip-2.0.1.apk`) | `solicitudes/2026-12-24-059.md` |
 
 ## Plan por bloques
 
