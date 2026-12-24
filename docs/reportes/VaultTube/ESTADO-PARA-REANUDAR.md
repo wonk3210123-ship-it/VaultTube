@@ -1,6 +1,6 @@
 # VaultTube — Punto de guardado para reanudar
 
-**Guardado:** 2026-12-16 19:47 · **Perfil:** Hernán
+**Último guardado:** 2026-12-24 · **Perfil:** Hernán
 **Repo:** `C:\Users\USER\VaultTube` · **Rama:** `master`
 **Expediente único:** `%USERPROFILE%\Desktop\HERNAN\Reportes\VaultTube\`
 **Plan vigente:** `PLAN-MAESTRO-VaultTube-2026-12-16.md` · **Tablero:** `REPORTES.md`
@@ -121,3 +121,59 @@ adb shell cmd appops set com.vaulttube.app 10021 allow
 - **Tablero tras el cierre:** 5 pendiente / 8 en-curso / 25 hecho / 0 bloqueado / 5 descartado (43 solicitudes).
 - **Siguiente:** **A3** — nuevo reproductor de YouTube inspirado en Metrolist, compartido con el de música (la diferencia es el apartado de la barra inferior). Anotado para A3: `Response code: 403` transitorio de `googlevideo` en un vídeo de YouTube (reprodujo al reintentar; el reproductor de YouTube no se toca en A2).
 - **Sin commit ni push en esta fase** (la fase 6 no toca código ni `versionCode`/`versionName`); lo hace el paso siguiente.
+
+---
+
+## 2026-12-18 (tarde/noche) — lote A3–A7 en curso, SOL-053 (`&amp;`) y tramo 0 aprobado
+
+- **Plan vigente:** `~/.commandcode/plans/vaulttube-plan-metrolist-2026-12-17.md` (abierto en VS Code; A1, A2 y A3 `[x]`; A5 6/7; A6/A7 con código hecho y verificación pendiente).
+- **SOL-052 (en-curso, 49 criterios):** lote A3+A5+A6+A7, sin versión.
+  - **A3: 16/16 `[x]`**, aprobado por Hernán («Aprobar A3 y seguir») y `[x]` en el plan.
+  - **A5: 6/7 `[x]`** (17, 18, 19, 20, 21, 23). **22 (háptica)** corregido en código (`Haptics.kt` con el `Vibrator` de la app, permiso `VIBRATE`, ajuste «Vibración al pulsar» en Ajustes > Apariencia) — falta instalar y reverificar.
+  - **A6 (24–29) y A7 (30–35):** código hecho y compila; verificación en dispositivo interrumpida (teléfono en uso) → pendiente.
+  - **Tramo 0 (43–47):** Hernán aprobó («el tramo 0 lo apruebo»; SOL-031 puntos 10 y 11 → «Sí a las 2»: bastan las 4 piezas y autoriza la Opción B). Falta la evidencia: capturas de teléfono (biblioteca, vertical/horizontal, feed), captura del panel *Compose Preview*, `git status` limpio tras el commit y confirmación del punto 9 de SOL-031.
+  - **APK debug del lote:** `app\build\outputs\apk\debug\app-debug.apk` compilado 21:19; `versionCode 11` / `versionName 1.9.0` sin tocar. Último instalado en el Xiaomi 12: `lastUpdateTime 2026-12-18 20:48:36` (sin las correcciones de háptica, mini reproductor y `&amp;`).
+- **Cambios de código SIN COMMIT:** 28 archivos modificados + 3 nuevos (`media/RemoteNowPlaying.kt`, `ui/common/MiniPlayerGestures.kt`, `ui/feature/player/MetrolistPlayer.kt`) — ver `git status`. `:app:compileDebugKotlin` y `:app:testDebugUnitTest` en verde.
+- **Correcciones de incidencias del día (sin verificar en teléfono):** píldora duplicada (`showModePill`), título de la cola en YouTube (`RemoteNowPlaying`), mini → reproductor compartido, Auto-PiP suscrito, gesto de portada (`pointerInput(Unit)` + `rememberUpdatedState`), háptica (criterio 22), tap del mini reproductor (`MiniPlayerGestures.kt`), título `videoplayback` en el mini (`titleOverride`), bug `&amp;` en títulos (`InnerTubeClient` + `MetadataCleaner` + tests unitarios nuevos).
+- **SOL-053 (en-curso):** bug `&amp;` arreglado y documentado; pendiente verificación en teléfono y aprobación.
+- **SOL-050 (en-curso):** código de la pantalla de prueba entregado en chat (archivo `ui/preview/PreviewSandbox.kt` ya en repo); falta que Hernán lo vea en Android Studio y apruebe.
+- **Teléfono:** desconectado de ADB al final (Hernán lo estaba usando). Ajustes restaurados: `accelerometer_rotation=1`, `user_rotation=0`, `Orientación del reproductor=Bloqueado`, `haptic_feedback_enabled=0`.
+- **Qué falta al retomar:**
+  1. Conectar el Xiaomi 12 (`7fa52416`), `adb install -r app\build\outputs\apk\debug\app-debug.apk`, reverificar A5-22 (háptica), verificar A6 (24–29) y A7 (30–35), pegar evidencia en SOL-052 §5 y marcar casillas.
+  2. Tramo 0: capturas (biblioteca, vertical/horizontal, feed) + panel *Compose Preview*; `git status` limpio tras el commit; confirmar punto 9 de SOL-031 (vio las 4 previews).
+  3. Cierre SOL-052: aprobación de Hernán (49) → `hecho`; copiar el expediente a `docs/reportes/VaultTube/`; **un solo commit + push** a `origin/master` (`wonk3210123-ship-it/VaultTube`) sin release ni cambio de versión; actualizar `REPORTES.md`, el plan y esta hoja.
+- **Frase para reanudar:** «VaultTube: lee SOL-052 §4/§5 y ESTADO-PARA-REANUDAR (2026-12-18 tarde); conecta el Xiaomi 12, instala el APK debug 21:19 y completa A5-22, A6 y A7; luego tramo 0 y commit».
+
+---
+
+## 2026-12-19 — SOL-054 (prueba en teléfono, parcial) y SOL-055 (Y0 réplica YouTube, en curso) — GUARDADO ANTES DE REINICIAR PC
+
+- **SOL-054** (`solicitudes/2026-12-19-054.md`, título «prueba todo en el telefono») — **parcial, en-curso**:
+  - APK debug compilado 11:23 (35 794 677 bytes) e instalado en `7fa52416` (`lastUpdateTime=2026-12-19 11:23:32`, `versionCode=11` / `1.9.0`).
+  - Verificado: **A5-22 háptica** (pulsar Anterior → `dumpsys vibrator_manager`: `uid: 10439, opPkg: com.vaulttube.app`, 20 ms; ajuste «Vibración al pulsar» capturado ON); **A6 24–29**; **A7 30–35**; §4 de SOL-052 actualizado en el **plan** (`A5`, `A6`, `A7` → `[x]`, con evidencia 2026-12-19 y nota «pendiente aprobación literal de Hernán (SOL-054)»).
+  - Evidencia en `estudios/capturas-2026-12-19/` (00–28 + `a6_*` grabaciones + dumps).
+  - **Incidencia abierta:** el mini reproductor de YouTube sigue mostrando `videoplayback` (screenshot 24/26) aunque el reproductor muestra el título correcto; `NowPlayingBar.titleOverride`/`RemoteNowPlaying` no surte efecto en ese caso — investigar (hipótesis: `currentMediaItem.mediaId` no es `vaulttube://youtube/…` en ese punto).
+  - Datos sueltos: YouTube crudo devuelve algún título con `& amp;` (dato de YouTube, no del app). Entidades numéricas `&#128184;` sin decodificar en títulos del feed (anotado).
+  - **Basura en el teléfono:** sigue activado «Respetar la posición del intérprete» ON y «Familia de fuente (opcional)» = `NoSuchFontXYZ` (de A7-34/35) — **restaurar** a OFF / «Sistema». `animator_duration_scale` ya restaurado a `1`.
+  - **Pendiente SOL-054:** aprobación literal de Hernán, pegar evidencia formal en SOL-052 §4/§5 y SOL-053, tramo 0 (capturas biblioteca/feed ya hay; vídeo vertical/horizontal desde `a3d_*`), copy expediente a `docs/reportes/`, commit + push.
+- **SOL-055** (`solicitudes/2026-12-19-055.md`, literal: «en el apartado de youtube quiero que tenga la experiencia tal cual la tiene youtube…») — **Y0 en curso**:
+  - Decisiones de Hernán: **Shorts incluido**; **por bloques**; **arrancar Y0 + Y1**; **cero publicidad** (no se replican tarjetas «Patrocinado»); **medir cada apartado (px→dp a 440 dpi) y documentar la acción de cada botón**.
+  - Capturas de la app oficial (`com.google.android.youtube`) en `estudios/capturas-2026-12-19-youtube-oficial/`: `01_inicio`, `02_inicio_feed`, `03_inicio_scroll2`, `04/05 mix`, `06_inicio_scroll`, `07` (anuncio pre-roll — se ignora), `08_watch_page`, `09_watch_controles`, `10_watch_descripcion`, `11_comentarios`, `11a_cerrado`, `12_compartir` (hecho, sin revisar).
+  - Mediciones ya tomadas del watch page (440 dpi → /2.75): reproductor `[0,87][1080,695]` = 393×221 dp (16:9); fila de acciones: youtuber avatar `[33,883][121,1015]` 32×48 dp, pill campanita `[143,907][298,995]` 56×32 dp, 5 botones 👍👎↗✨⋮ `113×132 px = 41×48 dp`; barra de tiempo `[0,643][1080,742]` 36 dp; chips cabecera 132 px = 48 dp; iconos cabecera 132×132 px = 48×48 dp; bottom nav ítems 270 px ancho.
+  - `uiautomator dump` **se cuelga** mientras hay vídeo/animación en pantalla: pausar el vídeo antes de dumpear (usar capturas para navegar). Helper: `scratchpad\tapnode.ps1` (toque por texto/desc; usado con la app oficial).
+  - **Falta de Y0:** terminar capturas/medidas de: hoja Compartir, menú ⋮ (Más acciones), 👍/👎 estados, mini reproductor (back a inicio), búsqueda (campo, sugerencias, recientes), resultados + filtros (Vídeos/Canales/Listas), canal (pestañas), Suscripciones, Shorts, Tú (Ver más tarde/Me gusta/playlists), notificaciones (campana 9+), menú de avatar/ajustes; gestos/animaciones (grabaciones). Escribir `estudios/2026-12-19-inv-007.md` con todo eso.
+  - **Y1 (Inicio/feed) NO iniciado** (ni código).
+  - **Telefóno ahora mismo:** en YouTube oficial, hoja «Compartir» abierta (captura 12 tomada), vídeo «10 Años de BATTLEFIELD 1» pausado/abierto.
+- **Frase para reanudar:** «VaultTube: lee SOL-055 y el ESTADO 2026-12-19; retoma Y0 de YouTube oficial (capturas 12_compartir en adelante) y luego Y1 feed; recuerda restaurar en el teléfono "Respetar la posición del intérprete" OFF y "Fuente de las letras" Sistema».**
+- **PC reiniciada por Hernán el 2026-12-19 (tras este guardado).** Nada en curso: sin builds, sin tareas de background.
+
+---
+
+## 2026-12-24 — SpotyRip 2.0.0: reskin cerrado (SOL-059 `hecho`)
+
+- **SOL-059** (`solicitudes/2026-12-24-059.md`) **`hecho`** con aprobación literal de Hernán «si vale cierralo». Reskin completo de SpotyRip 2.0.0 sobre `ui/`: `ui/theme/spotirip/SpotyRipKit.kt` (8 componentes), `SpotyRipComponents.kt` ampliado, 31 imports en 28 archivos, 0 `Color(0x` heredados fuera de exentos, hex a tokens, 3 pieles con paleta SpotyRip, contador Audios/Vídeos y fila de artista corregidos, 6 defectos visuales corregidos tras la prueba en dispositivo.
+- **Builds:** `:app:compileDebugKotlin` OK, `:app:testDebugUnitTest` 89/0, `:app:assembleDebug` OK (33 197 526 B, 11:47:36). APK debug 2.0.0 (`versionCode 12`) instalado en el Xiaomi 12 por USB `7fa52416` (`lastUpdateTime=2026-12-24 11:47:58`). Sin versión ni release nuevos (P-1).
+- **Capturas:** `capturas/2026-12-24-sol059/` (01–12, 15 y 21 del build final; 13–14 y 16–20 del build previo; 22–24 de la prueba de interruptores).
+- **Seguimientos menores (SOL-059 §5):** re-capturar 13/14 y 16–20; el badge de duración de 5 caracteres se parte en dos líneas; ajenos: títulos en Historial/mini/Cola, botón Volver de Descargas, bloqueo con PIN/patrón, letra de ÓXIDO no hallada en lrclib; probar bloqueo de carpetas, editar perfil y descarga real.
+- **SOL-058** queda `en-curso` con la aprobación literal registrada en su §5.
+- **Git:** commits `feat(ui): ...` + `docs(reportes): SOL-059` y push a `origin/master` (`wonk3210123-ship-it/VaultTube`).

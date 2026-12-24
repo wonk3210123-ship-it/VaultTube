@@ -1,8 +1,8 @@
 # Reportes — VaultTube
 
-**Última actualización:** 2026-12-21
+**Última actualización:** 2026-12-24
 **Repo:** `C:\Users\USER\VaultTube` · **Rama:** `master`
-**App de prueba:** Xiaomi 12 `cupid`, Android 13 · 1.9.0 (`versionCode 11`)
+**App de prueba:** Xiaomi 12 `cupid`, Android 13 · 2.0.0 (`versionCode 12`, build debug 11:47:58)
 **Pendientes por fase:** `PENDIENTES-POR-FASE-2026-12-11.md` · 177 puntos con casilla para marcar.
 
 ## Resumen
@@ -11,7 +11,7 @@
 |---|---|
 | pendiente | 5 |
 | en-curso | 16 |
-| hecho | 26 |
+| hecho | 27 |
 | bloqueado | 0 |
 | descartado | 5 |
 
@@ -44,6 +44,17 @@
 > Recuento al 2026-12-21 tras registrar SOL-058 (pendiente suma 1): **6 + 15 + 26 + 0 + 5 = 52**.
 > **SOL-058 (2026-12-21): en-curso** — implementación SpotyRip 2.0.0 en código (paleta/Figtree/logo/nombre/tema DARK, rediseño visual, switches de portada y color dinámico), `compileDebugKotlin` OK, `testDebugUnitTest` 89/0, `assembleRelease` OK (`versionCode 12`); release en publicación; pruebas en teléfono omitidas por Hernán; aprobación final pendiente → **5 + 16 + 26 + 0 + 5 = 52**.
 > **SOL-058 (2026-12-21, fase 4):** criterio de aceptación definido **antes** de ejecutar — **12 puntos verificables** en su §4, prioridad **Must / alta**, estado **pendiente**. Incorporadas las respuestas de Hernán (2026-12-21) en su §2.1, que **cierran P-1** (se mantienen las 4 secciones con la barra inferior rediseñada; Inicio/Buscar/Biblioteca dentro de Reproduciendo), **P-2** (`AppTheme.DARK` de fábrica; ambos temas con paleta SpotyRip) y **P-3** (`version_format` = «SpotyRip v:%1$s» en los 8 locales); confirmada la paleta «Solo SpotyRip» (`dynamicColor` y `artwork_color` default `false`, reactivables en Ajustes) y la **Opción A** como estrategia. Recuento sin cambios: **6 + 15 + 26 + 0 + 5 = 52** (sigue `pendiente`).
+> **SOL-2026-12-24-059 (2026-12-24, registrada):** texto literal «spotyrip» · «vaultube» · «Trabajar en un repo existente»; prioridad **pendiente de definir**, estado **pendiente**. Solo cabecera y texto literal; §2–§6 pendientes de las fases siguientes.
+> Recuento al 2026-12-24 tras registrar SOL-059 (pendiente suma 1): **6 + 16 + 26 + 0 + 5 = 53**.
+> **SOL-059 (2026-12-24, fase 6): `hecho`** — reskin terminado y probado en el Xiaomi 12 por USB
+> (`7fa52416`): 8 componentes en `ui/theme/spotirip/`, 31 imports en 28 archivos, 0 `Color(0x`
+> heredados fuera de exentos, hex a tokens, 3 pieles con paleta SpotyRip, contador y fila de artista
+> corregidos, 6 defectos visuales corregidos; `compileDebugKotlin` OK, `testDebugUnitTest` 89/0,
+> `assembleDebug` OK (11:47:36), instalado 2.0.0 / 12 (11:47:58); capturas en
+> `capturas/2026-12-24-sol059/`; aprobación literal de Hernán «si vale cierralo». 15 criterios `[x]`
+> y 4 `[~]` con seguimientos menores en SOL-059 §5. Sin versión ni release nuevos. Recuento al
+> cierre: pendiente 6→5 y hecho 26→27 → **5 + 16 + 27 + 0 + 5 = 53**. SOL-058 queda `en-curso` con la
+> aprobación registrada en su §5.
 
 > Migración inicial desde `Desktop\HERNAN\VaultTube-DECISIONES-Y-ERRORES-2026-12-09.md`
 > (14 decisiones DEC, 12 errores ERR y 1 estudio visual). El documento original se conserva
@@ -104,7 +115,8 @@
 | SOL-2026-12-19-055 | 2026-12-19 | alta / Must | pendiente | Sección YouTube: réplica de la experiencia de la app oficial (inicio, feed, reproductor, mini, todos los apartados; Shorts incluido; sin publicidad) — Y0 en curso | `solicitudes/2026-12-19-055.md` |
 | SOL-2026-12-19-056 | 2026-12-19 | alta / Must | en-curso | Seguir trabajando en VaultTube (retomar tras reinicio: Y0/Y1 de SOL-055 y SOL-054) | `solicitudes/2026-12-19-056.md` |
 | SOL-2026-12-21-057 | 2026-12-21 | Must / alta | hecho | SpotyRip: paleta Bordo/Green/Cream, logo SVG recreado, nombre nuevo y Figtree — mockup de 5 pantallas + logo SVG entregados (C1–C8 evidenciados en `docs/diseno-spotirip/`, artefacto v2) y **aprobado por Hernán** («si me encanto», 2026-12-21) | `solicitudes/2026-12-21-057.md` |
-| SOL-2026-12-21-058 | 2026-12-21 | Must / alta | en-curso | «si vale» — implementación SpotyRip 2.0.0: paleta Bordo/Green/Cream, Figtree, logo/iconos, renombrado en 8 locales, tema DARK, switches portada/dinámico off de fábrica, rediseño visual (5 pantallas + YouTube/YT Music/reproductores/mini/barra); build/tests/release en verde; sin pruebas en teléfono; publicación en curso y aprobación pendiente | `solicitudes/2026-12-21-058.md` |
+| SOL-2026-12-21-058 | 2026-12-21 | Must / alta | en-curso | «si vale» — implementación SpotyRip 2.0.0; reskin terminado y probado en el Xiaomi 12 (SOL-059); aprobación literal de Hernán «si vale cierralo» (2026-12-24); seguimientos menores en SOL-059 §5 | `solicitudes/2026-12-21-058.md` |
+| SOL-2026-12-24-059 | 2026-12-24 | Must / alta | hecho | «spotyrip» · «vaultube» · «Trabajar en un repo existente» · «la 1 pero la prueba la haremos despues termina de trabajar en esa actualizacion» — reskin terminado: 8 componentes SpotyRip, 0 colores duros heredados, 3 pieles con paleta, 6 defectos corregidos, builds 89/0, instalado 2.0.0/12 en el Xiaomi 12, capturas, aprobación «si vale cierralo» (3 seguimientos menores en §5) | `solicitudes/2026-12-24-059.md` |
 
 ## Plan por bloques
 
@@ -146,7 +158,7 @@ SOL-032, SOL-033 y SOL-034.
 
 | ID | Qué falta | Quién desbloquea |
 |---|---|---|
-| SOL-2026-12-19-055 / 054 | Teléfono Xiaomi 12 (`7fa52416`) desconectado de ADB: bloquea Y0 (capturas de la app oficial de YouTube), pruebas en teléfono y evidencias de SOL-054 | Hernán (conectar por USB) |
+| — | Sin bloqueos activos: Xiaomi 12 `7fa52416` conectado por USB el 2026-12-24 (SOL-054/055 retomables). | — |
 
 ## Reglas de trabajo
 
@@ -166,7 +178,7 @@ SOL-032, SOL-033 y SOL-034.
 todo. El agente no puede leer el porcentaje; se consulta con `/usage` y Hernán avisa.
 
 **Estado guardado en:** `ESTADO-PARA-REANUDAR.md` (bloques, archivos tocados, builds y pasos para
-reanudar). Actualizado: 2026-12-18 (tarde/noche).
+reanudar). Actualizado: 2026-12-24.
 
 ## Próximo paso
 
@@ -178,10 +190,12 @@ reanudar). Actualizado: 2026-12-18 (tarde/noche).
 
 **Estado al 2026-12-21 (fase 6 de SOL-057):** mockup + logo SVG de la identidad **SpotyRip** aprobados por Hernán («si me encanto»); SOL-057 en `hecho`. Siguiente paso derivado: implementar la identidad en Compose (**SOL-058**), con criterio de aceptación ya definido en su fase 4: **12 puntos, Must / alta, `pendiente`**; faltan que el ejecutor desarrolle F0–F5 y aporte la evidencia en su §5.
 
+**Estado al 2026-12-24 (fase 6 de SOL-059):** reskin SpotyRip terminado y **SOL-059 en `hecho`** (aprobación literal de Hernán «si vale cierralo»); SOL-058 sigue `en-curso` con la aprobación registrada en su §5; APK debug 2.0.0/12 instalado en el Xiaomi 12 por USB (`7fa52416`, 11:47:58); sin versión ni release nuevos; seguimientos menores en SOL-059 §5. Próximo: retomar SOL-049 / SOL-034 y, con el teléfono conectado, SOL-054/055.
+
 1. **SOL-049** (terminar A2 en audio): criterio de aceptación ya definido (14 puntos, Must / alta, `pendiente`); falta que el ejecutor implemente los puntos 1–14 y aporte evidencia en su §5. — **Nota (2026-12-18):** su bloque A2 queda **cubierto y cerrado por SOL-051** (criterios 12, 13 y greps de 6/8/14 en el §5 de SOL-051); SOL-049 no se edita (opción A) y sigue `pendiente` en el tablero.
 2. **SOL-050** (pantalla de prueba de Compose con `@Preview` interactivo): recién registrada, prioridad baja; se entrega como código en el chat y Hernán la pega en un archivo nuevo cuando termine el build de SOL-049.
 3. **SOL-038** (pantalla de bloqueo): falta probarla en el Xiaomi 12 (permisos MIUI por ADB + bloquear) y la aprobación de Hernán; con eso se cierra SOL-040.
 4. **SOL-034 (YT Music):** G0 parcial (medición de Metrolist; faltan cola, letras, artista, ecualizador y ajustes) → G1 (módulos `:core:innertube` y `:feature:music` ya creados y compilados) → M → N → O → P → Q.
 5. Después: bloques H → I → J → L → K.
 6. Pendientes de bloques anteriores cuando el teléfono esté conectado: B5, D1, D3–D5, D7–D8, E4, F4.
-7. **Git:** los cambios de código R+S + G1 están en stage sin commit (`master`, `origin` = wonk3210123-ship-it/VaultTube). El expediente se copia a `docs/reportes/` y se sube con `docs(reportes)`.
+7. **Git:** el reskin de SpotyRip (SOL-059) y el expediente se suben a `origin/master` (`wonk3210123-ship-it/VaultTube`) con commits `feat(ui): ...` y `docs(reportes): SOL-059` (ver SOL-059 §5).
