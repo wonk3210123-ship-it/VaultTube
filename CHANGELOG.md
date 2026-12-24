@@ -2,6 +2,28 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y SemVer.
 
+## [2.0.1] — 2026-12-24
+
+### Añadido
+
+- **Kit de componentes SpotyRip** (`ui/theme/spotirip/SpotyRipKit.kt`): título de pantalla,
+  cabecera de sección, chip, tarjeta/cuadrícula, fila de lista, dock y barra de navegación,
+  usados en Inicio, Biblioteca, Ajustes, YouTube / YT Music, reproductores y mini reproductores.
+
+### Corregido
+
+- Cabecera de YouTube / YT Music en una línea legible (sin partir el «·» ni elidir el nombre).
+- Placeholder «Buscar…» completo en las pestañas de Biblioteca.
+- Títulos de vídeo sin partir a mitad de palabra en el reproductor y la cuadrícula.
+- Letras con fondo oscuro legible; piel Editorial con overlay de metadatos contrastado.
+- Fila de artista sin separador huérfano; contador de Audios/Vídeos coherente con la lista.
+- Colores duros heredados y hex a mano pasados a tokens SpotyRip; las 3 pieles
+  (Glass, Editorial, Swiss) usan la paleta SpotyRip y la muestra del selector coincide.
+
+### Versión
+
+- `versionCode 13` · `versionName 2.0.1`.
+
 ## [2.0.0] — 2026-12-21
 
 ### Cambiado
