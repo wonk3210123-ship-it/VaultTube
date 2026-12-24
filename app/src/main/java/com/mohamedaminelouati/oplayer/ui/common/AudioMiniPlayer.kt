@@ -47,10 +47,10 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.request.videoFrameMillis
 import com.mohamedaminelouati.oplayer.util.MediaUtils
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyDock
 import kotlinx.coroutines.delay
 
 private val AUDIO_MINI_HEIGHT = 48.dp
-private val AUDIO_MINI_CORNER = 16.dp
 private val AUDIO_MINI_ARTWORK = 40.dp
 
 @Composable
@@ -129,15 +129,9 @@ fun AudioMiniPlayer(
         ) { value, _ -> bounce = value }
     }
 
-    Surface(
+    SpotyDock(
         modifier = modifier
-            .fillMaxWidth()
             .height(AUDIO_MINI_HEIGHT)
-            .shadow(
-                elevation = 0.dp,
-                shape = RoundedCornerShape(topStart = AUDIO_MINI_CORNER, topEnd = AUDIO_MINI_CORNER)
-            )
-            .clip(RoundedCornerShape(topStart = AUDIO_MINI_CORNER, topEnd = AUDIO_MINI_CORNER))
             .then(
                 rememberMiniPlayerGestures(
                     onTap = onBarClick,
@@ -152,12 +146,6 @@ fun AudioMiniPlayer(
                     },
                 )
             ),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.86f),
-        shape = RoundedCornerShape(topStart = AUDIO_MINI_CORNER, topEnd = AUDIO_MINI_CORNER),
-        border = BorderStroke(
-            width = 0.5.dp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-        )
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (duration > 0) {

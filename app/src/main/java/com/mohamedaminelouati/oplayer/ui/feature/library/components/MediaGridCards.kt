@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -37,7 +38,6 @@ import com.mohamedaminelouati.oplayer.data.AudioModel
 import com.mohamedaminelouati.oplayer.data.VideoModel
 import com.mohamedaminelouati.oplayer.ui.theme.LocalTextTruncationMode
 import com.mohamedaminelouati.oplayer.ui.theme.maxLines
-import com.mohamedaminelouati.oplayer.ui.theme.overflow
 import com.mohamedaminelouati.oplayer.ui.common.videoThumbImageRequest
 import com.mohamedaminelouati.oplayer.util.MediaUtils
 import com.mohamedaminelouati.oplayer.util.MediaUtils.formatDuration
@@ -136,13 +136,15 @@ fun VideoGridItem(
                         .padding(start = 8.dp, end = 36.dp, top = 8.dp, bottom = 8.dp)
                 ) {
                     Text(
+                        // El nombre del archivo no tiene espacios: una sola linea evita
+                        // que se parta a mitad de palabra.
                         text = video.name,
                         style = MaterialTheme.typography.labelMedium,
                         color = Color.White,
                         modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Justify,
-                        maxLines = truncation.maxLines,
-                        overflow = truncation.overflow
+                        textAlign = TextAlign.Start,
+                        maxLines = truncation.maxLines.coerceAtMost(1),
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -439,13 +441,15 @@ fun AudioGridItem(
                     .padding(start = 8.dp, end = 36.dp, top = 8.dp, bottom = 8.dp)
             ) {
                 Text(
+                    // Igual que en la cuadricula de video: una sola linea, sin partir
+                    // el nombre del archivo a mitad de palabra.
                     text = audio.name,
                     style = MaterialTheme.typography.labelMedium,
                     color = Color.White,
                     modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Justify,
-                    maxLines = truncation.maxLines,
-                    overflow = truncation.overflow
+                    textAlign = TextAlign.Start,
+                    maxLines = truncation.maxLines.coerceAtMost(1),
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 

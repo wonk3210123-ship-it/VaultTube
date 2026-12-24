@@ -10,13 +10,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 import kotlin.math.sin
 
 @Composable
 fun WaveformVisualizer(
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
-    color: Color = Color(0xFFFF6600)
+    color: Color = SpotyRipTokens.Cream
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "waveform")
     val phase by infiniteTransition.animateFloat(

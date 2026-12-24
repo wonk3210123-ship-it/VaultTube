@@ -52,6 +52,7 @@ import com.mohamedaminelouati.oplayer.util.MediaUtils
 import com.mohamedaminelouati.oplayer.util.MediaUtils.formatDuration
 import com.mohamedaminelouati.oplayer.ui.theme.LocalPlaybackProgress
 import com.mohamedaminelouati.oplayer.ui.theme.LocalSavePositionOnQuit
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 import kotlin.math.roundToInt
 
 /**
@@ -88,7 +89,7 @@ fun SwipeableMediaRow(
             modifier = Modifier
                 .matchParentSize()
                 .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(12.dp)),
+                .clip(SpotyRipTokens.RowShape),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (offsetX < 0f && onSwipeLeft != null) {
@@ -247,7 +248,7 @@ fun VideoListItem(
                 Box(
                     modifier = Modifier
                         .size(56.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(SpotyRipTokens.CoverShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
                     Icon(
@@ -567,7 +568,7 @@ fun AudioListItem(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(SpotyRipTokens.RowShape)
             .background(
                 when {
                     isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.18f)
@@ -592,7 +593,7 @@ fun AudioListItem(
             Box(
                 modifier = Modifier
                     .size(56.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(SpotyRipTokens.CoverShape)
                     .background(
                         Brush.linearGradient(
                             colors = listOf(
@@ -683,8 +684,11 @@ fun AudioListItem(
                     color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                // SOL-2026-12-12-022: titulo + artista, duracion, calidad y origen.
+                // SOL-2026-12-24-059: una sola linea flexible con todo el bloque de
+                // metadatos. El artista ya no puede colapsar a ancho 0 ni dejar un
+                // separador huerfano al principio de la fila.
                 val metaLine = buildList {
+                    if (audio.artist.isNotBlank()) add(audio.artist)
                     add(com.mohamedaminelouati.oplayer.util.MediaUtils.formatDuration(audio.duration))
                     audioQualityLabel(audio)?.let { add(it) }
                 }.joinToString(" • ")
@@ -692,27 +696,13 @@ fun AudioListItem(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (audio.artist.isNotBlank()) {
-                        Text(
-                            text = audio.artist,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        Text(
-                            text = " • ",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        )
-                    }
                     Text(
                         text = metaLine,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                     Text(
                         text = " • ",

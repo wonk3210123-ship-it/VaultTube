@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mohamedaminelouati.oplayer.R
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 import java.util.Locale
 import com.mohamedaminelouati.oplayer.util.MediaUtils.formatDuration
 
@@ -342,7 +343,7 @@ fun VerticalIndicator(
             modifier = Modifier
                 .width(40.dp)
                 .height(200.dp)
-                .background(Color(0xFF1E1E1E), RoundedCornerShape(20.dp))
+                .background(SpotyRipTokens.Ink, RoundedCornerShape(20.dp))
                 .padding(vertical = 12.dp)
         ) {
             Text(
@@ -356,7 +357,7 @@ fun VerticalIndicator(
                 modifier = Modifier
                     .width(16.dp)
                     .weight(1f)
-                    .background(Color(0xFF424242), RoundedCornerShape(8.dp))
+                    .background(SpotyRipTokens.Green, RoundedCornerShape(8.dp))
                     .clip(RoundedCornerShape(8.dp)), 
                 contentAlignment = Alignment.BottomCenter
             ) {

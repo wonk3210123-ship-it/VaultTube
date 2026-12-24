@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohamedaminelouati.oplayer.media.PlaybackConnection
 import com.mohamedaminelouati.oplayer.util.MediaUtils
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyDock
 
 @Composable
 fun NowPlayingBar(
@@ -126,10 +128,9 @@ fun NowPlayingBar(
         }
 
         if (currentMediaItem != null && hidden) {
-            Box(
+            SpotyDock(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(18.dp)
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
                     .pointerInput(Unit) {
                         detectVerticalDragGestures(
                             onVerticalDrag = { change, delta ->
@@ -144,15 +145,21 @@ fun NowPlayingBar(
                         )
                     }
                     .clickable { hidden = false },
-                contentAlignment = Alignment.Center,
             ) {
                 Box(
                     modifier = Modifier
-                        .width(46.dp)
-                        .height(4.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)),
-                )
+                        .fillMaxWidth()
+                        .height(18.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(46.dp)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)),
+                    )
+                }
             }
         }
     }

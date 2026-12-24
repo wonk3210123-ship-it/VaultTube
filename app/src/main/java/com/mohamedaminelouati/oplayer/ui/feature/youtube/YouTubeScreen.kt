@@ -127,6 +127,7 @@ import com.mohamedaminelouati.oplayer.data.youtube.YouTubeDownloader
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeItem
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeShelf
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeKind
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyChip
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -775,16 +776,23 @@ fun YouTubeScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = if (musicMode) "SpotyRip · YouTube Music" else "SpotyRip · YouTube",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End,
+            ) {
             IconButton(onClick = onOpenDownloads) {
                 BadgedBox(badge = {
                     if (queueCount > 0) Badge { Text(if (queueCount > 99) "99+" else "$queueCount") }
@@ -853,6 +861,7 @@ fun YouTubeScreen(
                     )
                 }
             }
+            }
         }
 
         // SpotyRip: pestanas como chips tipo pildora (activo crema / texto bordo).
@@ -862,24 +871,11 @@ fun YouTubeScreen(
         ) {
             itemsIndexed(visibleTabs) { index, label ->
                 val selected = state.selectedTab == index
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50.dp))
-                        .background(
-                            if (selected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
-                        )
-                        .clickable { state.selectedTab = index }
-                        .padding(horizontal = 14.dp, vertical = 7.dp),
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selected) MaterialTheme.colorScheme.onPrimary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                SpotyChip(
+                    label = label,
+                    selected = selected,
+                    modifier = Modifier.clickable { state.selectedTab = index },
+                )
             }
         }
 

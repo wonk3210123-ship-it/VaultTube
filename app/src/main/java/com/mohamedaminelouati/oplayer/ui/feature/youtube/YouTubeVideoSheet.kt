@@ -59,6 +59,8 @@ import com.mohamedaminelouati.oplayer.data.youtube.InnerTubeClient
 import com.mohamedaminelouati.oplayer.data.youtube.VideoStats
 import com.mohamedaminelouati.oplayer.data.youtube.VideoStatsClient
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeComment
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotySectionHeader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -265,10 +267,8 @@ fun YouTubeVideoSheet(
             if (upNext.isNotEmpty()) {
                 item {
                     HorizontalDivider()
-                    Text(
-                        "A continuación",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                    SpotySectionHeader(
+                        title = "A continuación",
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 }
@@ -283,7 +283,7 @@ fun YouTubeVideoSheet(
                             modifier = Modifier
                                 .width(120.dp)
                                 .height(68.dp)
-                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
+                                .clip(SpotyRipTokens.CoverShape),
                         ) {
                             coil.compose.AsyncImage(
                                 model = item.thumbnailUrl,
@@ -334,10 +334,8 @@ fun YouTubeVideoSheet(
 
             item {
                 HorizontalDivider()
-                Text(
-                    "Comentarios",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                SpotySectionHeader(
+                    title = "Comentarios",
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }

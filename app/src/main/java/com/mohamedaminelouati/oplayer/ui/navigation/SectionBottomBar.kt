@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohamedaminelouati.oplayer.data.ThemePreferences
 import com.mohamedaminelouati.oplayer.ui.common.rememberHaptics
 import com.mohamedaminelouati.oplayer.ui.common.rememberReduceMotion
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyNavigationBar
 
 /**
  * Un apartado de la barra inferior de una seccion.
@@ -167,22 +167,12 @@ fun SectionBottomBar(
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                tonalElevation = 6.dp,
-                shadowElevation = 10.dp,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            SpotyNavigationBar(floating = true) {
                 bar(Modifier)
             }
         }
     } else {
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            tonalElevation = 2.dp,
-            modifier = modifier.fillMaxWidth(),
-        ) {
+        SpotyNavigationBar(modifier = modifier) {
             Box(Modifier.navigationBarsPadding()) {
                 bar(Modifier)
             }

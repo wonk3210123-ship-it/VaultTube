@@ -33,6 +33,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.mohamedaminelouati.oplayer.data.lyrics.LyricRole
 import com.mohamedaminelouati.oplayer.data.lyrics.Lyrics
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 
 /**
  * Resuelve la fuente configurada de las letras. Si la familia no existe o falla
@@ -81,7 +82,9 @@ fun LyricsDialog(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.94f))
+                // Velo casi opaco de la paleta: la portada y los metadatos del
+                // reproductor no deben transparentarse tras la letra.
+                .background(SpotyRipTokens.Ink.copy(alpha = 0.97f))
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

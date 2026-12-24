@@ -114,6 +114,7 @@ import com.mohamedaminelouati.oplayer.ui.common.MarqueeText
 import com.mohamedaminelouati.oplayer.ui.common.UnifiedSeekBar
 import com.mohamedaminelouati.oplayer.ui.common.rememberHaptics
 import com.mohamedaminelouati.oplayer.ui.common.rememberReduceMotion
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 
 @Immutable
 data class PlayerSkinState(
@@ -177,16 +178,16 @@ class PlayerSkinActions(
     val onOpenCast: () -> Unit = {},
 )
 
-private val GlassAccent = Color(0xFFF5DABF)
-private val GlassIndigo = Color(0xFF0F3D3A)
-private val GlassViolet = Color(0xFF6C151E)
-private val GlassBackground = Color(0xFF071A18)
-private val EditorialAccent = Color(0xFFF5DABF)
-private val EditorialViolet = Color(0xFF6C151E)
-private val EditorialBackground = Color(0xFF000000)
-private val SwissBackground = Color(0xFF071A18)
-private val SwissLine = Color(0xFF0F3D3A)
-private val SwissAccent = Color(0xFFF5DABF)
+private val GlassAccent = SpotyRipTokens.Cream
+private val GlassIndigo = SpotyRipTokens.Green
+private val GlassViolet = SpotyRipTokens.Bordo
+private val GlassBackground = SpotyRipTokens.Ink
+private val EditorialAccent = SpotyRipTokens.Cream
+private val EditorialViolet = SpotyRipTokens.Bordo
+private val EditorialBackground = SpotyRipTokens.Ink
+private val SwissBackground = SpotyRipTokens.Ink
+private val SwissLine = SpotyRipTokens.Green
+private val SwissAccent = SpotyRipTokens.Cream
 
 /** Punto de entrada: elige la piel y deja intacto el estado de reproduccion. */
 @Composable
@@ -641,7 +642,7 @@ private fun VideoActionPill(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(50))
-            .background(Color(0xFF0F3D3A))
+            .background(SpotyRipTokens.Green)
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center,
@@ -1445,11 +1446,13 @@ private fun EditorialSkin(
                         MediaContainer(state, actions, videoContent, Modifier.fillMaxSize())
                         if (!videoRedesign) {
                             // Franja de cristal con los metadatos dentro de la carátula.
+                            // Velo casi opaco para que el texto impreso de la portada no
+                            // compita con el titulo ni con los iconos.
                             Column(
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .fillMaxWidth()
-                                    .background(Color.Black.copy(alpha = 0.42f))
+                                    .background(SpotyRipTokens.Ink.copy(alpha = 0.88f))
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {

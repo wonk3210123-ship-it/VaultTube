@@ -72,6 +72,7 @@ import com.mohamedaminelouati.oplayer.data.PlayStat
 import com.mohamedaminelouati.oplayer.data.UserProfilePreferences
 import com.mohamedaminelouati.oplayer.ui.feature.onboarding.MascotAvatar
 import com.mohamedaminelouati.oplayer.ui.feature.onboarding.OnboardingScreen
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -701,7 +702,7 @@ private fun StoryDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF071A18))) {
+        Box(modifier = Modifier.fillMaxSize().background(SpotyRipTokens.Ink)) {
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
@@ -709,7 +710,7 @@ private fun StoryDialog(
                 val page = pages[index]
                 val gradient = when (page) {
                     is StoryPage.Artist -> colorsFor(page.artist.name)
-                    else -> listOf(Color(0xFF6C151E), Color(0xFF0F3D3A))
+                    else -> listOf(SpotyRipTokens.Bordo, SpotyRipTokens.Green)
                 }
                 Box(
                     modifier = Modifier

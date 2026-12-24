@@ -90,13 +90,14 @@ import com.mohamedaminelouati.oplayer.MainActivity
 import com.mohamedaminelouati.oplayer.media.PlayerRepeatMode
 import com.mohamedaminelouati.oplayer.ui.theme.ArtworkColors
 import com.mohamedaminelouati.oplayer.ui.theme.OMediaPlayerTheme
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 import com.mohamedaminelouati.oplayer.util.MediaUtils
 import com.mohamedaminelouati.oplayer.viewmodel.AudioViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
-private val RingCyan = Color(0xFFF5DABF)
-private val RingViolet = Color(0xFF6C151E)
-private val RingBlue = Color(0xFFF5DABF)
+private val RingCyan = SpotyRipTokens.Cream
+private val RingViolet = SpotyRipTokens.Bordo
+private val RingBlue = SpotyRipTokens.Cream
 
 @AndroidEntryPoint
 class LockScreenPlayerActivity : ComponentActivity() {
@@ -216,7 +217,7 @@ private fun LockScreenPlayerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF071A18))
+            .background(SpotyRipTokens.Ink)
             .pointerInput(Unit) {
                 var totalDrag = 0f
                 detectVerticalDragGestures(
@@ -363,7 +364,7 @@ private fun LockScreenPlayerScreen(
                             CircleShape,
                         )
                         .clip(CircleShape)
-                        .background(Color(0xFF0F3D3A)),
+                        .background(SpotyRipTokens.Green),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (artworkModel != null) {
@@ -493,7 +494,7 @@ private fun LockScreenPlayerScreen(
                     Icon(
                         if (isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
                         contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
-                        tint = if (isFavorite) Color(0xFFF5DABF) else Color.White.copy(alpha = 0.8f),
+                        tint = if (isFavorite) SpotyRipTokens.Cream else Color.White.copy(alpha = 0.8f),
                     )
                 }
                 IconButton(onClick = {
@@ -624,7 +625,7 @@ private fun LockScreenPlayerScreen(
                             .shadow(16.dp, CircleShape, ambientColor = haloPrimary, spotColor = haloSecondary)
                             .border(2.dp, Brush.linearGradient(listOf(haloPrimary, haloSecondary)), CircleShape)
                             .clip(CircleShape)
-                            .background(Color(0xFF0F3D3A).copy(alpha = 0.85f)),
+                            .background(SpotyRipTokens.Green.copy(alpha = 0.85f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(

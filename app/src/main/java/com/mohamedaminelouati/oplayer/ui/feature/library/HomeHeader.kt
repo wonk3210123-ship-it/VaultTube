@@ -29,6 +29,8 @@ import com.mohamedaminelouati.oplayer.data.Playlist
 import com.mohamedaminelouati.oplayer.data.MediaSortOrder
 import com.mohamedaminelouati.oplayer.data.SearchScope
 import com.mohamedaminelouati.oplayer.ui.feature.library.components.*
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyScreenTitle
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotySectionHeader
 import androidx.compose.foundation.pager.PagerState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -137,14 +139,7 @@ fun HomeHeader(
                         ) {
                             ModernOmegaIcon()
                             Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    fontWeight = FontWeight.Black,
-                                    letterSpacing = (-0.5).sp,
-                                ),
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
+                            SpotyScreenTitle(title = stringResource(R.string.app_name))
                         }
                     }
                 }
@@ -204,9 +199,9 @@ fun HomeHeader(
             HomeDashboard(pagerState = pagerState, selectedTab = selectedTab, onTabSelected = onTabSelected, showHistoryTab = showHistoryTab)
         }
         Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(value = searchQuery, onValueChange = { onSearchQueryChange(it) }, modifier = Modifier.weight(1f), placeholder = { Text(stringResource(R.string.search_placeholder), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis) }, leadingIcon = { Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.primary) }, trailingIcon = { if (searchQuery.isNotEmpty()) { IconButton(onClick = { onSearchQueryChange("") }) { Icon(Icons.Default.Close, null) } } }, shape = RoundedCornerShape(20.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MaterialTheme.colorScheme.primary, unfocusedBorderColor = Color.Transparent, focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f), unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)), singleLine = true, textStyle = MaterialTheme.typography.bodyLarge)
+            OutlinedTextField(value = searchQuery, onValueChange = { onSearchQueryChange(it) }, modifier = Modifier.weight(1f), placeholder = { Text(stringResource(R.string.search_placeholder), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 16.sp), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis) }, leadingIcon = { Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.primary) }, trailingIcon = { if (searchQuery.isNotEmpty()) { IconButton(onClick = { onSearchQueryChange("") }) { Icon(Icons.Default.Close, null) } } }, shape = RoundedCornerShape(20.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MaterialTheme.colorScheme.primary, unfocusedBorderColor = Color.Transparent, focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f), unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)), singleLine = true, textStyle = MaterialTheme.typography.bodyLarge)
             if ((selectedTab == MediaTab.VIDEOS || selectedTab == MediaTab.AUDIOS) && !showFullHistoryScreen) {
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(4.dp))
                 IconButton(
                     onClick = onFiltersClick,
                     modifier = Modifier.background(
@@ -224,7 +219,7 @@ fun HomeHeader(
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(4.dp))
                 val isCustomSearchFilter = searchScope != defaultSearchScope
                 var showSearchScopeMenu by remember { mutableStateOf(false) }
                 Box {
@@ -300,7 +295,7 @@ fun HomeHeader(
                     }
                 }
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(4.dp))
             Box {
                 IconButton(
                     onClick = { showFilterMenu = true },
@@ -328,7 +323,7 @@ fun HomeHeader(
                     }
                 }
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(4.dp))
             IconButton(
                 onClick = {
                     val nextMode = (currentTabViewMode + 1) % 3
@@ -347,7 +342,7 @@ fun HomeHeader(
                 )
             }
             if (selectedTab == MediaTab.HISTORY || showFullHistoryScreen) {
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(4.dp))
                 var showClearConfirm by remember { mutableStateOf(false) }
                 IconButton(
                     onClick = { showClearConfirm = true },
@@ -407,15 +402,13 @@ fun HomeHeader(
                     MediaTab.HISTORY -> stringResource(R.string.tab_history)
                 }
             } else if (selectedPlaylistForDetails != null) stringResource(R.string.tab_playlists) else if (selectedTab == MediaTab.VIDEOS) stringResource(R.string.tab_videos) else stringResource(R.string.tab_audios)
-            Text(text = sectionLabel, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
-            Text(
-                text = if (totalBytes > 0) {
+            SpotySectionHeader(
+                title = sectionLabel,
+                count = if (totalBytes > 0) {
                     stringResource(R.string.items_count, itemCount) + " • " + formatBytesShort(totalBytes)
                 } else {
                     stringResource(R.string.items_count, itemCount)
                 },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         }

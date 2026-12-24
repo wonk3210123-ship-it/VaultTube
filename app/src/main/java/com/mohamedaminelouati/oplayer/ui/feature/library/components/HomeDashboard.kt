@@ -10,25 +10,21 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import com.mohamedaminelouati.oplayer.R
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
 import com.mohamedaminelouati.oplayer.data.RecentPlayback
 import com.mohamedaminelouati.oplayer.ui.feature.library.MediaTab
-import androidx.compose.ui.text.style.TextOverflow
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyChip
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotySectionHeader
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -52,7 +48,6 @@ fun HomeDashboard(
         ) {
             itemsIndexed(availableTabs) { index, tab ->
                 val isSelected = pagerState.targetPage == index
-                val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                 val tabLabel = when (tab) {
                     MediaTab.VIDEOS -> stringResource(R.string.tab_videos)
                     MediaTab.AUDIOS -> stringResource(R.string.tab_audios)
@@ -62,7 +57,10 @@ fun HomeDashboard(
                     MediaTab.ALBUMS -> "Álbumes"
                     MediaTab.HISTORY -> stringResource(R.string.tab_history)
                 }
-                Surface(
+                // SpotyRip: chips tipo pildora; activo en crema con texto bordo.
+                SpotyChip(
+                    label = tabLabel,
+                    selected = isSelected,
                     modifier = Modifier
                         .height(36.dp)
                         .clickable(
@@ -70,34 +68,7 @@ fun HomeDashboard(
                             indication = null,
                             onClick = { onTabSelected(tab) },
                         ),
-                    shape = RoundedCornerShape(50),
-                    // SpotyRip: chips tipo pildora; activo en crema con texto bordo.
-                    color = Color.Transparent,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .background(
-                                if (isSelected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
-                                },
-                            )
-                            .padding(horizontal = 16.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = tabLabel,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = contentColor,
-                            fontSize = 13.5.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
+                )
             }
         }
     }
@@ -110,22 +81,15 @@ fun RecentPlaybackSection(
     onViewAllClick: () -> Unit
 ) {
     Column(modifier = Modifier.padding(bottom = 8.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.watch_history),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            TextButton(onClick = onViewAllClick) {
-                Text(stringResource(R.string.view_all), color = MaterialTheme.colorScheme.primary)
-            }
-        }
+        SpotySectionHeader(
+            title = stringResource(R.string.watch_history),
+            modifier = Modifier.padding(horizontal = 4.dp),
+            trailing = {
+                TextButton(onClick = onViewAllClick) {
+                    Text(stringResource(R.string.view_all), color = MaterialTheme.colorScheme.primary)
+                }
+            },
+        )
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(horizontal = 4.dp)

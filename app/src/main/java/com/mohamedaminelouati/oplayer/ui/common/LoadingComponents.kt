@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.mohamedaminelouati.oplayer.R
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 
 @Composable
 fun ModernLoadingDialog(
@@ -104,9 +105,9 @@ fun ModernProgressIndicator(modifier: Modifier = Modifier) {
                 .background(
                     brush = Brush.sweepGradient(
                         colors = listOf(
-                            Color(0xFFF5DABF).copy(alpha = 0.1f),
-                            Color(0xFF6C151E).copy(alpha = 0.1f),
-                            Color(0xFFF5DABF).copy(alpha = 0.1f)
+                            SpotyRipTokens.Cream.copy(alpha = 0.1f),
+                            SpotyRipTokens.Bordo.copy(alpha = 0.1f),
+                            SpotyRipTokens.Cream.copy(alpha = 0.1f)
                         )
                     )
                 )
@@ -122,8 +123,8 @@ fun ModernProgressIndicator(modifier: Modifier = Modifier) {
                     brush = Brush.sweepGradient(
                         colors = listOf(
                             Color.Transparent,
-                            Color(0xFFF5DABF),
-                            Color(0xFF6C151E),
+                            SpotyRipTokens.Cream,
+                            SpotyRipTokens.Bordo,
                             Color.Transparent
                         )
                     ),

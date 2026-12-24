@@ -3,7 +3,6 @@ package com.mohamedaminelouati.oplayer.ui.feature.player
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -59,6 +58,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.Toast
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1176,7 +1176,7 @@ fun AudioPlayerScreen(
                     Text(stringResource(R.string.action_close))
                 }
             },
-            shape = RoundedCornerShape(28.dp)
+            shape = SpotyRipTokens.CardShape
         )
     }
 
@@ -1247,7 +1247,7 @@ fun AudioPlayerScreen(
                     Text(stringResource(R.string.action_close))
                 }
             },
-            shape = RoundedCornerShape(28.dp)
+            shape = SpotyRipTokens.CardShape
         )
     }
 }

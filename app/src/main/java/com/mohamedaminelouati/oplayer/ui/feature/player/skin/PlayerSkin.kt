@@ -1,6 +1,7 @@
 package com.mohamedaminelouati.oplayer.ui.feature.player.skin
 
 import androidx.compose.runtime.compositionLocalOf
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 
 /**
  * Piel visual del reproductor.
@@ -42,7 +43,7 @@ val LocalPlayerSkin = compositionLocalOf { PlayerSkin.DEFAULT }
 /** Acento propio de cada piel; lo comparten el reproductor y las vistas previas. */
 val PlayerSkin.accentColor: androidx.compose.ui.graphics.Color
     get() = when (this) {
-        PlayerSkin.GLASS -> androidx.compose.ui.graphics.Color(0xFF00E5FF)
-        PlayerSkin.EDITORIAL -> androidx.compose.ui.graphics.Color(0xFFFF2D9B)
-        PlayerSkin.SWISS -> androidx.compose.ui.graphics.Color(0xFFFF4D00)
+        PlayerSkin.GLASS -> SpotyRipTokens.Cream
+        PlayerSkin.EDITORIAL -> SpotyRipTokens.Cream
+        PlayerSkin.SWISS -> SpotyRipTokens.Cream
     }

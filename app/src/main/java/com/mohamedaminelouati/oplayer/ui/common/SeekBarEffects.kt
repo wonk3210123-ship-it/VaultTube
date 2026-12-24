@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -180,8 +181,8 @@ private fun DrawScope.drawFire(t: Float, fraction: Float) {
         val height = (10f + 14f * flicker) * density
         val width = (filled / tongues) * 0.9f
         val color = lerpColor(
-            Color(0xFFFFC107),
-            Color(0xFFFF3D00),
+            SpotyRipTokens.Cream,
+            SpotyRipTokens.Bordo,
             (index.toFloat() / tongues + 0.15f * sin(t * 3f + index)).coerceIn(0f, 1f),
         )
         drawRoundRect(
@@ -192,7 +193,7 @@ private fun DrawScope.drawFire(t: Float, fraction: Float) {
         )
     }
     drawRoundRect(
-        color = Color(0xFFFF6D00).copy(alpha = 0.85f),
+        color = SpotyRipTokens.Bordo.copy(alpha = 0.85f),
         topLeft = Offset(0f, base - 3.dp.toPx()),
         size = Size(filled, 3.dp.toPx()),
         cornerRadius = CornerRadius(1.5f.dp.toPx()),
@@ -213,8 +214,8 @@ private fun DrawScope.drawElectric(t: Float, fraction: Float) {
             lineTo(x, centerY + jitter)
         }
     }
-    drawPath(bolt, Color(0xFF22D3EE).copy(alpha = 0.35f), style = Stroke(width = 7.dp.toPx()))
-    drawPath(bolt, Color(0xFFE0F7FF).copy(alpha = 0.9f), style = Stroke(width = 1.6.dp.toPx()))
+    drawPath(bolt, SpotyRipTokens.Green.copy(alpha = 0.35f), style = Stroke(width = 7.dp.toPx()))
+    drawPath(bolt, SpotyRipTokens.Cream.copy(alpha = 0.9f), style = Stroke(width = 1.6.dp.toPx()))
 }
 
 /** VT-423: gases. Nubes translucidas que se desplazan. */

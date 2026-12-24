@@ -52,6 +52,7 @@ import com.mohamedaminelouati.oplayer.data.SearchMediaItem
 import com.mohamedaminelouati.oplayer.data.SecurityLockType
 import com.mohamedaminelouati.oplayer.data.model.FolderNode
 import com.mohamedaminelouati.oplayer.ui.feature.security.SecurityAuthDialog
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotySectionHeader
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -60,22 +61,11 @@ private fun VideoRail(
     onVideoClick: (VideoModel) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "Tus vídeos",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                "${videos.size}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        SpotySectionHeader(
+            title = "Tus vídeos",
+            count = "${videos.size}",
+            modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp),
+        )
         androidx.compose.foundation.lazy.LazyRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(horizontal = 2.dp),

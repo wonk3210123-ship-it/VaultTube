@@ -63,6 +63,7 @@ import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinBody
 import com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkinState
 import com.mohamedaminelouati.oplayer.ui.feature.player.skin.accentColor
 import com.mohamedaminelouati.oplayer.ui.theme.ArtworkColors
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 import com.mohamedaminelouati.oplayer.util.MediaUtils.formatDuration
 import kotlinx.coroutines.delay
 
@@ -98,7 +99,7 @@ fun AudioPlayerTopBar(
             Row(
                 modifier = Modifier
                     .padding(end = 4.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(SpotyRipTokens.PillShape)
                     .background(Color.White.copy(alpha = 0.10f)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

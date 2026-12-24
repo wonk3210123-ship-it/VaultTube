@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyBrandPill
 
 /**
  * Vista previa reutilizable de la identidad de la app. Se usa en la galería de
@@ -49,7 +50,7 @@ fun ThemePreviewCard(modifier: Modifier = Modifier) {
                     Text("S", color = colors.onPrimary, fontWeight = FontWeight.Black)
                 }
                 Spacer(Modifier.width(10.dp))
-                com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyBrandPill()
+                SpotyBrandPill()
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

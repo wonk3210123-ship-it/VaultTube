@@ -37,6 +37,7 @@ import com.mohamedaminelouati.oplayer.R
 import com.mohamedaminelouati.oplayer.viewmodel.ThemeViewModel
 import com.mohamedaminelouati.oplayer.viewmodel.AudioViewModel
 import com.mohamedaminelouati.oplayer.viewmodel.VideoViewModel
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyScreenTitle
 
 enum class SettingsPage(
     val titleRes: Int,
@@ -199,7 +200,7 @@ fun SettingsScreen(
                 containerColor = Color.Transparent,
                 topBar = {
                     TopAppBar(
-                        title = { Text(stringResource(R.string.settings_title), fontWeight = FontWeight.Bold) },
+                        title = { SpotyScreenTitle(title = stringResource(R.string.settings_title)) },
                         navigationIcon = {
                             IconButton(onClick = onBack) {
                                 Icon(
@@ -424,7 +425,7 @@ fun SettingsScreen(
                 containerColor = Color.Transparent,
                 topBar = {
                     TopAppBar(
-                        title = { Text(stringResource(activeSection.titleRes), fontWeight = FontWeight.Bold) },
+                        title = { SpotyScreenTitle(title = stringResource(activeSection.titleRes)) },
                         navigationIcon = {
                             IconButton(onClick = {
                                 if (currentSection == SettingsPage.APP_ICON) {

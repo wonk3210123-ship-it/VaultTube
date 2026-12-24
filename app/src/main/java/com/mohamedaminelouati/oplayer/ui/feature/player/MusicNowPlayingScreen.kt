@@ -41,7 +41,6 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -72,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.mohamedaminelouati.oplayer.media.PlaybackConnection
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyChip
 import kotlinx.coroutines.delay
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -419,14 +419,12 @@ fun MusicNowPlayingScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
             ) {
-                AssistChip(
-                    onClick = { showSpeedDialog = true },
-                    label = {
-                        Text(
-                            String.format(java.util.Locale.US, "%.2f×", playbackSpeed),
-                        )
-                    },
+                SpotyChip(
+                    label = String.format(java.util.Locale.US, "%.2f×", playbackSpeed),
+                    selected = false,
+                    modifier = Modifier.clickable { showSpeedDialog = true },
                 )
+
                 val nextTitle = controller?.let { player ->
                     val nextIndex = player.currentMediaItemIndex + 1
                     if (nextIndex < player.mediaItemCount) {

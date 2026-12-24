@@ -44,6 +44,7 @@ import androidx.media3.session.MediaController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.mohamedaminelouati.oplayer.util.MediaUtils
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyDock
 import kotlinx.coroutines.delay
 
 @Composable
@@ -90,15 +91,9 @@ fun VideoMiniPlayer(
 
     val metadata = mediaItem.mediaMetadata
 
-    Surface(
+    SpotyDock(
         modifier = modifier
-            .fillMaxWidth()
             .height(64.dp)
-            .shadow(
-                elevation = 0.dp,
-                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
-            )
-            .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
             .then(
                 rememberMiniPlayerGestures(
                     onTap = onExpandClick,
@@ -113,12 +108,6 @@ fun VideoMiniPlayer(
                     },
                 )
             ),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
-        border = BorderStroke(
-            width = 0.5.dp,
-            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
-        )
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (duration > 0) {

@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 
 /**
  * Densidad de la vista previa del tema (VT-407).
@@ -62,8 +63,8 @@ fun ThemePreviewCard(
         onSecondary = onColorFor(secondary),
         secondaryContainer = secondary.copy(alpha = if (dark) 0.25f else 0.15f),
         onSecondaryContainer = if (dark) Color.White else secondary,
-        surface = if (dark) Color(0xFF071A18) else Color(0xFFF5DABF),
-        surfaceVariant = if (dark) Color(0xFF0F3D3A) else Color(0xFFECD3B7),
+        surface = if (dark) SpotyRipTokens.Ink else SpotyRipTokens.Cream,
+        surfaceVariant = if (dark) SpotyRipTokens.Green else SpotyRipTokens.SurfaceVariantLight,
     )
 
     MaterialTheme(colorScheme = scheme) {

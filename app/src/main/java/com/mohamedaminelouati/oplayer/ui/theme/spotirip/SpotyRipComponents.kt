@@ -15,9 +15,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mohamedaminelouati.oplayer.ui.theme.Figtree
 import com.mohamedaminelouati.oplayer.ui.theme.VaultPalette
 
 /**
@@ -31,10 +34,54 @@ object SpotyRipTokens {
     val Ink: Color = VaultPalette.Ink
     val BordoDeep: Color = VaultPalette.BordoDeep
     val GreenDeep: Color = VaultPalette.GreenDeep
+    val SurfaceVariantLight: Color = VaultPalette.SurfaceVariantLight
 
     val PillShape = RoundedCornerShape(50)
     val CardShape = RoundedCornerShape(22.dp)
     val CoverShape = RoundedCornerShape(14.dp)
+    val RowShape = RoundedCornerShape(18.dp)
+    val DockShape = RoundedCornerShape(24.dp)
+    val NavBarShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    val NavBarFloatingShape = RoundedCornerShape(28.dp)
+
+    val SpaceXs: Dp = 4.dp
+    val SpaceSm: Dp = 8.dp
+    val SpaceMd: Dp = 12.dp
+    val SpaceLg: Dp = 16.dp
+    val SpaceXl: Dp = 24.dp
+
+    val ElevationFlat: Dp = 0.dp
+    val ElevationDock: Dp = 6.dp
+    val ElevationNavBar: Dp = 3.dp
+    val ElevationCard: Dp = 2.dp
+
+    /** Escala Figtree propia de los componentes SpotyRip. */
+    val Eyebrow = TextStyle(
+        fontFamily = Figtree,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
+        letterSpacing = 1.6.sp,
+    )
+    val ScreenTitle = TextStyle(
+        fontFamily = Figtree,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 26.sp,
+        lineHeight = 32.sp,
+        letterSpacing = (-0.3).sp,
+    )
+    val CardTitle = TextStyle(
+        fontFamily = Figtree,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+    )
+    val Meta = TextStyle(
+        fontFamily = Figtree,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
+    )
 }
 
 /** Pastilla de marca que identifica SpotyRip en cabeceras de seccion. */

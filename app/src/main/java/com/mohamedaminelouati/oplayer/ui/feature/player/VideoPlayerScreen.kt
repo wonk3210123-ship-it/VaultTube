@@ -87,6 +87,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.mohamedaminelouati.oplayer.ui.theme.LocalTextTruncationMode
 import com.mohamedaminelouati.oplayer.ui.theme.maxLines
 import com.mohamedaminelouati.oplayer.ui.theme.overflow
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 import com.mohamedaminelouati.oplayer.util.findActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -551,9 +552,9 @@ fun VideoPlayerScreen(
     // SOL-2026-12-12-021: el boton de play y su acento siguen la piel elegida.
     val playerSkin by viewModel.playerSkin.collectAsStateWithLifecycle()
     val skinAccent = when (playerSkin) {
-        com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.GLASS -> Color(0xFFF5DABF)
-        com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.EDITORIAL -> Color(0xFFF5DABF)
-        com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.SWISS -> Color(0xFFF5DABF)
+        com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.GLASS -> SpotyRipTokens.Cream
+        com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.EDITORIAL -> SpotyRipTokens.Cream
+        com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.SWISS -> SpotyRipTokens.Cream
     }
     val playButtonShape = if (playerSkin == com.mohamedaminelouati.oplayer.ui.feature.player.skin.PlayerSkin.GLASS) {
         CircleShape
@@ -1551,7 +1552,9 @@ fun VideoPlayerScreen(
                             color = Color.White,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            maxLines = truncation.maxLines,
+                            // Nombre de archivo local: una sola linea para no partirlo
+                            // a mitad de palabra; el titulo de YouTube conserva su modo.
+                            maxLines = if (remoteVideoId == null) truncation.maxLines.coerceAtMost(1) else truncation.maxLines,
                             overflow = truncation.overflow,
                             modifier = Modifier
                                 .weight(1f)
@@ -2177,7 +2180,9 @@ fun VideoPlayerScreen(
                                 style = if (remoteVideoId == null) MaterialTheme.typography.titleLarge
                                 else MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 2,
+                                // El nombre del archivo local no tiene espacios: en una sola
+                                // linea para que no se parta a mitad de palabra.
+                                maxLines = if (remoteVideoId == null) 1 else 2,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             )
                             val remoteSubtitle = listOfNotNull(
@@ -2703,7 +2708,7 @@ private fun VideoSpeedPill(
         modifier = Modifier
             .padding(horizontal = 4.dp)
             .clip(RoundedCornerShape(50))
-            .background(Color(0xFF0F3D3A))
+            .background(SpotyRipTokens.Green)
             .combinedClickable(
                 onClick = onCycleSpeed,
                 onLongClick = onOpenSpeedDialog,

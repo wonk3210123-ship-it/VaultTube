@@ -41,6 +41,7 @@ import com.mohamedaminelouati.oplayer.R
 import com.mohamedaminelouati.oplayer.media.PlayerRepeatMode
 import com.mohamedaminelouati.oplayer.ui.common.rememberHaptics
 import com.mohamedaminelouati.oplayer.ui.common.rememberReduceMotion
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 
 enum class ControlsStyle { CLASSIC, COMPACT }
 
@@ -118,7 +119,7 @@ fun MusicPlayerControls(
             Row(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(SpotyRipTokens.SpaceXs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // VT-436: el icono mide 36 dp pero el boton conserva las 48 dp
@@ -150,7 +151,7 @@ fun MusicPlayerControls(
 
                 Row(
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                    horizontalArrangement = Arrangement.spacedBy(SpotyRipTokens.SpaceXs, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(

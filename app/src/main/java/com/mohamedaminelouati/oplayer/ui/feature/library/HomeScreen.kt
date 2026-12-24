@@ -1227,14 +1227,10 @@ fun HomeScreen(
         showFullHistoryScreen -> sortedHistory.size
         selectedPlaylistForDetails != null -> sortedPlaylistItems.size
         searchQuery.isNotEmpty() && searchScope == SearchScope.ALL_MEDIA && (selectedTab == MediaTab.VIDEOS || selectedTab == MediaTab.AUDIOS) -> sortedAllMedia.size
-        selectedTab == MediaTab.VIDEOS -> {
-            if (selectedVideoFolder != null || (searchQuery.isNotEmpty() && searchScope == SearchScope.CURRENT_TYPE)) sortedVideos.size
-            else sortedVideoFolders.size
-        }
-        selectedTab == MediaTab.AUDIOS -> {
-            if (selectedAudioFolder != null || (searchQuery.isNotEmpty() && searchScope == SearchScope.CURRENT_TYPE)) filteredAudios.size
-            else sortedAudioFolders.size
-        }
+        // Videos y audios listan siempre sus archivos (nunca carpetas): el contador
+        // es el tamano de la lista que se pinta, igual que el total de bytes.
+        selectedTab == MediaTab.VIDEOS -> sortedVideos.size
+        selectedTab == MediaTab.AUDIOS -> filteredAudios.size
         selectedTab == MediaTab.PLAYLISTS -> sortedPlaylists.size
         selectedTab == MediaTab.FOLDERS -> sortedVideoFolders.size + sortedAudioFolders.size
         selectedTab == MediaTab.ARTISTS -> audios.map { it.artist.ifBlank { "Desconocido" } }.distinct().size
@@ -1528,7 +1524,7 @@ fun HomeScreen(
         },
         floatingActionButton = {
             if (!hasPermission) {
-                ExtendedFloatingActionButton(modifier = Modifier.padding(bottom = 80.dp), text = { Text(stringResource(R.string.grant_access)) }, icon = { Icon(Icons.Default.AddCircle, null) }, onClick = { launcher.launch(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) arrayOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)) }, containerColor = Color.White, contentColor = Color(0xFF1A1A1A), shape = RoundedCornerShape(16.dp))
+                ExtendedFloatingActionButton(modifier = Modifier.padding(bottom = 80.dp), text = { Text(stringResource(R.string.grant_access)) }, icon = { Icon(Icons.Default.AddCircle, null) }, onClick = { launcher.launch(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) arrayOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)) }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary, shape = RoundedCornerShape(16.dp))
             } else if (selectedTab == MediaTab.PLAYLISTS &&
                 currentSelectedFolder == null &&
                 selectedPlaylistForDetails == null &&
