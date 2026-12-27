@@ -473,4 +473,16 @@
     <string name="action_lyrics">Текст песни</string>
     <string name="action_device">Устройство</string>
     <string name="settings_profile_library">Локальная библиотека · %1$d треков</string>
+    <string name="explore_title">Поиск</string>
+    <string name="explore_search_placeholder">Что вы хотите послушать сегодня?</string>
+    <string name="explore_all_title">Обзор всего</string>
+    <string name="explore_category_music">Музыка</string>
+    <string name="explore_category_videos">Видео</string>
+    <string name="explore_category_podcasts">Подкасты</string>
+    <string name="explore_category_lists">Плейлисты</string>
+    <string name="explore_category_artists">Исполнители</string>
+    <string name="explore_category_downloads">Загрузки</string>
+    <string name="explore_recent_searches">Недавние запросы</string>
+    <string name="explore_clear_recent">Очистить</string>
+    <string name="explore_recent_empty">Пока нет недавних запросов</string>
 </resources>

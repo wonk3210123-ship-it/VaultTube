@@ -128,6 +128,23 @@ import com.mohamedaminelouati.oplayer.data.youtube.YouTubeItem
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeShelf
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeKind
 import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyChip
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
+import com.mohamedaminelouati.oplayer.R
+import com.mohamedaminelouati.oplayer.ui.theme.Figtree
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyBrandPill
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyMediaGrid
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyScreenTitle
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotySectionHeader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -928,6 +945,7 @@ fun YouTubeScreen(
                     onDownload = ::openDownload,
                     onLoadMore = ::loadMoreHome,
                     loadingMore = state.isLoadingMore,
+                    onOpenDownloads = onOpenDownloads,
                 )
             }
             state.selectedTab == 1 -> {
@@ -2538,6 +2556,7 @@ internal fun YouTubeRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MusicExplore(
     state: YouTubeSectionState,
@@ -2549,6 +2568,7 @@ internal fun MusicExplore(
     onDownload: (YouTubeItem) -> Unit,
     onLoadMore: () -> Unit = {},
     loadingMore: Boolean = false,
+    onOpenDownloads: () -> Unit = {},
 ) {
     val all = remember(state.shelves) { state.shelves.flatMap { it.items }.distinctBy { it.stableKey } }
     val albums = all.filter { it.kind == com.mohamedaminelouati.oplayer.data.youtube.YouTubeKind.ALBUM }
@@ -2557,17 +2577,25 @@ internal fun MusicExplore(
         it.kind == com.mohamedaminelouati.oplayer.data.youtube.YouTubeKind.PLAYLIST ||
             it.kind == com.mohamedaminelouati.oplayer.data.youtube.YouTubeKind.MIX
     }
+    val hasContent = albums.isNotEmpty() || artists.isNotEmpty() || lists.isNotEmpty()
 
-    if (albums.isEmpty() && artists.isEmpty() && lists.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                "Aún no hay álbumes ni artistas. Desliza para refrescar el inicio.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        return
+    // Busquedas recientes: mismo fichero que YouTubeSearchDialog ("yt_searches").
+    val context = LocalContext.current
+    val searchPrefs = remember(context) {
+        context.getSharedPreferences("yt_searches", android.content.Context.MODE_PRIVATE)
     }
+    var recentSearches by remember {
+        mutableStateOf(searchPrefs.getString("history", "").orEmpty().split("\n").filter { it.isNotBlank() })
+    }
+    LaunchedEffect(state.searchExpanded) {
+        if (!state.searchExpanded) {
+            recentSearches = searchPrefs.getString("history", "").orEmpty().split("\n").filter { it.isNotBlank() }
+        }
+    }
+    // Filtro local de las secciones del feed de Explorar.
+    var categoryFilter by remember { mutableStateOf<String?>(null) }
+    val videosLabel = stringResource(R.string.explore_category_videos)
+    val podcastsLabel = stringResource(R.string.explore_category_podcasts)
 
     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     com.mohamedaminelouati.oplayer.ui.common.InfiniteGridScrollEffect(
@@ -2583,19 +2611,124 @@ internal fun MusicExplore(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (albums.isNotEmpty()) {
+        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+            SpotyScreenTitle(
+                title = stringResource(R.string.explore_title),
+                trailing = { SpotyBrandPill(label = stringResource(R.string.app_name)) },
+            )
+        }
+        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+            ExploreSearchBox(onClick = { state.searchExpanded = true })
+        }
+        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+            SpotySectionHeader(
+                title = stringResource(R.string.explore_all_title),
+                uppercase = false,
+            )
+        }
+        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+            ExploreCategoryGrid(
+                onCategory = { category ->
+                    when (category) {
+                        ExploreCategory.MUSIC -> categoryFilter = null
+                        ExploreCategory.VIDEOS -> {
+                            state.query = videosLabel
+                            state.searchExpanded = true
+                        }
+                        ExploreCategory.PODCASTS -> {
+                            state.query = podcastsLabel
+                            state.searchExpanded = true
+                        }
+                        ExploreCategory.LISTS -> if (lists.isNotEmpty()) {
+                            categoryFilter = if (categoryFilter == "lists") null else "lists"
+                        }
+                        ExploreCategory.ARTISTS -> if (artists.isNotEmpty()) {
+                            categoryFilter = if (categoryFilter == "artists") null else "artists"
+                        }
+                        ExploreCategory.DOWNLOADS -> onOpenDownloads()
+                    }
+                },
+            )
+        }
+        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+            SpotySectionHeader(
+                title = stringResource(R.string.explore_recent_searches),
+                uppercase = false,
+                trailing = if (recentSearches.isNotEmpty()) {
+                    {
+                        TextButton(
+                            onClick = {
+                                searchPrefs.edit().remove("history").apply()
+                                recentSearches = emptyList()
+                            },
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.explore_clear_recent),
+                                style = SpotyRipTokens.Eyebrow,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
+            )
+        }
+        if (recentSearches.isEmpty()) {
+            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+                Text(
+                    text = stringResource(R.string.explore_recent_empty),
+                    style = SpotyRipTokens.Meta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    recentSearches.forEach { term ->
+                        SpotyChip(
+                            label = term,
+                            selected = false,
+                            modifier = Modifier.clickable {
+                                state.query = term
+                                state.searchExpanded = true
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        if (!hasContent) {
+            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "Aún no hay álbumes ni artistas. Desliza para refrescar el inicio.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        if (albums.isNotEmpty() && categoryFilter == null) {
             item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) { ExploreHeader("Álbumes") }
             items(albums, key = { "album_${it.stableKey}" }) { item ->
                 MusicCard(item) { onOpenCollection(item) }
             }
         }
-        if (artists.isNotEmpty()) {
+        if (artists.isNotEmpty() && (categoryFilter == null || categoryFilter == "artists")) {
             item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) { ExploreHeader("Artistas") }
             items(artists, key = { "artist_${it.stableKey}" }) { item ->
                 MusicCard(item, circular = true) { onOpenCollection(item) }
             }
         }
-        if (lists.isNotEmpty()) {
+        if (lists.isNotEmpty() && (categoryFilter == null || categoryFilter == "lists")) {
             item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) { ExploreHeader("Listas y mezclas") }
             items(lists, key = { "list_${it.stableKey}" }) { item ->
                 MusicCard(item) { onOpenCollection(item) }
@@ -2609,6 +2742,149 @@ internal fun MusicExplore(
                 if (loadingMore) CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.dp)
             }
         }
+    }
+}
+
+private enum class ExploreCategory { MUSIC, VIDEOS, PODCASTS, LISTS, ARTISTS, DOWNLOADS }
+
+private enum class ExploreCategoryStyle { BORDO, CREAM, GREEN, BORDO_2 }
+
+@Composable
+private fun ExploreSearchBox(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(38.dp)
+            .clickable(onClick = onClick),
+        shape = shape,
+        color = SpotyRipTokens.Green,
+        border = BorderStroke(1.dp, SpotyRipTokens.Cream.copy(alpha = 0.12f)),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = null,
+                tint = SpotyRipTokens.Cream,
+                modifier = Modifier.size(15.dp),
+            )
+            Text(
+                text = stringResource(R.string.explore_search_placeholder),
+                color = SpotyRipTokens.Cream.copy(alpha = 0.65f),
+                style = TextStyle(
+                    fontFamily = Figtree,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 11.sp,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExploreCategoryGrid(onCategory: (ExploreCategory) -> Unit) {
+    SpotyMediaGrid(
+        itemCount = ExploreCategory.entries.size,
+        columns = 2,
+        spacing = 8.dp,
+    ) { index ->
+        val category = ExploreCategory.entries[index]
+        val label = stringResource(
+            when (category) {
+                ExploreCategory.MUSIC -> R.string.explore_category_music
+                ExploreCategory.VIDEOS -> R.string.explore_category_videos
+                ExploreCategory.PODCASTS -> R.string.explore_category_podcasts
+                ExploreCategory.LISTS -> R.string.explore_category_lists
+                ExploreCategory.ARTISTS -> R.string.explore_category_artists
+                ExploreCategory.DOWNLOADS -> R.string.explore_category_downloads
+            }
+        )
+        val style = when (category) {
+            ExploreCategory.MUSIC -> ExploreCategoryStyle.BORDO
+            ExploreCategory.VIDEOS -> ExploreCategoryStyle.CREAM
+            ExploreCategory.PODCASTS -> ExploreCategoryStyle.GREEN
+            ExploreCategory.LISTS -> ExploreCategoryStyle.BORDO_2
+            ExploreCategory.ARTISTS -> ExploreCategoryStyle.CREAM
+            ExploreCategory.DOWNLOADS -> ExploreCategoryStyle.GREEN
+        }
+        ExploreCategoryCard(
+            label = label,
+            style = style,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { onCategory(category) },
+        )
+    }
+}
+
+@Composable
+private fun ExploreCategoryCard(
+    label: String,
+    style: ExploreCategoryStyle,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(11.dp)
+    val background = when (style) {
+        ExploreCategoryStyle.BORDO -> Brush.linearGradient(
+            listOf(SpotyRipTokens.Bordo, SpotyRipTokens.BordoDeep)
+        )
+        ExploreCategoryStyle.GREEN -> Brush.linearGradient(
+            listOf(SpotyRipTokens.Green, SpotyRipTokens.GreenDeep)
+        )
+        ExploreCategoryStyle.CREAM -> Brush.linearGradient(
+            listOf(SpotyRipTokens.Cream, SpotyRipTokens.Cream)
+        )
+        ExploreCategoryStyle.BORDO_2 -> Brush.linearGradient(
+            listOf(SpotyRipTokens.BordoDeep, SpotyRipTokens.Bordo)
+        )
+    }
+    val contentColor = if (style == ExploreCategoryStyle.CREAM) SpotyRipTokens.Bordo else SpotyRipTokens.Cream
+    val borderColor = if (style == ExploreCategoryStyle.CREAM) Color.Transparent else SpotyRipTokens.Cream.copy(alpha = 0.12f)
+    val adornBase = if (style == ExploreCategoryStyle.CREAM) SpotyRipTokens.Bordo else SpotyRipTokens.Cream
+    val adornAlpha = if (style == ExploreCategoryStyle.CREAM) 0.14f else 0.22f
+    val ringAlpha = if (style == ExploreCategoryStyle.CREAM) 0.08f else 0.09f
+
+    Box(
+        modifier = modifier
+            .height(SpotyRipTokens.CategoryHeight)
+            .clip(shape)
+            .background(background)
+            .border(1.dp, borderColor, shape)
+            .clickable(onClick = onClick),
+    ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = 17.dp, y = 21.dp)
+                .size(62.dp)
+                .graphicsLayer { rotationZ = 25f }
+                .clip(RoundedCornerShape(14.dp))
+                .background(adornBase.copy(alpha = adornAlpha))
+                .border(12.dp, adornBase.copy(alpha = ringAlpha), RoundedCornerShape(14.dp)),
+        )
+        Text(
+            text = label,
+            color = contentColor,
+            style = TextStyle(
+                fontFamily = Figtree,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 11.5.sp,
+                lineHeight = 13.sp,
+                letterSpacing = (-0.15).sp,
+            ),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(horizontal = 10.dp, vertical = 9.dp)
+                .fillMaxWidth(0.7f),
+        )
     }
 }
 

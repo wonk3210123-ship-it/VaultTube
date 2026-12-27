@@ -470,4 +470,16 @@
     <string name="action_lyrics">Paroles</string>
     <string name="action_device">Appareil</string>
     <string name="settings_profile_library">Bibliothèque locale · %1$d titres</string>
+    <string name="explore_title">Rechercher</string>
+    <string name="explore_search_placeholder">Que voulez-vous écouter aujourd\'hui ?</string>
+    <string name="explore_all_title">Tout explorer</string>
+    <string name="explore_category_music">Musique</string>
+    <string name="explore_category_videos">Vidéos</string>
+    <string name="explore_category_podcasts">Podcasts</string>
+    <string name="explore_category_lists">Playlists</string>
+    <string name="explore_category_artists">Artistes</string>
+    <string name="explore_category_downloads">Téléchargements</string>
+    <string name="explore_recent_searches">Recherches récentes</string>
+    <string name="explore_clear_recent">Effacer</string>
+    <string name="explore_recent_empty">Aucune recherche récente</string>
 </resources>

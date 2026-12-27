@@ -470,4 +470,16 @@
     <string name="action_lyrics">كلمات الأغنية</string>
     <string name="action_device">الجهاز</string>
     <string name="settings_profile_library">المكتبة المحلية · %1$d أغنيات</string>
+    <string name="explore_title">بحث</string>
+    <string name="explore_search_placeholder">ماذا تريد أن تستمع إليه اليوم؟</string>
+    <string name="explore_all_title">استكشف الكل</string>
+    <string name="explore_category_music">الموسيقى</string>
+    <string name="explore_category_videos">مقاطع الفيديو</string>
+    <string name="explore_category_podcasts">البودكاست</string>
+    <string name="explore_category_lists">قوائم التشغيل</string>
+    <string name="explore_category_artists">الفنانين</string>
+    <string name="explore_category_downloads">التنزيلات</string>
+    <string name="explore_recent_searches">عمليات البحث الأخيرة</string>
+    <string name="explore_clear_recent">مسح</string>
+    <string name="explore_recent_empty">لا توجد عمليات بحث أخيرة</string>
 </resources>

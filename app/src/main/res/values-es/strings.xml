@@ -511,4 +511,16 @@
     <string name="action_lyrics">Letra</string>
     <string name="action_device">Dispositivo</string>
     <string name="settings_profile_library">Biblioteca local · %1$d audios</string>
+    <string name="explore_title">Buscar</string>
+    <string name="explore_search_placeholder">¿Qué quieres escuchar hoy?</string>
+    <string name="explore_all_title">Explora todo</string>
+    <string name="explore_category_music">Música</string>
+    <string name="explore_category_videos">Vídeos</string>
+    <string name="explore_category_podcasts">Podcasts</string>
+    <string name="explore_category_lists">Listas</string>
+    <string name="explore_category_artists">Artistas</string>
+    <string name="explore_category_downloads">Descargas</string>
+    <string name="explore_recent_searches">Búsquedas recientes</string>
+    <string name="explore_clear_recent">Limpiar</string>
+    <string name="explore_recent_empty">Aún no hay búsquedas recientes</string>
 </resources>

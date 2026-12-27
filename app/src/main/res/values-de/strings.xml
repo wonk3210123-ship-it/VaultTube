@@ -473,4 +473,16 @@ Lizenziert unter GNU GPL v3.0</string>
     <string name="action_lyrics">Songtext</string>
     <string name="action_device">Gerät</string>
     <string name="settings_profile_library">Lokale Bibliothek · %1$d Titel</string>
+    <string name="explore_title">Suchen</string>
+    <string name="explore_search_placeholder">Was möchtest du heute hören?</string>
+    <string name="explore_all_title">Alles entdecken</string>
+    <string name="explore_category_music">Musik</string>
+    <string name="explore_category_videos">Videos</string>
+    <string name="explore_category_podcasts">Podcasts</string>
+    <string name="explore_category_lists">Playlists</string>
+    <string name="explore_category_artists">Künstler</string>
+    <string name="explore_category_downloads">Downloads</string>
+    <string name="explore_recent_searches">Letzte Suchanfragen</string>
+    <string name="explore_clear_recent">Löschen</string>
+    <string name="explore_recent_empty">Noch keine Suchanfragen</string>
 </resources>

@@ -473,4 +473,16 @@
     <string name="action_lyrics">歌词</string>
     <string name="action_device">设备</string>
     <string name="settings_profile_library">本地资料库 · %1$d 首歌曲</string>
+    <string name="explore_title">搜索</string>
+    <string name="explore_search_placeholder">今天想听些什么？</string>
+    <string name="explore_all_title">浏览全部</string>
+    <string name="explore_category_music">音乐</string>
+    <string name="explore_category_videos">视频</string>
+    <string name="explore_category_podcasts">播客</string>
+    <string name="explore_category_lists">歌单</string>
+    <string name="explore_category_artists">艺人</string>
+    <string name="explore_category_downloads">下载</string>
+    <string name="explore_recent_searches">最近搜索</string>
+    <string name="explore_clear_recent">清除</string>
+    <string name="explore_recent_empty">还没有最近的搜索</string>
 </resources>
