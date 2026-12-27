@@ -502,4 +502,9 @@
     <string name="lyrics_font_serif">Serif</string>
     <string name="lyrics_font_monospace">Monospace</string>
     <string name="lyrics_font_cursive">Cursive</string>
+    <string name="library_title">Your library</string>
+    <string name="home_greeting">Good afternoon</string>
+    <string name="home_recently_played">Recently played</string>
+    <string name="home_made_for_you">Made for you</string>
+    <string name="songs_count">%1$d songs</string>
 </resources>

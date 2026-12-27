@@ -459,4 +459,9 @@
     <string name="sort_size_desc">الحجم (الأكبر)</string>
     <string name="sort_duration_asc">المدة (الأقصر)</string>
     <string name="sort_duration_desc">المدة (الأطول)</string>
+    <string name="library_title">مكتبتك</string>
+    <string name="home_greeting">مساء الخير</string>
+    <string name="home_recently_played">تم تشغيله مؤخرًا</string>
+    <string name="home_made_for_you">صُنع من أجلك</string>
+    <string name="songs_count">عدد الأغاني: %1$d</string>
 </resources>

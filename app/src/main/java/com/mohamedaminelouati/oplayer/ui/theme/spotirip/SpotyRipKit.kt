@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -69,6 +70,7 @@ fun SpotySectionHeader(
     modifier: Modifier = Modifier,
     count: String? = null,
     trailing: (@Composable () -> Unit)? = null,
+    uppercase: Boolean = true,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -76,7 +78,7 @@ fun SpotySectionHeader(
         horizontalArrangement = Arrangement.spacedBy(SpotyRipTokens.SpaceSm),
     ) {
         Text(
-            text = title.uppercase(),
+            text = if (uppercase) title.uppercase() else title,
             style = SpotyRipTokens.Eyebrow,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -185,18 +187,19 @@ fun SpotyMediaGrid(
     itemCount: Int,
     modifier: Modifier = Modifier,
     columns: Int = 2,
+    spacing: Dp = SpotyRipTokens.SpaceMd,
     content: @Composable (Int) -> Unit,
 ) {
     if (itemCount <= 0 || columns <= 0) return
     val rows = (itemCount + columns - 1) / columns
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(SpotyRipTokens.SpaceMd),
+        verticalArrangement = Arrangement.spacedBy(spacing),
     ) {
         repeat(rows) { row ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(SpotyRipTokens.SpaceMd),
+                horizontalArrangement = Arrangement.spacedBy(spacing),
             ) {
                 repeat(columns) { column ->
                     val index = row * columns + column
@@ -219,14 +222,22 @@ fun SpotyListRow(
     subtitle: String? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    container: Boolean = true,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(SpotyRipTokens.RowShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .then(
+                if (container) {
+                    Modifier
+                        .clip(SpotyRipTokens.RowShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                } else {
+                    Modifier
+                }
+            )
             .padding(
-                horizontal = SpotyRipTokens.SpaceMd,
+                horizontal = if (container) SpotyRipTokens.SpaceMd else 0.dp,
                 vertical = SpotyRipTokens.SpaceSm,
             ),
         verticalAlignment = Alignment.CenterVertically,

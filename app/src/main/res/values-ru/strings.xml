@@ -462,4 +462,9 @@
     <string name="sort_size_desc">Размер (Больший)</string>
     <string name="sort_duration_asc">Длительность (Короткие)</string>
     <string name="sort_duration_desc">Длительность (Длинные)</string>
+    <string name="library_title">Ваша библиотека</string>
+    <string name="home_greeting">Добрый день</string>
+    <string name="home_recently_played">Недавно прослушано</string>
+    <string name="home_made_for_you">Специально для вас</string>
+    <string name="songs_count">Треков: %1$d</string>
 </resources>

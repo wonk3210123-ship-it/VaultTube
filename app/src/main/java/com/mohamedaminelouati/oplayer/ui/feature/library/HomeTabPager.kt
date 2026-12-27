@@ -18,11 +18,14 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.mohamedaminelouati.oplayer.R
@@ -52,6 +55,10 @@ import com.mohamedaminelouati.oplayer.data.SearchMediaItem
 import com.mohamedaminelouati.oplayer.data.SecurityLockType
 import com.mohamedaminelouati.oplayer.data.model.FolderNode
 import com.mohamedaminelouati.oplayer.ui.feature.security.SecurityAuthDialog
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyListRow
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyMediaCard
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyMediaGrid
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotySectionHeader
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -358,21 +365,39 @@ fun HomeTabPager(
                 return@HorizontalPager
             }
             MediaTab.ARTISTS -> {
-                ArtistCollections(audios) { tracks ->
-                    if (tracks.isNotEmpty()) {
-                        audioViewModel?.playAudios(tracks, 0)
-                        onAudioClick(tracks.first().uri.toString(), -1L, "artist")
-                    }
+                val artists = remember(audios) {
+                    audios.groupBy { it.artist.trim().ifBlank { "Desconocido" } }
+                        .map { (name, tracks) -> name to tracks }
+                        .sortedBy { it.first.lowercase() }
                 }
+                CollectionListRows(
+                    entries = artists,
+                    icon = Icons.Default.Person,
+                    onPlay = { tracks ->
+                        if (tracks.isNotEmpty()) {
+                            audioViewModel?.playAudios(tracks, 0)
+                            onAudioClick(tracks.first().uri.toString(), -1L, "artist")
+                        }
+                    },
+                )
                 return@HorizontalPager
             }
             MediaTab.ALBUMS -> {
-                AlbumCollections(audios) { tracks ->
-                    if (tracks.isNotEmpty()) {
-                        audioViewModel?.playAudios(tracks, 0)
-                        onAudioClick(tracks.first().uri.toString(), -1L, "album")
-                    }
+                val albums = remember(audios) {
+                    audios.groupBy { it.album.trim().ifBlank { "Desconocido" } }
+                        .map { (name, tracks) -> name to tracks }
+                        .sortedBy { it.first.lowercase() }
                 }
+                CollectionListRows(
+                    entries = albums,
+                    icon = Icons.Default.MusicNote,
+                    onPlay = { tracks ->
+                        if (tracks.isNotEmpty()) {
+                            audioViewModel?.playAudios(tracks, 0)
+                            onAudioClick(tracks.first().uri.toString(), -1L, "album")
+                        }
+                    },
+                )
                 return@HorizontalPager
             }
             else -> Unit
@@ -466,6 +491,18 @@ fun HomeTabPager(
                                         onViewAllClick = {
                                             onOpenHistory()
                                         }
+                                    )
+                                }
+                            }
+                            if (isFolderLevel && pageTab != MediaTab.PLAYLISTS && pageTab != MediaTab.HISTORY && sortedPlaylists.isNotEmpty()) {
+                                item(span = { GridItemSpan(cols) }) {
+                                    MadeForYouSection(
+                                        playlists = sortedPlaylists,
+                                        onOpenPlaylist = { playlist -> onOpenPlaylist(playlist) },
+                                        onViewAll = {
+                                            val target = activeTabs.indexOf(MediaTab.PLAYLISTS)
+                                            if (target >= 0) scope.launch { pagerState.animateScrollToPage(target) }
+                                        },
                                     )
                                 }
                             }
@@ -707,6 +744,18 @@ fun HomeTabPager(
                                     onViewAllClick = {
                                         onOpenHistory()
                                     }
+                                )
+                            }
+                        }
+                        if (isFolderLevel && pageTab != MediaTab.PLAYLISTS && pageTab != MediaTab.HISTORY && sortedPlaylists.isNotEmpty()) {
+                            item {
+                                MadeForYouSection(
+                                    playlists = sortedPlaylists,
+                                    onOpenPlaylist = { playlist -> onOpenPlaylist(playlist) },
+                                    onViewAll = {
+                                        val target = activeTabs.indexOf(MediaTab.PLAYLISTS)
+                                        if (target >= 0) scope.launch { pagerState.animateScrollToPage(target) }
+                                    },
                                 )
                             }
                         }
@@ -1005,6 +1054,113 @@ fun HomeTabPager(
                 }
         }
     }
+    }
+}
+
+/** Seccion "Hecho para ti" de Inicio: tarjetas de listas con el kit SpotyRip. */
+@Composable
+private fun MadeForYouSection(
+    playlists: List<Playlist>,
+    onOpenPlaylist: (Playlist) -> Unit,
+    onViewAll: () -> Unit,
+) {
+    val cards = playlists.take(4)
+    if (cards.isEmpty()) return
+    Column(modifier = Modifier.padding(bottom = 8.dp)) {
+        SpotySectionHeader(
+            title = stringResource(R.string.home_made_for_you),
+            modifier = Modifier.padding(horizontal = 4.dp),
+            uppercase = false,
+            trailing = {
+                TextButton(onClick = onViewAll) {
+                    Text(stringResource(R.string.view_all), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+        )
+        SpotyMediaGrid(
+            itemCount = cards.size,
+            columns = 2,
+            spacing = 12.dp,
+        ) { index ->
+            val playlist = cards[index]
+            SpotyMediaCard(
+                title = playlist.name,
+                subtitle = stringResource(R.string.tab_playlists),
+                modifier = Modifier.clickable { onOpenPlaylist(playlist) },
+                cover = {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.primaryContainer,
+                                        MaterialTheme.colorScheme.secondaryContainer,
+                                    )
+                                )
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.PlaylistPlay,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                },
+            )
+        }
+    }
+}
+
+/** Filas de biblioteca (albumes o artistas) con [SpotyListRow]. */
+@Composable
+private fun CollectionListRows(
+    entries: List<Pair<String, List<AudioModel>>>,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onPlay: (List<AudioModel>) -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(LIBRARY_ITEM_SPACING),
+    ) {
+        if (entries.isEmpty()) {
+            item {
+                Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = stringResource(R.string.library_empty),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        } else {
+            items(entries, key = { it.first }) { (name, tracks) ->
+                SpotyListRow(
+                    title = name,
+                    subtitle = stringResource(R.string.songs_count, tracks.size),
+                    modifier = Modifier.clickable { onPlay(tracks) },
+                    leading = {
+                        Box(
+                            modifier = Modifier
+                                .size(SpotyRipTokens.LibraryCoverSize)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    },
+                    container = false,
+                )
+            }
+        }
     }
 }
 

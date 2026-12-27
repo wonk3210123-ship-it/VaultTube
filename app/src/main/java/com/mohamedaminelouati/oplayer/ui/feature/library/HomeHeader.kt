@@ -2,6 +2,7 @@ package com.mohamedaminelouati.oplayer.ui.feature.library
 
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -29,6 +30,8 @@ import com.mohamedaminelouati.oplayer.data.Playlist
 import com.mohamedaminelouati.oplayer.data.MediaSortOrder
 import com.mohamedaminelouati.oplayer.data.SearchScope
 import com.mohamedaminelouati.oplayer.ui.feature.library.components.*
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyBrandPill
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyScreenTitle
 import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotySectionHeader
 import androidx.compose.foundation.pager.PagerState
@@ -75,9 +78,12 @@ fun HomeHeader(
     totalCount: Int = 0,
     onClearSelection: () -> Unit = {},
     onSelectAllToggle: () -> Unit = {},
-    isAllSelected: Boolean = false
+    isAllSelected: Boolean = false,
+    onNewPlaylistClick: (() -> Unit)? = null
 ) {
     var showFilterMenu by remember { mutableStateOf(false) }
+    val isLibraryTab = selectedTab == MediaTab.PLAYLISTS || selectedTab == MediaTab.ALBUMS ||
+        selectedTab == MediaTab.ARTISTS || selectedTab == MediaTab.FOLDERS || selectedTab == MediaTab.HISTORY
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)).statusBarsPadding()) {
         if (isSelectionMode) {
             TopAppBar(
@@ -137,9 +143,13 @@ fun HomeHeader(
                                 .clickable(onClick = onLogoClick)
                                 .padding(vertical = 4.dp, horizontal = 6.dp)
                         ) {
-                            ModernOmegaIcon()
-                            Spacer(modifier = Modifier.width(10.dp))
-                            SpotyScreenTitle(title = stringResource(R.string.app_name))
+                            if (isLibraryTab) {
+                                SpotyScreenTitle(title = stringResource(R.string.library_title))
+                            } else {
+                                ModernOmegaIcon()
+                                Spacer(modifier = Modifier.width(10.dp))
+                                SpotyBrandPill(label = stringResource(R.string.app_name))
+                            }
                         }
                     }
                 }
@@ -147,6 +157,28 @@ fun HomeHeader(
             actions = {
                 val profile by com.mohamedaminelouati.oplayer.data.UserProfilePreferences.state
                     .collectAsStateWithLifecycle()
+                val isRootView = currentSelectedFolder == null && selectedPlaylistForDetails == null && !showFullHistoryScreen
+                if (isRootView && isLibraryTab) {
+                    HeaderRoundButton(
+                        icon = Icons.Default.Mic,
+                        contentDescription = null,
+                        onClick = null,
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    HeaderRoundButton(
+                        icon = Icons.Default.Add,
+                        contentDescription = stringResource(R.string.menu_new_playlist),
+                        onClick = onNewPlaylistClick ?: onImportClick,
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                } else if (isRootView) {
+                    HeaderRoundButton(
+                        icon = Icons.Default.Notifications,
+                        contentDescription = null,
+                        onClick = null,
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                }
                 run {
                     val avatarModifier = Modifier
                         .size(32.dp)
@@ -197,6 +229,16 @@ fun HomeHeader(
         )
         if (currentSelectedFolder == null && selectedPlaylistForDetails == null && !showFullHistoryScreen) {
             HomeDashboard(pagerState = pagerState, selectedTab = selectedTab, onTabSelected = onTabSelected, showHistoryTab = showHistoryTab)
+            if (!isLibraryTab) {
+                Text(
+                    text = stringResource(R.string.home_greeting),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
         }
         Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(value = searchQuery, onValueChange = { onSearchQueryChange(it) }, modifier = Modifier.weight(1f), placeholder = { Text(stringResource(R.string.search_placeholder), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 16.sp), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis) }, leadingIcon = { Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.primary) }, trailingIcon = { if (searchQuery.isNotEmpty()) { IconButton(onClick = { onSearchQueryChange("") }) { Icon(Icons.Default.Close, null) } } }, shape = RoundedCornerShape(20.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MaterialTheme.colorScheme.primary, unfocusedBorderColor = Color.Transparent, focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f), unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)), singleLine = true, textStyle = MaterialTheme.typography.bodyLarge)
@@ -409,6 +451,7 @@ fun HomeHeader(
                 } else {
                     stringResource(R.string.items_count, itemCount)
                 },
+                uppercase = false,
             )
         }
         }
@@ -418,6 +461,40 @@ fun HomeHeader(
 private fun formatBytesShort(bytes: Long): String {
     val mb = bytes / (1024.0 * 1024.0)
     return if (mb >= 1024.0) "%.1f GB".format(mb / 1024.0) else "%.0f MB".format(mb)
+}
+
+/** Boton redondo de cabecera; [onClick] nulo lo deja como marca visual. */
+@Composable
+private fun HeaderRoundButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String?,
+    onClick: (() -> Unit)?,
+) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .then(
+                if (onClick != null) {
+                    Modifier
+                        .clip(CircleShape)
+                        .clickable(onClick = onClick)
+                } else {
+                    Modifier
+                }
+            )
+            .padding(10.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(14.dp),
+        )
+    }
 }
 
 /** Accion rapida de la biblioteca, con borde como en la referencia. */

@@ -55,6 +55,15 @@ object SpotyRipTokens {
     val ElevationNavBar: Dp = 3.dp
     val ElevationCard: Dp = 2.dp
 
+    /** Medidas del mockup SpotyRip (SOL-060 etapa B). */
+    val RecentCircleSize: Dp = 54.dp
+    val LibraryCoverSize: Dp = 47.dp
+    val IconSize: Dp = 27.dp
+    val CategoryHeight: Dp = 66.dp
+    val SwitchWidth: Dp = 28.dp
+    val SwitchHeight: Dp = 16.dp
+    val ProgressBarHeight: Dp = 3.dp
+
     /** Escala Figtree propia de los componentes SpotyRip. */
     val Eyebrow = TextStyle(
         fontFamily = Figtree,

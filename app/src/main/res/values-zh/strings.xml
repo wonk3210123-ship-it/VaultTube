@@ -462,4 +462,9 @@
     <string name="sort_size_desc">大小 (由大到小)</string>
     <string name="sort_duration_asc">时长 (由短到长)</string>
     <string name="sort_duration_desc">时长 (由长到短)</string>
+    <string name="library_title">你的资料库</string>
+    <string name="home_greeting">下午好</string>
+    <string name="home_recently_played">最近播放</string>
+    <string name="home_made_for_you">为你推荐</string>
+    <string name="songs_count">%1$d 首歌曲</string>
 </resources>

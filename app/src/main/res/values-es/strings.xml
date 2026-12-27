@@ -500,4 +500,9 @@
     <string name="lyrics_font_serif">Serif</string>
     <string name="lyrics_font_monospace">Monoespaciada</string>
     <string name="lyrics_font_cursive">Manuscrita</string>
+    <string name="library_title">Tu biblioteca</string>
+    <string name="home_greeting">Buenas tardes</string>
+    <string name="home_recently_played">Reproducido recientemente</string>
+    <string name="home_made_for_you">Hecho para ti</string>
+    <string name="songs_count">%1$d canciones</string>
 </resources>

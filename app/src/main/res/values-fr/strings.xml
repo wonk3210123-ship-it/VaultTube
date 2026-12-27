@@ -459,4 +459,9 @@
     <string name="sort_size_desc">Taille (Plus grand)</string>
     <string name="sort_duration_asc">Durée (Plus courte)</string>
     <string name="sort_duration_desc">Durée (Plus longue)</string>
+    <string name="library_title">Ta bibliothèque</string>
+    <string name="home_greeting">Bon après-midi</string>
+    <string name="home_recently_played">Écouté récemment</string>
+    <string name="home_made_for_you">Fait pour toi</string>
+    <string name="songs_count">%1$d titres</string>
 </resources>

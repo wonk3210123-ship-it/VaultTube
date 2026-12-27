@@ -1477,7 +1477,11 @@ fun HomeScreen(
                         selectedKeys = visibleItemKeys.toSet()
                     }
                 },
-                isAllSelected = visibleItemKeys.isNotEmpty() && selectedKeys.containsAll(visibleItemKeys)
+                isAllSelected = visibleItemKeys.isNotEmpty() && selectedKeys.containsAll(visibleItemKeys),
+                onNewPlaylistClick = {
+                    newPlaylistName = ""
+                    showNewPlaylistDialog = true
+                }
             )
         },
         bottomBar = {

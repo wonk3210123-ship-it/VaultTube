@@ -10,12 +10,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.mohamedaminelouati.oplayer.R
@@ -24,6 +27,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.mohamedaminelouati.oplayer.data.RecentPlayback
 import com.mohamedaminelouati.oplayer.ui.feature.library.MediaTab
 import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyChip
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyMediaGrid
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotySectionHeader
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -80,30 +85,86 @@ fun RecentPlaybackSection(
     onItemClick: (RecentPlayback, Int) -> Unit,
     onViewAllClick: () -> Unit
 ) {
+    val items = recentPlayback.take(4)
     Column(modifier = Modifier.padding(bottom = 8.dp)) {
         SpotySectionHeader(
-            title = stringResource(R.string.watch_history),
+            title = stringResource(R.string.home_recently_played),
             modifier = Modifier.padding(horizontal = 4.dp),
+            uppercase = false,
             trailing = {
                 TextButton(onClick = onViewAllClick) {
                     Text(stringResource(R.string.view_all), color = MaterialTheme.colorScheme.primary)
                 }
             },
         )
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(horizontal = 4.dp)
+        SpotyMediaGrid(
+            itemCount = items.size,
+            columns = 4,
+            spacing = 8.dp,
+        ) { index ->
+            val item = items[index]
+            RecentPlaybackCircle(
+                item = item,
+                onClick = {
+                    val position = recentPlayback.indexOfFirst { it.uri == item.uri }.coerceAtLeast(0)
+                    onItemClick(item, position)
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecentPlaybackCircle(
+    item: RecentPlayback,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val displayName = remember(item.name, item.uri) {
+        com.mohamedaminelouati.oplayer.util.MediaUtils.resolveMediaTitle(item.name, item.uri, context)
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(SpotyRipTokens.SpaceXs),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(SpotyRipTokens.RecentCircleSize)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
         ) {
-            items(recentPlayback, key = { it.uri }) { item ->
-                RecentPlaybackItem(
-                    item = item,
-                    onClick = {
-                        val index = recentPlayback.indexOfFirst { it.uri == item.uri }.coerceAtLeast(0)
-                        onItemClick(item, index)
-                    }
+            if (item.mediaType == "video") {
+                val imageRequest = remember(item.uri) {
+                    com.mohamedaminelouati.oplayer.ui.common.videoThumbImageRequest(context, android.net.Uri.parse(item.uri))
+                }
+                coil.compose.AsyncImage(
+                    model = imageRequest,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.MusicNote,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
+        Text(
+            text = displayName,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

@@ -462,4 +462,9 @@ Lizenziert unter GNU GPL v3.0</string>
     <string name="sort_size_desc">Größe (Größte)</string>
     <string name="sort_duration_asc">Dauer (Kürzeste)</string>
     <string name="sort_duration_desc">Dauer (Längste)</string>
+    <string name="library_title">Deine Bibliothek</string>
+    <string name="home_greeting">Guten Tag</string>
+    <string name="home_recently_played">Kürzlich abgespielt</string>
+    <string name="home_made_for_you">Für dich gemacht</string>
+    <string name="songs_count">%1$d Titel</string>
 </resources>
