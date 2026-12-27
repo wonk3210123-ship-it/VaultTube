@@ -467,4 +467,10 @@ Lizenziert unter GNU GPL v3.0</string>
     <string name="home_recently_played">Kürzlich abgespielt</string>
     <string name="home_made_for_you">Für dich gemacht</string>
     <string name="songs_count">%1$d Titel</string>
+    <string name="now_playing_context">Wird abgespielt</string>
+    <string name="now_playing_from">aus %1$s</string>
+    <string name="now_playing_on_device">Wiedergabe auf %1$s</string>
+    <string name="action_lyrics">Songtext</string>
+    <string name="action_device">Gerät</string>
+    <string name="settings_profile_library">Lokale Bibliothek · %1$d Titel</string>
 </resources>

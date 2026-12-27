@@ -507,4 +507,10 @@
     <string name="home_recently_played">Recently played</string>
     <string name="home_made_for_you">Made for you</string>
     <string name="songs_count">%1$d songs</string>
+    <string name="now_playing_context">Now Playing</string>
+    <string name="now_playing_from">from %1$s</string>
+    <string name="now_playing_on_device">Playing on %1$s</string>
+    <string name="action_lyrics">Lyrics</string>
+    <string name="action_device">Device</string>
+    <string name="settings_profile_library">Local library · %1$d songs</string>
 </resources>

@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.FilledIconButton
@@ -72,8 +73,10 @@ fun MusicPlayerControls(
     repeatMode: PlayerRepeatMode = PlayerRepeatMode.OFF,
     onCycleRepeatMode: (() -> Unit)? = null,
     activeColor: Color = MaterialTheme.colorScheme.primary,
-    onPrimaryColor: Color = Color.Black,
+    onPrimaryColor: Color = MaterialTheme.colorScheme.onPrimary,
     showNavigationBarPadding: Boolean = false,
+    onShuffleClick: (() -> Unit)? = null,
+    onRepeatClick: (() -> Unit)? = null,
 ) {
     val compact = LocalControlsStyle.current == ControlsStyle.COMPACT
     val reduceMotion = rememberReduceMotion()
@@ -103,12 +106,24 @@ fun MusicPlayerControls(
         animationSpec = pressSpec,
         label = "ytmPlayPressScale",
     )
-    val playSize = if (compact) 64.dp else 76.dp
-    val playIconSize = if (compact) 32.dp else 40.dp
-    val sideIconSize = if (compact) 30.dp else 36.dp
-    val sideButtonSize = if (compact) 40.dp else 48.dp
-    val centerSpacer = if (compact) 72.dp else 84.dp
+    // SOL-060 etapa B: medidas del mockup SpotyRip conservando 48 dp de area
+    // tactil en todos los botones (VT-436).
+    val playSize = if (compact) 46.dp else 54.dp
+    val playIconSize = if (compact) 20.dp else 23.dp
+    val sideIconSize = if (compact) 16.dp else 18.dp
+    val sideButtonSize = 48.dp
+    val centerSpacer = playSize
     val verticalPadding = if (compact) 6.dp else 12.dp
+    val shuffleActive = playbackMode == PlaybackMode.SHUFFLE
+    val repeatIconRes = when {
+        repeatMode != PlayerRepeatMode.OFF -> repeatMode.iconRes
+        playbackMode == PlaybackMode.REPEAT_ALL -> PlayerRepeatMode.ALL.iconRes
+        playbackMode == PlaybackMode.REPEAT_ONE -> PlayerRepeatMode.ONE.iconRes
+        else -> PlayerRepeatMode.OFF.iconRes
+    }
+    val repeatActive = repeatMode.isActive ||
+        playbackMode == PlaybackMode.REPEAT_ALL ||
+        playbackMode == PlaybackMode.REPEAT_ONE
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -122,7 +137,23 @@ fun MusicPlayerControls(
                     horizontalArrangement = Arrangement.spacedBy(SpotyRipTokens.SpaceXs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // VT-436: el icono mide 36 dp pero el boton conserva las 48 dp
+                    if (onShuffleClick != null) {
+                        IconButton(
+                            onClick = {
+                                haptics.tap()
+                                onShuffleClick()
+                            },
+                            modifier = Modifier.size(sideButtonSize),
+                        ) {
+                            Icon(
+                                Icons.Default.Shuffle,
+                                contentDescription = stringResource(R.string.action_shuffle),
+                                modifier = Modifier.size(sideIconSize),
+                                tint = if (shuffleActive) activeColor else SpotyRipTokens.Cream.copy(alpha = 0.72f),
+                            )
+                        }
+                    }
+                    // VT-436: el icono mide 18 dp pero el boton conserva las 48 dp
                     // minimas de area tactil que pide la guia de accesibilidad.
                     IconButton(
                         onClick = {
@@ -142,7 +173,7 @@ fun MusicPlayerControls(
                             Icons.Default.SkipPrevious,
                             contentDescription = stringResource(R.string.action_previous),
                             modifier = Modifier.size(sideIconSize),
-                            tint = if (hasPrevious) Color.White else Color.White.copy(alpha = 0.3f),
+                            tint = if (hasPrevious) SpotyRipTokens.Cream else SpotyRipTokens.Cream.copy(alpha = 0.3f),
                         )
                     }
                 }
@@ -172,8 +203,24 @@ fun MusicPlayerControls(
                             Icons.Default.SkipNext,
                             contentDescription = stringResource(R.string.action_next),
                             modifier = Modifier.size(sideIconSize),
-                            tint = if (hasNext) Color.White else Color.White.copy(alpha = 0.3f),
+                            tint = if (hasNext) SpotyRipTokens.Cream else SpotyRipTokens.Cream.copy(alpha = 0.3f),
                         )
+                    }
+                    if (onRepeatClick != null) {
+                        IconButton(
+                            onClick = {
+                                haptics.tap()
+                                onRepeatClick()
+                            },
+                            modifier = Modifier.size(sideButtonSize),
+                        ) {
+                            Icon(
+                                painter = androidx.compose.ui.res.painterResource(repeatIconRes),
+                                contentDescription = stringResource(R.string.action_repeat),
+                                modifier = Modifier.size(sideIconSize),
+                                tint = if (repeatActive) activeColor else SpotyRipTokens.Cream.copy(alpha = 0.72f),
+                            )
+                        }
                     }
                 }
             }
@@ -211,7 +258,9 @@ fun MusicPlayerControls(
             }
         }
 
-        if (onCyclePlaybackMode != null || onCycleRepeatMode != null) {
+        if (onShuffleClick == null && onRepeatClick == null &&
+            (onCyclePlaybackMode != null || onCycleRepeatMode != null)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,

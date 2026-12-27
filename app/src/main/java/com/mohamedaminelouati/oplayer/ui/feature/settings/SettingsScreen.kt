@@ -9,11 +9,13 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -25,19 +27,27 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohamedaminelouati.oplayer.R
+import com.mohamedaminelouati.oplayer.data.UserProfilePreferences
 import com.mohamedaminelouati.oplayer.viewmodel.ThemeViewModel
 import com.mohamedaminelouati.oplayer.viewmodel.AudioViewModel
 import com.mohamedaminelouati.oplayer.viewmodel.VideoViewModel
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyBrandPill
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyListRow
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyScreenTitle
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotySectionHeader
 
 enum class SettingsPage(
     val titleRes: Int,
@@ -200,7 +210,12 @@ fun SettingsScreen(
                 containerColor = Color.Transparent,
                 topBar = {
                     TopAppBar(
-                        title = { SpotyScreenTitle(title = stringResource(R.string.settings_title)) },
+                        title = {
+                            SpotyScreenTitle(
+                                title = stringResource(R.string.nav_settings),
+                                trailing = { SpotyBrandPill() },
+                            )
+                        },
                         navigationIcon = {
                             IconButton(onClick = onBack) {
                                 Icon(
@@ -323,87 +338,155 @@ fun SettingsScreen(
                         }
                     } else {
                         val scrollState = rememberScrollState()
+                        val currentLangTag by themeViewModel.appLanguage.collectAsStateWithLifecycle()
+                        val currentAppTheme by themeViewModel.theme.collectAsStateWithLifecycle()
+                        val themeLabel = when (currentAppTheme) {
+                            com.mohamedaminelouati.oplayer.data.AppTheme.LIGHT ->
+                                stringResource(R.string.theme_light)
+                            com.mohamedaminelouati.oplayer.data.AppTheme.DARK ->
+                                stringResource(R.string.theme_dark)
+                            else -> stringResource(R.string.theme_system)
+                        }
+                        val userProfile by UserProfilePreferences.state.collectAsStateWithLifecycle()
+                        val audios by audioViewModel.audios.collectAsStateWithLifecycle(initialValue = emptyList())
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f)
                                 .verticalScroll(scrollState)
-                                .padding(top = 8.dp, bottom = 16.dp + bottomPadding),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                                .padding(top = 8.dp, bottom = 16.dp + bottomPadding)
                         ) {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(24.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                            ) {
-                                Column {
-                                    val currentLangTag by themeViewModel.appLanguage.collectAsStateWithLifecycle()
-                                    val currentAppTheme by themeViewModel.theme.collectAsStateWithLifecycle()
-                                    val themeLabel = when (currentAppTheme) {
-                                        com.mohamedaminelouati.oplayer.data.AppTheme.LIGHT ->
-                                            stringResource(R.string.theme_light)
-                                        com.mohamedaminelouati.oplayer.data.AppTheme.DARK ->
-                                            stringResource(R.string.theme_dark)
-                                        else -> stringResource(R.string.theme_system)
-                                    }
-                                    val rootSettingsPages = remember {
-                                        SettingsPage.entries.filter { it != SettingsPage.APP_ICON }
-                                    }
-                                    rootSettingsPages.forEachIndexed { index, page ->
-                                        val subtitleText = if (page == SettingsPage.LANGUAGE) {
-                                            val langItem = AppLanguages.firstOrNull { it.tag == currentLangTag } ?: AppLanguages[0]
-                                            if (currentLangTag.isEmpty()) {
-                                                stringResource(R.string.language_system_default)
-                                            } else {
-                                                stringResource(langItem.nameRes)
-                                            }
-                                        } else {
-                                            stringResource(page.subtitleRes)
-                                        }
-
-                                        ListItem(
-                                            leadingContent = { SettingIcon(page.icon) },
-                                            headlineContent = {
-                                                Text(
-                                                    stringResource(page.titleRes),
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                            },
-                                            supportingContent = {
-                                                Text(
-                                                    subtitleText,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            },
-                                            trailingContent = {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    // Bloque 6: valor actual visible sin entrar.
-                                                    if (page == SettingsPage.APPEARANCE) {
-                                                        Text(
-                                                            text = themeLabel,
-                                                            style = MaterialTheme.typography.labelMedium,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        )
-                                                        Spacer(modifier = Modifier.width(4.dp))
-                                                    }
-                                                    Icon(
-                                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.primary
-                                                    )
-                                                }
-                                            },
-                                            modifier = Modifier.clickable { currentSection = page },
-                                            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                                        )
-                                        if (index < rootSettingsPages.lastIndex) {
-                                            HorizontalDivider(
-                                                modifier = Modifier.padding(horizontal = 16.dp),
-                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                            // SOL-060 etapa B: tarjeta de perfil del mockup.
+                            val profileName = userProfile.name.ifBlank { stringResource(R.string.app_name) }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(
+                                                SpotyRipTokens.Bordo.copy(alpha = 0.55f),
+                                                SpotyRipTokens.Green.copy(alpha = 0.55f),
                                             )
+                                        )
+                                    )
+                                    .border(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                        RoundedCornerShape(16.dp),
+                                    )
+                                    .padding(horizontal = 11.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(SpotyRipTokens.Bordo)
+                                        .border(1.dp, SpotyRipTokens.Cream.copy(alpha = 0.2f), CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = profileName.take(1).uppercase(),
+                                        style = SpotyRipTokens.CardTitle,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = SpotyRipTokens.Cream,
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = profileName,
+                                        style = SpotyRipTokens.CardTitle,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_profile_library, audios.size),
+                                        style = SpotyRipTokens.Meta,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Icon(
+                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+
+                            val rootSections = remember {
+                                listOf(
+                                    R.string.section_appearance to listOf(
+                                        SettingsPage.APPEARANCE,
+                                        SettingsPage.THEMES,
+                                        SettingsPage.LANGUAGE,
+                                    ),
+                                    R.string.section_playback to listOf(
+                                        SettingsPage.PLAYBACK,
+                                        SettingsPage.PLAYER_HUD,
+                                        SettingsPage.GESTURES,
+                                        SettingsPage.SUBTITLES,
+                                        SettingsPage.DEFAULTS,
+                                        SettingsPage.PRIVACY,
+                                        SettingsPage.SECURITY,
+                                        SettingsPage.EXCLUDED_FOLDERS,
+                                        SettingsPage.NOTIFICATIONS,
+                                        SettingsPage.BATTERY,
+                                    ),
+                                    R.string.section_about to listOf(SettingsPage.ABOUT),
+                                )
+                            }
+                            rootSections.forEach { (sectionTitleRes, pages) ->
+                                SpotySectionHeader(
+                                    title = stringResource(sectionTitleRes),
+                                    modifier = Modifier.padding(top = 11.dp, bottom = 3.dp),
+                                )
+                                pages.forEachIndexed { index, page ->
+                                    val subtitleText = if (page == SettingsPage.LANGUAGE) {
+                                        val langItem = AppLanguages.firstOrNull { it.tag == currentLangTag } ?: AppLanguages[0]
+                                        if (currentLangTag.isEmpty()) {
+                                            stringResource(R.string.language_system_default)
+                                        } else {
+                                            stringResource(langItem.nameRes)
                                         }
+                                    } else {
+                                        stringResource(page.subtitleRes)
+                                    }
+                                    SpotyListRow(
+                                        title = stringResource(page.titleRes),
+                                        subtitle = subtitleText,
+                                        container = false,
+                                        leading = { SettingIcon(page.icon) },
+                                        trailing = {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                // Bloque 6: valor actual visible sin entrar.
+                                                if (page == SettingsPage.APPEARANCE) {
+                                                    Text(
+                                                        text = themeLabel,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                    Spacer(modifier = Modifier.width(4.dp))
+                                                }
+                                                Icon(
+                                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(15.dp),
+                                                )
+                                            }
+                                        },
+                                        modifier = Modifier.clickable { currentSection = page },
+                                    )
+                                    if (index < pages.lastIndex) {
+                                        HorizontalDivider(
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                                        )
                                     }
                                 }
                             }

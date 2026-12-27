@@ -464,4 +464,10 @@
     <string name="home_recently_played">تم تشغيله مؤخرًا</string>
     <string name="home_made_for_you">صُنع من أجلك</string>
     <string name="songs_count">عدد الأغاني: %1$d</string>
+    <string name="now_playing_context">قيد التشغيل</string>
+    <string name="now_playing_from">من %1$s</string>
+    <string name="now_playing_on_device">قيد التشغيل على %1$s</string>
+    <string name="action_lyrics">كلمات الأغنية</string>
+    <string name="action_device">الجهاز</string>
+    <string name="settings_profile_library">المكتبة المحلية · %1$d أغنيات</string>
 </resources>

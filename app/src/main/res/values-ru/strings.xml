@@ -467,4 +467,10 @@
     <string name="home_recently_played">Недавно прослушано</string>
     <string name="home_made_for_you">Специально для вас</string>
     <string name="songs_count">Треков: %1$d</string>
+    <string name="now_playing_context">Сейчас играет</string>
+    <string name="now_playing_from">из %1$s</string>
+    <string name="now_playing_on_device">Воспроизведение на %1$s</string>
+    <string name="action_lyrics">Текст песни</string>
+    <string name="action_device">Устройство</string>
+    <string name="settings_profile_library">Локальная библиотека · %1$d треков</string>
 </resources>

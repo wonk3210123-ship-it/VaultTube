@@ -505,4 +505,10 @@
     <string name="home_recently_played">Reproducido recientemente</string>
     <string name="home_made_for_you">Hecho para ti</string>
     <string name="songs_count">%1$d canciones</string>
+    <string name="now_playing_context">Reproduciendo</string>
+    <string name="now_playing_from">desde %1$s</string>
+    <string name="now_playing_on_device">Reproduciendo en %1$s</string>
+    <string name="action_lyrics">Letra</string>
+    <string name="action_device">Dispositivo</string>
+    <string name="settings_profile_library">Biblioteca local · %1$d audios</string>
 </resources>

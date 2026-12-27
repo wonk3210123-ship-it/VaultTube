@@ -467,4 +467,10 @@
     <string name="home_recently_played">最近播放</string>
     <string name="home_made_for_you">为你推荐</string>
     <string name="songs_count">%1$d 首歌曲</string>
+    <string name="now_playing_context">正在播放</string>
+    <string name="now_playing_from">来自 %1$s</string>
+    <string name="now_playing_on_device">正在 %1$s 上播放</string>
+    <string name="action_lyrics">歌词</string>
+    <string name="action_device">设备</string>
+    <string name="settings_profile_library">本地资料库 · %1$d 首歌曲</string>
 </resources>

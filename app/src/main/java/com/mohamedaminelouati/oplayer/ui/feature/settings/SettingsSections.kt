@@ -8,6 +8,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,6 +57,7 @@ import com.mohamedaminelouati.oplayer.ui.feature.player.PlaybackSpeedSlider
 import com.mohamedaminelouati.oplayer.ui.feature.player.MIN_PLAYBACK_SPEED
 import com.mohamedaminelouati.oplayer.ui.feature.player.MAX_PLAYBACK_SPEED
 import com.mohamedaminelouati.oplayer.ui.theme.PresetThemeColors
+import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyRipTokens
 import com.mohamedaminelouati.oplayer.viewmodel.ThemeViewModel
 import com.mohamedaminelouati.oplayer.viewmodel.AudioViewModel
 import com.mohamedaminelouati.oplayer.viewmodel.VideoViewModel
@@ -117,16 +119,17 @@ fun SettingIcon(
     containerColor: Color = tint.copy(alpha = 0.1f)
 ) {
     Surface(
-        modifier = modifier.size(40.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = containerColor
+        modifier = modifier.size(SpotyRipTokens.IconSize),
+        shape = RoundedCornerShape(9.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = imageVector,
                 contentDescription = contentDescription,
                 tint = tint,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(14.dp)
             )
         }
     }
@@ -145,21 +148,20 @@ fun SettingHeader(
         modifier = modifier.fillMaxWidth()
     ) {
         SettingIcon(imageVector = icon)
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(SpotyRipTokens.SpaceLg))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = SpotyRipTokens.CardTitle,
+                fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             if (!subtitle.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(SpotyRipTokens.SpaceXs))
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 18.sp
+                    style = SpotyRipTokens.Meta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
