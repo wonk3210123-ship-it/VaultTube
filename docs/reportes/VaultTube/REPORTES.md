@@ -1,6 +1,6 @@
 # Reportes — VaultTube
 
-**Última actualización:** 2026-12-24
+**Última actualización:** 2026-12-27
 **Repo:** `C:\Users\USER\VaultTube` · **Rama:** `master`
 **App de prueba:** Xiaomi 12 `cupid`, Android 13 · 2.0.0 (`versionCode 12`, build debug 11:47:58) · release **2.0.1** (`versionCode 13`) publicado
 **Pendientes por fase:** `PENDIENTES-POR-FASE-2026-12-11.md` · 177 puntos con casilla para marcar.
@@ -11,7 +11,7 @@
 |---|---|
 | pendiente | 5 |
 | en-curso | 16 |
-| hecho | 27 |
+| hecho | 28 |
 | bloqueado | 0 |
 | descartado | 5 |
 
@@ -59,6 +59,9 @@
 > termines»). Versión `2.0.1` / `versionCode 13`; commit `716a7cc` + tag `v2.0.1`; `assembleRelease`
 > OK (6 471 989 B, firmado V2 CN=VaultTube, SHA-256 `881A…`); release publicado con asset
 > `SpotyRip-2.0.1.apk`: https://github.com/wonk3210123-ship-it/VaultTube/releases/tag/v2.0.1
+> **SOL-2026-12-27-060 (2026-12-27, registrada):** texto literal «vamos con spotyrip de vaultube»; prioridad **pendiente de definir**, estado **pendiente**. Solo cabecera y texto literal; §2–§6 pendientes de las fases siguientes.
+> Recuento al 2026-12-27 tras registrar SOL-060 (pendiente suma 1): **6 + 16 + 27 + 0 + 5 = 54**.
+> **SOL-2026-12-27-060 (2026-12-27, fase 5 · Etapa A parcial, sin Xiaomi 12): `en-curso`** — P-1 = «la 1 y luego la 2» (Etapa A cerrar la cola, después Etapa B réplica 1:1), P-2 = sí (SOL-058 a `hecho`), P-3 = solo commit a `master`, P-4 = Xiaomi 12 desconectado por decisión de Hernán («haz todo lo que puedas y al final haces la prueba en mi fon»). Hecho sin teléfono: badge de duración en una línea (`MediaListCards.kt:673-674` en `AudioListItem`, `:326-327` en `VideoListItem`, `maxLines = 1` / `softWrap = false`; commit `0cec81f`), `assembleDebug` OK (26 s), `testDebugUnitTest --rerun` 89 tests / 0 fallos, diff acotado sin tocar versión ni paleta (`Color(0x` = 64 en los 3 exentos), SOL-058 a `hecho`, SOL-059 §5 anotado, commit `docs(reportes): SOL-060` y push. **Pendientes del Xiaomi 12 (puntos 2–8):** ver el badge en dispositivo, re-capturas 13/14 y 16–20 (`capturas/2026-12-27-sol060/` tiene 3 de las 8) y las 3 pruebas (bloqueo de carpetas, editar perfil, descarga real). Etapa B (réplica 1:1 del mockup) no iniciada. Recuento: SOL-058 `en-curso`→`hecho` y SOL-060 `pendiente`→`en-curso` → **5 + 16 + 28 + 0 + 5 = 54**.
 
 > Migración inicial desde `Desktop\HERNAN\VaultTube-DECISIONES-Y-ERRORES-2026-12-09.md`
 > (14 decisiones DEC, 12 errores ERR y 1 estudio visual). El documento original se conserva
@@ -119,8 +122,9 @@
 | SOL-2026-12-19-055 | 2026-12-19 | alta / Must | pendiente | Sección YouTube: réplica de la experiencia de la app oficial (inicio, feed, reproductor, mini, todos los apartados; Shorts incluido; sin publicidad) — Y0 en curso | `solicitudes/2026-12-19-055.md` |
 | SOL-2026-12-19-056 | 2026-12-19 | alta / Must | en-curso | Seguir trabajando en VaultTube (retomar tras reinicio: Y0/Y1 de SOL-055 y SOL-054) | `solicitudes/2026-12-19-056.md` |
 | SOL-2026-12-21-057 | 2026-12-21 | Must / alta | hecho | SpotyRip: paleta Bordo/Green/Cream, logo SVG recreado, nombre nuevo y Figtree — mockup de 5 pantallas + logo SVG entregados (C1–C8 evidenciados en `docs/diseno-spotirip/`, artefacto v2) y **aprobado por Hernán** («si me encanto», 2026-12-21) | `solicitudes/2026-12-21-057.md` |
-| SOL-2026-12-21-058 | 2026-12-21 | Must / alta | en-curso | «si vale» — implementación SpotyRip 2.0.0; reskin terminado y probado en el Xiaomi 12 (SOL-059); aprobación literal de Hernán «si vale cierralo» (2026-12-24); seguimientos menores en SOL-059 §5 | `solicitudes/2026-12-21-058.md` |
+| SOL-2026-12-21-058 | 2026-12-21 | Must / alta | hecho | «si vale» — implementación SpotyRip 2.0.0; reskin terminado y probado en el Xiaomi 12 (SOL-059); aprobación literal de Hernán «si vale cierralo» (2026-12-24); **`hecho` 2026-12-27** (P-2 = sí, SOL-060); cola de SOL-059 §5 atendida en SOL-060 (badge corregido; re-capturas y 3 pruebas pendientes del Xiaomi 12) | `solicitudes/2026-12-21-058.md` |
 | SOL-2026-12-24-059 | 2026-12-24 | Must / alta | hecho | «spotyrip» · «vaultube» · «Trabajar en un repo existente» · «la 1 pero la prueba la haremos despues termina de trabajar en esa actualizacion» — reskin terminado: 8 componentes SpotyRip, 0 colores duros heredados, 3 pieles con paleta, 6 defectos corregidos, builds 89/0, instalado 2.0.0/12 en el Xiaomi 12, capturas, aprobación «si vale cierralo»; release **2.0.1** publicado (`v2.0.1`, `SpotyRip-2.0.1.apk`) | `solicitudes/2026-12-24-059.md` |
+| SOL-2026-12-27-060 | 2026-12-27 | Must / alta | en-curso | «vamos con spotyrip de vaultube» — Etapa A parcial sin Xiaomi 12: badge de duración en una línea (`0cec81f`), `assembleDebug` OK, tests 89/0, SOL-058 a `hecho`, expediente y push; pendientes del teléfono los puntos 2–8 (badge en dispositivo, re-capturas 13/14 y 16–20, 3 pruebas); Etapa B no iniciada | `solicitudes/2026-12-27-060.md` |
 
 ## Plan por bloques
 
@@ -195,6 +199,8 @@ reanudar). Actualizado: 2026-12-24.
 **Estado al 2026-12-21 (fase 6 de SOL-057):** mockup + logo SVG de la identidad **SpotyRip** aprobados por Hernán («si me encanto»); SOL-057 en `hecho`. Siguiente paso derivado: implementar la identidad en Compose (**SOL-058**), con criterio de aceptación ya definido en su fase 4: **12 puntos, Must / alta, `pendiente`**; faltan que el ejecutor desarrolle F0–F5 y aporte la evidencia en su §5.
 
 **Estado al 2026-12-24 (fase 6 de SOL-059):** reskin SpotyRip terminado y **SOL-059 en `hecho`** (aprobación literal de Hernán «si vale cierralo»); SOL-058 sigue `en-curso` con la aprobación registrada en su §5; APK debug 2.0.0/12 instalado en el Xiaomi 12 por USB (`7fa52416`, 11:47:58); sin versión ni release nuevos; seguimientos menores en SOL-059 §5. Próximo: retomar SOL-049 / SOL-034 y, con el teléfono conectado, SOL-054/055.
+
+**Estado al 2026-12-27 (fase 5 de SOL-060, Etapa A parcial):** **SOL-058 en `hecho`** (P-2 = sí) y **SOL-060 en `en-curso`**: badge de duración en una línea en `MediaListCards.kt` (commit `0cec81f`), `assembleDebug` OK y `testDebugUnitTest` 89/0, diff acotado sin tocar versión (`2.0.1` / `13`) ni paleta, expediente y push a `origin/master`. **Xiaomi 12 desconectado (2026-12-27):** los puntos 2–8 de SOL-060 (badge en dispositivo, re-capturas 13/14 y 16–20, 3 pruebas de bloqueo/editar perfil/descarga real) quedan pendientes para el final; después, **Etapa B** (réplica 1:1 de los layouts de `mockup.html`). Sin tag ni release nuevos.
 
 1. **SOL-049** (terminar A2 en audio): criterio de aceptación ya definido (14 puntos, Must / alta, `pendiente`); falta que el ejecutor implemente los puntos 1–14 y aporte evidencia en su §5. — **Nota (2026-12-18):** su bloque A2 queda **cubierto y cerrado por SOL-051** (criterios 12, 13 y greps de 6/8/14 en el §5 de SOL-051); SOL-049 no se edita (opción A) y sigue `pendiente` en el tablero.
 2. **SOL-050** (pantalla de prueba de Compose con `@Preview` interactivo): recién registrada, prioridad baja; se entrega como código en el chat y Hernán la pega en un archivo nuevo cuando termine el build de SOL-049.

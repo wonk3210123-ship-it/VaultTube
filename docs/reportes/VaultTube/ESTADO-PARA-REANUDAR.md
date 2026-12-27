@@ -1,6 +1,6 @@
 # VaultTube — Punto de guardado para reanudar
 
-**Último guardado:** 2026-12-24 · **Perfil:** Hernán
+**Último guardado:** 2026-12-27 · **Perfil:** Hernán
 **Repo:** `C:\Users\USER\VaultTube` · **Rama:** `master`
 **Expediente único:** `%USERPROFILE%\Desktop\HERNAN\Reportes\VaultTube\`
 **Plan vigente:** `PLAN-MAESTRO-VaultTube-2026-12-16.md` · **Tablero:** `REPORTES.md`
@@ -178,3 +178,12 @@ adb shell cmd appops set com.vaulttube.app 10021 allow
 - **SOL-058** queda `en-curso` con la aprobación literal registrada en su §5.
 - **Release 2.0.1 publicado** (pedido por Hernán «sube el releases cuando termines»): `versionName 2.0.1` / `versionCode 13`, commit `716a7cc`, tag `v2.0.1`, APK firmado (CN=VaultTube, SHA-256 `881A…`), asset `SpotyRip-2.0.1.apk` en https://github.com/wonk3210123-ship-it/VaultTube/releases/tag/v2.0.1 · `CHANGELOG.md` actualizado.
 - **Git:** commits `feat(ui): ...` (`8e2ff64`), `docs(reportes): SOL-059`, `chore(release): SpotyRip 2.0.1` (`716a7cc`) + tag `v2.0.1` y push a `origin/master` (`wonk3210123-ship-it/VaultTube`).
+
+---
+
+## 2026-12-27 — SOL-060 Etapa A parcial (sin Xiaomi 12)
+
+- **SOL-060** (`solicitudes/2026-12-27-060.md`, «vamos con spotyrip de vaultube») **`en-curso`**. P-1 = «la 1 y luego la 2» (Etapa A = cerrar la cola de SpotyRip; después Etapa B = réplica 1:1 de los layouts de `docs/diseno-spotirip/mockup.html`), P-2 = sí (SOL-058 a `hecho`), P-3 = solo commit a `master`, P-4 = Xiaomi 12 por USB (pero **desconectado hoy por decisión de Hernán**: «haz todo lo que puedas y al final haces la prueba en mi fon»).
+- **Hecho (sin teléfono):** badge de duración en una línea en `MediaListCards.kt` (`maxLines = 1`, `softWrap = false` en `AudioListItem:673-674` y `VideoListItem:326-327`), commit `0cec81f`; `assembleDebug` → **BUILD SUCCESSFUL** (26 s); `testDebugUnitTest --rerun` → **BUILD SUCCESSFUL**, **89 tests, 0 fallos, 0 errores** (15 XML); diff acotado (solo `MediaListCards.kt`, `app/build.gradle.kts`, `data/**`, `AppSection.kt` y `Color.kt` sin diff; `Color(0x` = 64 en los 3 exentos); **SOL-058 a `hecho`**; SOL-059 §5 anotado; `REPORTES.md`, esta hoja, copia en `docs/reportes/VaultTube/`; commit `docs(reportes): SOL-060` y push. **Versión sin tocar** (`2.0.1` / `13`), sin tag ni release.
+- **Pendiente del Xiaomi 12 (puntos 2–8 de SOL-060 §4):** ver el badge en una fila de audio, re-capturas `13_piel_editorial.png`, `14_piel_swiss.png` y `16–20` (`capturas/2026-12-27-sol060/` tiene 3 de las 8: `17_listas_playlists.png`, `18_historial.png`, `19_descargas.png`; `extra_badge_duracion.png` es la pantalla de seguridad de MIUI de «Peanuts Native», no de SpotyRip), y las 3 pruebas (bloqueo de carpetas, editar perfil, descarga real). Después: **Etapa B (puntos 14–25)** — réplica 1:1 del mockup; no se inicia hasta que 1–13 estén `[x]`.
+- **Frase para reanudar:** «VaultTube: lee SOL-2026-12-27-060 §4/§5 y este ESTADO (2026-12-27); conecta el Xiaomi 12, instala el APK debug y cierra los puntos 2–8 (badge, re-capturas 13/14 y 16–20, bloqueo de carpetas, editar perfil, descarga real); luego aprueba la Etapa A y arranca la Etapa B (réplica 1:1 del mockup)».
