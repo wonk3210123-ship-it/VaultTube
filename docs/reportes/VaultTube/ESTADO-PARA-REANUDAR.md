@@ -187,3 +187,41 @@ adb shell cmd appops set com.vaulttube.app 10021 allow
 - **Hecho (sin teléfono):** badge de duración en una línea en `MediaListCards.kt` (`maxLines = 1`, `softWrap = false` en `AudioListItem:673-674` y `VideoListItem:326-327`), commit `0cec81f`; `assembleDebug` → **BUILD SUCCESSFUL** (26 s); `testDebugUnitTest --rerun` → **BUILD SUCCESSFUL**, **89 tests, 0 fallos, 0 errores** (15 XML); diff acotado (solo `MediaListCards.kt`, `app/build.gradle.kts`, `data/**`, `AppSection.kt` y `Color.kt` sin diff; `Color(0x` = 64 en los 3 exentos); **SOL-058 a `hecho`**; SOL-059 §5 anotado; `REPORTES.md`, esta hoja, copia en `docs/reportes/VaultTube/`; commit `docs(reportes): SOL-060` y push. **Versión sin tocar** (`2.0.1` / `13`), sin tag ni release.
 - **Pendiente del Xiaomi 12 (puntos 2–8 de SOL-060 §4):** ver el badge en una fila de audio, re-capturas `13_piel_editorial.png`, `14_piel_swiss.png` y `16–20` (`capturas/2026-12-27-sol060/` tiene 3 de las 8: `17_listas_playlists.png`, `18_historial.png`, `19_descargas.png`; `extra_badge_duracion.png` es la pantalla de seguridad de MIUI de «Peanuts Native», no de SpotyRip), y las 3 pruebas (bloqueo de carpetas, editar perfil, descarga real). Después: **Etapa B (puntos 14–25)** — réplica 1:1 del mockup; no se inicia hasta que 1–13 estén `[x]`.
 - **Frase para reanudar:** «VaultTube: lee SOL-2026-12-27-060 §4/§5 y este ESTADO (2026-12-27); conecta el Xiaomi 12, instala el APK debug y cierra los puntos 2–8 (badge, re-capturas 13/14 y 16–20, bloqueo de carpetas, editar perfil, descarga real); luego aprueba la Etapa A y arranca la Etapa B (réplica 1:1 del mockup)».
+
+---
+
+## 2026-12-27 (cierre del día) — SOL-060: Etapa A completa en el Xiao + Etapa B en 3 commits (sin push aún)
+
+- **Estado:** `SOL-2026-12-27-060` **`en-curso`** — 18/25 criterios `[x]`, 4 `[~]`, 3 `[ ]`. **Pendiente:** re-capturar `01_inicio.png`, checklist punto 20 en el Xiao, aprobación literal de Hernán; después render `hecho`.
+- **APK:** debug de Etapa B compilado 13:47 (34 031 410 B) e instalado en el Xiaomi 12 `7fa52416` a las **14:16:47** (`versionName 2.0.1`, `versionCode 13`). Sin versión, tag ni release nuevos (P-3).
+
+### Commits locales en `master` (pendientes de push al cerrar con `docs(reportes): SOL-060`)
+| Commit | Contenido |
+|---|---|
+| `0cec81f` | `fix(ui): badge de duracion en una linea en filas de audio y video` (Etapa A: `MediaListCards.kt` `AudioListItem:673-674`, `VideoListItem:326-327`) |
+| `91e3d02` | `feat(ui): spotyrip replica inicio y biblioteca (SOL-060 etapa B lote 1)` — 14 archivos +390/−32 |
+| `b3b9e7d` | `feat(ui): spotyrip replica reproduciendo y ajustes (SOL-060 etapa B lote 2)` — 12 archivos +554/−176 |
+| `0d3f2a5` | `feat(ui): spotyrip replica buscar en Explorar de YT Music (SOL-060 etapa B lote 3)` — 9 archivos +383/−11 |
+
+Build `assembleDebug` OK y `testDebugUnitTest` **89/0** tras los 3 lotes; `Color(0x` = 64 en los 3 exentos; sin diff en `build.gradle.kts` (2.0.1/13), `data/**`, `AppSection.kt` (4 secciones), `SectionBottomBar.kt`, `PlayerSkinLayouts.kt`.
+
+### Etapa A en el Xiaomi 12 (puntos 1–13)
+- `[x]` 1, 3–13. **`[ ]` 2** (el badge se lee en una línea, pero queda anclado abajo-izquierda sobre la miniatura, no a la derecha).
+- Re-capturas en `capturas/2026-12-27-sol060/`: `13_piel_editorial.png` (DEFECTO: título cortado/solapado con el corazón), `14_piel_swiss.png` (ok), `16_mi_musica.png`, `17_listas_playlists.png` (contador «0 elementos» con 4 playlists: preexistente), `18_historial.png`, `19_descargas.png`, `20_cola.png` (nombre crudo: preexistente), `21_letras.png`.
+- Pruebas: (a) bloqueo con archivo (`28`–`30d`: PIN 1234, archivo bloqueado, PIN pedido al reabrir, desbloqueado, revertido a `Ninguno`), (b) editar perfil y revertido (`22`–`24`), (c) **descarga real 100 %** (`31_prueba_c_descarga_100.png`, `32_prueba_c_en_biblioteca.png`; `/sdcard/Music/VaultTube/Dices (Remix) (feat. Arcangel & amp; Wisin).m4a`, 4 438 246 B, 14:12:55).
+- Teléfono restaurado: bloqueo `Ninguno`, 0 bloqueados, perfil original, piel **Glass**, vista de Vídeos en rejilla. Queda el fichero descargado (no se borra). Temporales `_tmp*` borrados.
+
+### Etapa B (réplica 1:1 de `docs/diseno-spotirip/mockup.html`)
+- Decisión P-5 de Hernán: pantalla «Buscar» → pestaña **Explorar** de YT Music (`MusicExplore` en `YouTubeScreen.kt` ~:2615-2792), sin 5.ª sección (`AppSection` sigue en 4).
+- **Capturas etapa-b** (`capturas/2026-12-27-sol060/etapa-b/`, build Etapa B instalado): `02_buscar_explorar.png`, `03_biblioteca.png`, `04_reproduciendo.png`, `05_ajustes.png` — verificadas con dump (textos «Buscar», «Explora todo», «Búsquedas recientes», «Tu biblioteca», «SpotyRip · Reproduciendo», «Letra | Cola | Dispositivo», «Reproduciendo en 2201123G», «APARIENCIA», «Biblioteca local · 174 audios»).
+- **`01_inicio.png` quedó SOBRESCRITA por error** (último toque de adb cuando el teléfono ya estaba en otra app: Stickify Maker) → **re-capturar**: abrir VaultTube → sección **Reproductor** → chip **Audios** (saludo «Buenas tardes» + «Reproducido recientemente» + «Hecho para ti»).
+- Puntos: `[x]` 15, 17, 18, 21, 22, 25 · `[~]` 16 (chips Álbumes/Artistas sin captura; contador «0 elementos»), 19 (8 de 9 componentes en `ui/feature`; `SpotyNavigationBar` en `ui/navigation/SectionBottomBar.kt:170/175`), 20 (7 de 11 funciones con evidencia; faltan vídeo, mini de audio, mini de vídeo y las 4 secciones), 23 (4 de 5 capturas + literal `Color(0x` 64/3) · `[ ]` 14 (`01_inicio.png`), 24 (aprobación literal de Hernán).
+- Notas de ejecutores: «Modo Focus» pasó del top a la hoja «Más»; tarjeta de perfil en Ajustes con chevron sin destino; «Dispositivo» del dock es informativo; categorías de Explorar conectadas a búsqueda/filtros/`onOpenDownloads`; «Búsquedas recientes» lee `SharedPreferences("yt_searches"/history)`.
+
+### Cómo reanudar mañana (2026-12-28)
+1. Leer `REPORTES.md` (última entrada SOL-060) y `solicitudes/2026-12-27-060.md` §5 (`Próximo (2026-12-28)`).
+2. Conectar el Xiaomi 12 (`7fa52416`): APP ya instalada 2.0.1/13 Etapa B (build 13:47, instalado 14:16:47). Re-capturar **`01_inicio.png`** (Reproductor → chip Audios) y guardarla en `capturas/2026-12-27-sol060/etapa-b/`.
+3. Checklist del punto 20 en el Xiao: reproducir **vídeo**, **mini de audio**, **mini de vídeo**, **las 4 secciones** (faltan evidencias) + `Color(0x` literal 64/3.
+4. Decidir con Hernán el punto 2 (badge a la derecha o dejarlo aceptado) y la errata del punto 17 (el mockup no trae «descarga» en el dock: son Letra, Cola, Dispositivo).
+5. Aprobación literal de Hernán → marcar SOL-060 `hecho`, actualizar `REPORTES.md` (recuento: `hecho` 28→29, `en-curso` 16→15, 54 solicitudes), copiar expediente a `docs/reportes/VaultTube/`, commit `docs(reportes): SOL-060` y **push a `origin/master`** (los 3 commits `91e3d02`/`b3b9e7d`/`0d3f2a5` + el commit de docs están en local sin subir).
+- **Frase para reanudar:** «VaultTube: lee SOL-2026-12-27-060 §5 y este ESTADO (2026-12-27 cierre); conecta el Xiaomi 12, re-captura `01_inicio.png` (Reproductor → chip Audios), completa el checklist del punto 20 (vídeo, mini de audio, mini de vídeo y 4 secciones) y pide la aprobación de Hernán; luego cierra SOL-060 como `hecho` con push».
