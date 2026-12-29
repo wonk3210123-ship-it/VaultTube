@@ -137,7 +137,7 @@ class ThemePreferences(private val context: Context) {
     }
 
     val navBarFloating: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[NAV_BAR_FLOATING_KEY] ?: false
+        preferences[NAV_BAR_FLOATING_KEY] ?: true
     }
 
     val lyricsRespectPerformer: Flow<Boolean> = context.dataStore.data.map { preferences ->

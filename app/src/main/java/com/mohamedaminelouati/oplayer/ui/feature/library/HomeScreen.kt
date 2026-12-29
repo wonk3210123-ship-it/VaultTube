@@ -29,6 +29,16 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.mohamedaminelouati.oplayer.R
@@ -79,6 +89,28 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    // US-24: la cabecera se va al bajar y vuelve al subir (o tocando la franja superior).
+    var libraryHeaderVisible by remember { mutableStateOf(true) }
+    val headerHideThreshold = with(LocalDensity.current) { 14.dp.toPx() }
+    val headerScrollAccum = remember { floatArrayOf(0f) }
+    val headerNestedScroll = remember(headerHideThreshold) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.Drag) {
+                    headerScrollAccum[0] += available.y
+                    if (headerScrollAccum[0] < -headerHideThreshold) {
+                        libraryHeaderVisible = false
+                        headerScrollAccum[0] = 0f
+                    } else if (headerScrollAccum[0] > headerHideThreshold) {
+                        libraryHeaderVisible = true
+                        headerScrollAccum[0] = 0f
+                    }
+                }
+                return Offset.Zero
+            }
+        }
+    }
     
     var selectedTab by rememberSaveable(initialTab) { mutableStateOf(initialTab ?: MediaTab.AUDIOS) }
     // SOL-2026-12-12-022
@@ -1417,6 +1449,10 @@ fun HomeScreen(
             selectedKeys.isNotEmpty(),
     )
 
+    val canHideLibraryHeader = !isCurrentFolderOpen && !isNavPathOpen &&
+        !showFullHistoryScreen && selectedPlaylistForDetails == null &&
+        searchQuery.isEmpty() && selectedKeys.isEmpty()
+
     CompositionLocalProvider(LocalPlaybackProgress provides playbackProgressMap) {
         Scaffold(
         // SOL-2026-12-12-021 (DEC-01/ERR-07): el Scaffold de MainActivity ya reserva la
@@ -1424,6 +1460,24 @@ fun HomeScreen(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         containerColor = Color.Transparent,
         topBar = {
+            if (canHideLibraryHeader && !libraryHeaderVisible) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .height(28.dp)
+                        .clickable { libraryHeaderVisible = true },
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .width(36.dp)
+                            .height(3.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)),
+                    )
+                }
+            } else {
             HomeHeader(
                 pagerState = pagerState,
                 selectedTab = selectedTab,
@@ -1483,6 +1537,7 @@ fun HomeScreen(
                     showNewPlaylistDialog = true
                 }
             )
+            }
         },
         bottomBar = {
             AnimatedVisibility(
@@ -1640,6 +1695,9 @@ fun HomeScreen(
                 }
             }
         } else {
+            Box(
+                modifier = Modifier.fillMaxSize().nestedScroll(headerNestedScroll),
+            ) {
             HomeTabPager(
                 pagerState = pagerState,
                 scrollToTopTick = scrollToTopTick,
@@ -1713,6 +1771,7 @@ fun HomeScreen(
                 isSelectionMode = isSelectionMode,
                 onToggleSelect = onToggleSelect
             )
+            }
         }
     }
 }

@@ -39,9 +39,8 @@ fun HomeDashboard(
     onTabSelected: (MediaTab) -> Unit,
     showHistoryTab: Boolean = false
 ) {
-    val availableTabs = remember(showHistoryTab) {
-        if (showHistoryTab) MediaTab.entries else MediaTab.entries.filter { it != MediaTab.HISTORY }
-    }
+    // (F0B) Solo Audios | Videos en la barra de categorias de la biblioteca.
+    val availableTabs = remember { listOf(MediaTab.AUDIOS, MediaTab.VIDEOS) }
     Column(
         modifier = Modifier
             .fillMaxWidth()

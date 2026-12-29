@@ -41,6 +41,8 @@ fun SectionPager(
     pagerState: PagerState,
     gate: SectionScrollGate,
     modifier: Modifier = Modifier,
+    onBarShow: () -> Unit = {},
+    onBottomSwipeUp: () -> Unit = {},
     content: @Composable (AppSection, Boolean) -> Unit,
 ) {
     CompositionLocalProvider(LocalSectionScrollGate provides gate) {
@@ -51,6 +53,7 @@ fun SectionPager(
                 .pointerInput(pagerState, gate.enabled) {
                     if (!gate.enabled) return@pointerInput
                     val edgeWidth = EDGE_SWIPE_WIDTH.toPx()
+                    val bottomZonePx = 96.dp.toPx()
                     awaitEachGesture {
                         val down = awaitFirstDown(
                             requireUnconsumed = false,
@@ -58,10 +61,12 @@ fun SectionPager(
                         )
                         val fromLeft = down.position.x <= edgeWidth
                         val fromRight = down.position.x >= size.width - edgeWidth
-                        if (!fromLeft && !fromRight) return@awaitEachGesture
+                        val fromBottom = down.position.y >= size.height - bottomZonePx
+                        if (!fromLeft && !fromRight && !fromBottom) return@awaitEachGesture
                         var totalDx = 0f
                         var totalDy = 0f
                         var active = false
+                        var bottomActive = false
                         while (true) {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -69,16 +74,30 @@ fun SectionPager(
                             val delta = change.positionChange()
                             totalDx += delta.x
                             totalDy += delta.y
-                            if (!active &&
+                            if (!active && !bottomActive &&
                                 (abs(totalDx) > viewConfiguration.touchSlop ||
                                     abs(totalDy) > viewConfiguration.touchSlop)
                             ) {
-                                // VT-501: el gesto vertical pertenece a la lista o al video que
-                                // hay debajo; solo el horizontal cambia de seccion.
-                                if (abs(totalDx) <= abs(totalDy)) break
-                                active = true
+                                // F0B: desde abajo hacia arriba asoma la barra minimizada.
+                                if (fromBottom && totalDy < 0f && abs(totalDy) > abs(totalDx)) {
+                                    bottomActive = true
+                                    onBarShow()
+                                } else if (abs(totalDx) <= abs(totalDy)) {
+                                    // VT-501: el gesto vertical pertenece a la lista o al video que
+                                    // hay debajo; solo el horizontal cambia de seccion.
+                                    break
+                                } else if (fromLeft || fromRight) {
+                                    active = true
+                                    onBarShow()
+                                } else {
+                                    break
+                                }
                             }
-                            if (active) change.consume()
+                            if (active || bottomActive) change.consume()
+                        }
+                        if (bottomActive) {
+                            if (totalDy < -size.height * 0.025f) onBottomSwipeUp()
+                            return@awaitEachGesture
                         }
                         if (!active) return@awaitEachGesture
                         if (abs(totalDx) <= abs(totalDy)) return@awaitEachGesture

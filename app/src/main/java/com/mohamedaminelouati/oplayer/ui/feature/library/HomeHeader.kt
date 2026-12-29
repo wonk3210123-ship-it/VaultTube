@@ -8,8 +8,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.*
@@ -82,6 +88,14 @@ fun HomeHeader(
     onNewPlaylistClick: (() -> Unit)? = null
 ) {
     var showFilterMenu by remember { mutableStateOf(false) }
+    // US-24: cabecera compacta con busqueda desplegable desde la lupa.
+    val ctx = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    var searchExpanded by remember { mutableStateOf(false) }
+    var recentSearches by remember { mutableStateOf(emptyList<String>()) }
+    var libraryMenuPage by remember { mutableIntStateOf(0) }
+    var showClearConfirm by remember { mutableStateOf(false) }
+    val isRootView = currentSelectedFolder == null && selectedPlaylistForDetails == null && !showFullHistoryScreen
     val isLibraryTab = selectedTab == MediaTab.PLAYLISTS || selectedTab == MediaTab.ALBUMS ||
         selectedTab == MediaTab.ARTISTS || selectedTab == MediaTab.FOLDERS || selectedTab == MediaTab.HISTORY
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)).statusBarsPadding()) {
@@ -121,6 +135,412 @@ fun HomeHeader(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
+        } else if (isRootView) {
+            // US-24: cabecera pegada arriba, compacta: logo izq., boton central Musica/Video,
+            // avatar + lupa + engranaje + menu a la derecha. La lupa desliza y reemplaza la barra.
+            if (searchExpanded) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        modifier = Modifier.weight(1f),
+                        placeholder = { Text(stringResource(R.string.search_placeholder)) },
+                        leadingIcon = { Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.primary) },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { onSearchQueryChange("") }) {
+                                    Icon(Icons.Default.Close, null)
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(20.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = Color.Transparent,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                        ),
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = {
+                            val term = searchQuery.trim()
+                            if (term.isNotEmpty()) {
+                                saveLibrarySearch(ctx, term)
+                                recentSearches = loadLibrarySearches(ctx)
+                            }
+                            focusManager.clearFocus()
+                        }),
+                    )
+                    IconButton(onClick = {
+                        onSearchQueryChange("")
+                        searchExpanded = false
+                        focusManager.clearFocus()
+                    }) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Cerrar búsqueda",
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                if (searchQuery.isBlank() && recentSearches.isNotEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                    ) {
+                        Text(
+                            text = "Búsquedas recientes",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 4.dp),
+                        )
+                        recentSearches.forEach { term ->
+                            Text(
+                                text = term,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onSearchQueryChange(term) }
+                                    .padding(vertical = 8.dp),
+                            )
+                        }
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .padding(horizontal = 10.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.align(Alignment.CenterStart),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable(onClick = onLogoClick)
+                                .padding(vertical = 2.dp, horizontal = 2.dp),
+                        ) {
+                            ModernOmegaIcon()
+                            Spacer(modifier = Modifier.width(6.dp))
+                            SpotyBrandPill(label = stringResource(R.string.app_name))
+                        }
+                    }
+                    IconButton(
+                        onClick = {
+                            val next = if (selectedTab == MediaTab.AUDIOS) MediaTab.VIDEOS else MediaTab.AUDIOS
+                            onTabSelected(next)
+                        },
+                        modifier = Modifier.align(Alignment.Center),
+                    ) {
+                        Icon(
+                            imageVector = if (selectedTab == MediaTab.VIDEOS) Icons.Default.Movie else Icons.Default.MusicNote,
+                            contentDescription = if (selectedTab == MediaTab.VIDEOS) "Cambiar a Audios" else "Cambiar a Vídeos",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val profile by com.mohamedaminelouati.oplayer.data.UserProfilePreferences.state
+                            .collectAsStateWithLifecycle()
+                        IconButton(
+                            onClick = {
+                                recentSearches = loadLibrarySearches(ctx)
+                                searchExpanded = true
+                            },
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = "Buscar", tint = MaterialTheme.colorScheme.primary)
+                        }
+                        val avatarModifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = onProfileClick ?: onSettingsClick)
+                        if (profile.photoUri != null) {
+                            coil.compose.AsyncImage(
+                                model = profile.photoUri,
+                                contentDescription = "Perfil",
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = avatarModifier,
+                            )
+                        } else {
+                            Box(
+                                modifier = avatarModifier.background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (profile.name.isNotBlank()) {
+                                    Text(
+                                        text = profile.name.take(1).uppercase(),
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.Person,
+                                        contentDescription = "Perfil",
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(2.dp))
+                        IconButton(
+                            onClick = onSettingsClick,
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = stringResource(R.string.nav_settings),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        var showLibraryMenu by remember { mutableStateOf(false) }
+                        Box {
+                            IconButton(onClick = { libraryMenuPage = 0; showLibraryMenu = true }) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = "Más secciones",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showLibraryMenu,
+                                onDismissRequest = { showLibraryMenu = false; libraryMenuPage = 0 },
+                            ) {
+                                when (libraryMenuPage) {
+                                    1 -> {
+                                        DropdownMenuItem(
+                                            text = { Text("Volver") },
+                                            onClick = { libraryMenuPage = 0 },
+                                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = MaterialTheme.colorScheme.primary) },
+                                        )
+                                        MediaSortOrder.entries.forEach { order ->
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(order.labelRes)) },
+                                                onClick = {
+                                                    showLibraryMenu = false
+                                                    libraryMenuPage = 0
+                                                    onSortOrderSelected(currentContextKey, order.name)
+                                                },
+                                                trailingIcon = {
+                                                    if (currentSortOrder == order) {
+                                                        Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.primary)
+                                                    }
+                                                },
+                                            )
+                                        }
+                                    }
+                                    2 -> {
+                                        DropdownMenuItem(
+                                            text = { Text("Volver") },
+                                            onClick = { libraryMenuPage = 0 },
+                                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = MaterialTheme.colorScheme.primary) },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.search_scope_current_folder)) },
+                                            onClick = {
+                                                showLibraryMenu = false
+                                                libraryMenuPage = 0
+                                                onSearchScopeChange(SearchScope.CURRENT_FOLDER)
+                                            },
+                                            leadingIcon = { Icon(Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.primary) },
+                                            trailingIcon = {
+                                                if (searchScope == SearchScope.CURRENT_FOLDER) {
+                                                    Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.primary)
+                                                }
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    stringResource(
+                                                        if (selectedTab == MediaTab.VIDEOS) R.string.search_scope_all_videos
+                                                        else R.string.search_scope_all_audios,
+                                                    ),
+                                                )
+                                            },
+                                            onClick = {
+                                                showLibraryMenu = false
+                                                libraryMenuPage = 0
+                                                onSearchScopeChange(SearchScope.CURRENT_TYPE)
+                                            },
+                                            leadingIcon = {
+                                                Icon(
+                                                    if (selectedTab == MediaTab.VIDEOS) Icons.Default.Movie else Icons.Default.MusicNote,
+                                                    null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                )
+                                            },
+                                            trailingIcon = {
+                                                if (searchScope == SearchScope.CURRENT_TYPE) {
+                                                    Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.primary)
+                                                }
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.search_scope_all_media)) },
+                                            onClick = {
+                                                showLibraryMenu = false
+                                                libraryMenuPage = 0
+                                                onSearchScopeChange(SearchScope.ALL_MEDIA)
+                                            },
+                                            leadingIcon = { Icon(Icons.Default.PermMedia, null, tint = MaterialTheme.colorScheme.primary) },
+                                            trailingIcon = {
+                                                if (searchScope == SearchScope.ALL_MEDIA) {
+                                                    Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.primary)
+                                                }
+                                            },
+                                        )
+                                    }
+                                    3 -> {
+                                        DropdownMenuItem(
+                                            text = { Text("Volver") },
+                                            onClick = { libraryMenuPage = 0 },
+                                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = MaterialTheme.colorScheme.primary) },
+                                        )
+                                        listOf(0 to "Lista", 1 to "Cuadrícula", 2 to "Columna única").forEach { (mode, label) ->
+                                            DropdownMenuItem(
+                                                text = { Text(label) },
+                                                onClick = {
+                                                    showLibraryMenu = false
+                                                    libraryMenuPage = 0
+                                                    onViewModeSelected(currentContextKey, mode)
+                                                },
+                                                trailingIcon = {
+                                                    if (currentTabViewMode == mode) {
+                                                        Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.primary)
+                                                    }
+                                                },
+                                            )
+                                        }
+                                    }
+                                    else -> {
+                                        val extraTabs = buildList {
+                                            add(Triple("Listas", MediaTab.PLAYLISTS, Icons.Default.QueueMusic))
+                                            add(Triple("Carpetas", MediaTab.FOLDERS, Icons.Default.Folder))
+                                            add(Triple("Artistas", MediaTab.ARTISTS, Icons.Default.Person))
+                                            add(Triple("Álbumes", MediaTab.ALBUMS, Icons.Default.Album))
+                                            if (showHistoryTab) add(Triple("Historial", MediaTab.HISTORY, Icons.Default.History))
+                                        }
+                                        extraTabs.forEach { (label, tab, icon) ->
+                                            DropdownMenuItem(
+                                                text = { Text(label) },
+                                                onClick = {
+                                                    showLibraryMenu = false
+                                                    onTabSelected(tab)
+                                                },
+                                                leadingIcon = { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) },
+                                            )
+                                        }
+                                        if (selectedTab == MediaTab.HISTORY) {
+                                            DropdownMenuItem(
+                                                text = { Text("Borrar historial") },
+                                                onClick = { showLibraryMenu = false; showClearConfirm = true },
+                                                leadingIcon = { Icon(Icons.Default.DeleteSweep, null, tint = MaterialTheme.colorScheme.primary) },
+                                            )
+                                        }
+                                        HorizontalDivider()
+                                        DropdownMenuItem(
+                                            text = { Text("Filtros") },
+                                            onClick = { showLibraryMenu = false; onFiltersClick() },
+                                            leadingIcon = { Icon(Icons.Default.FilterAlt, null, tint = MaterialTheme.colorScheme.primary) },
+                                            trailingIcon = {
+                                                if (filtersActive) {
+                                                    Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.primary)
+                                                }
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Ordenar") },
+                                            onClick = { libraryMenuPage = 1 },
+                                            leadingIcon = { Icon(Icons.Default.Sort, null, tint = MaterialTheme.colorScheme.primary) },
+                                        )
+                                        if (selectedTab == MediaTab.AUDIOS || selectedTab == MediaTab.VIDEOS) {
+                                            DropdownMenuItem(
+                                                text = { Text("Búsqueda en") },
+                                                onClick = { libraryMenuPage = 2 },
+                                                leadingIcon = { Icon(Icons.Default.Tune, null, tint = MaterialTheme.colorScheme.primary) },
+                                            )
+                                        }
+                                        DropdownMenuItem(
+                                            text = { Text("Vista") },
+                                            onClick = { libraryMenuPage = 3 },
+                                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.ViewList, null, tint = MaterialTheme.colorScheme.primary) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // Fila fina del contador debajo de la barra.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val sectionLabel = when (selectedTab) {
+                    MediaTab.VIDEOS -> stringResource(R.string.tab_videos)
+                    MediaTab.AUDIOS -> stringResource(R.string.tab_audios)
+                    MediaTab.PLAYLISTS -> stringResource(R.string.tab_playlists)
+                    MediaTab.FOLDERS -> "Carpetas"
+                    MediaTab.ARTISTS -> "Artistas"
+                    MediaTab.ALBUMS -> "Álbumes"
+                    MediaTab.HISTORY -> stringResource(R.string.tab_history)
+                }
+                SpotySectionHeader(
+                    title = sectionLabel,
+                    count = if (totalBytes > 0) {
+                        stringResource(R.string.items_count, itemCount) + " • " + formatBytesShort(totalBytes)
+                    } else {
+                        stringResource(R.string.items_count, itemCount)
+                    },
+                    uppercase = false,
+                )
+            }
+            if (showClearConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showClearConfirm = false },
+                    title = { Text(stringResource(R.string.clear_all)) },
+                    text = { Text(stringResource(R.string.clear_history_msg)) },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                onClearAllHistory()
+                                showClearConfirm = false
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = Color.White,
+                            ),
+                        ) { Text(stringResource(R.string.action_delete), color = Color.White) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showClearConfirm = false }) {
+                            Text(stringResource(android.R.string.cancel))
+                        }
+                    },
+                )
+            }
         } else {
         TopAppBar(
             title = {
@@ -223,22 +643,46 @@ fun HomeHeader(
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
+                    var showLibraryMenu by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton(onClick = { showLibraryMenu = true }) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = "Más secciones",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showLibraryMenu,
+                            onDismissRequest = { showLibraryMenu = false },
+                        ) {
+                            val extraTabs = buildList {
+                                add(Triple("Listas", MediaTab.PLAYLISTS, Icons.Default.QueueMusic))
+                                add(Triple("Carpetas", MediaTab.FOLDERS, Icons.Default.Folder))
+                                add(Triple("Artistas", MediaTab.ARTISTS, Icons.Default.Person))
+                                add(Triple("Álbumes", MediaTab.ALBUMS, Icons.Default.Album))
+                                if (showHistoryTab) add(Triple("Historial", MediaTab.HISTORY, Icons.Default.History))
+                            }
+                            extraTabs.forEach { (label, tab, icon) ->
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    onClick = {
+                                        showLibraryMenu = false
+                                        onTabSelected(tab)
+                                    },
+                                    leadingIcon = {
+                                        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
         )
         if (currentSelectedFolder == null && selectedPlaylistForDetails == null && !showFullHistoryScreen) {
             HomeDashboard(pagerState = pagerState, selectedTab = selectedTab, onTabSelected = onTabSelected, showHistoryTab = showHistoryTab)
-            if (!isLibraryTab) {
-                Text(
-                    text = stringResource(R.string.home_greeting),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-            }
         }
         Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(value = searchQuery, onValueChange = { onSearchQueryChange(it) }, modifier = Modifier.weight(1f), placeholder = { Text(stringResource(R.string.search_placeholder), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 16.sp), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis) }, leadingIcon = { Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.primary) }, trailingIcon = { if (searchQuery.isNotEmpty()) { IconButton(onClick = { onSearchQueryChange("") }) { Icon(Icons.Default.Close, null) } } }, shape = RoundedCornerShape(20.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MaterialTheme.colorScheme.primary, unfocusedBorderColor = Color.Transparent, focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f), unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)), singleLine = true, textStyle = MaterialTheme.typography.bodyLarge)
@@ -417,19 +861,7 @@ fun HomeHeader(
                 }
             }
         }
-        // SOL-2026-12-12-022: fila de acciones rapidas de la biblioteca.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            QuickActionPill("+ Importar", onImportClick, Modifier.weight(1f))
-            QuickActionPill("Aleatorio", onShuffleClick, Modifier.weight(1f))
-            QuickActionPill("Descargas", onOpenDownloads, Modifier.weight(1f))
-            QuickActionPill("Carpetas", onFoldersClick, Modifier.weight(1f))
-        }
+        // (F0B) Se retiran las acciones rapidas de la biblioteca por decision de la entrevista.
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             val sectionLabel = if (showFullHistoryScreen) {
                 stringResource(R.string.tab_history)
@@ -461,6 +893,25 @@ fun HomeHeader(
 private fun formatBytesShort(bytes: Long): String {
     val mb = bytes / (1024.0 * 1024.0)
     return if (mb >= 1024.0) "%.1f GB".format(mb / 1024.0) else "%.0f MB".format(mb)
+}
+
+private const val LIBRARY_SEARCHES_PREFS = "library_searches"
+
+private fun loadLibrarySearches(context: android.content.Context): List<String> =
+    context.getSharedPreferences(LIBRARY_SEARCHES_PREFS, android.content.Context.MODE_PRIVATE)
+        .getString("items", "")
+        .orEmpty()
+        .split('\n')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+
+private fun saveLibrarySearch(context: android.content.Context, term: String) {
+    val current = loadLibrarySearches(context).filterNot { it.equals(term, ignoreCase = true) }
+    val updated = (listOf(term) + current).take(8)
+    context.getSharedPreferences(LIBRARY_SEARCHES_PREFS, android.content.Context.MODE_PRIVATE)
+        .edit()
+        .putString("items", updated.joinToString("\n"))
+        .apply()
 }
 
 /** Boton redondo de cabecera; [onClick] nulo lo deja como marca visual. */

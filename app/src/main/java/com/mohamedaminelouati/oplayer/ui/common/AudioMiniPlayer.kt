@@ -50,7 +50,7 @@ import com.mohamedaminelouati.oplayer.util.MediaUtils
 import com.mohamedaminelouati.oplayer.ui.theme.spotirip.SpotyDock
 import kotlinx.coroutines.delay
 
-private val AUDIO_MINI_HEIGHT = 48.dp
+private val AUDIO_MINI_HEIGHT = 54.dp
 private val AUDIO_MINI_ARTWORK = 40.dp
 
 @Composable

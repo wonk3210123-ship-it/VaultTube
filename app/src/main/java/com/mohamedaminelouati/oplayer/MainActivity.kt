@@ -790,6 +790,21 @@ fun MainScreen(
     val sectionStateHolder = rememberSaveableStateHolder()
     val mainScope = rememberCoroutineScope()
 
+    // F0B: barra inferior minimizada por defecto; asoma al deslizar desde los bordes
+    // o desde abajo y se vuelve a minimizar sola.
+    var libraryBarVisible by remember { mutableStateOf(false) }
+    var libraryBarRevealTick by remember { mutableIntStateOf(0) }
+    val revealLibraryBar: () -> Unit = {
+        libraryBarVisible = true
+        libraryBarRevealTick += 1
+    }
+    LaunchedEffect(libraryBarVisible, libraryBarRevealTick) {
+        if (libraryBarVisible) {
+            kotlinx.coroutines.delay(4000L)
+            libraryBarVisible = false
+        }
+    }
+
     // El swipe manda: al cambiar de pagina se actualiza la seccion activa.
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.collect { page ->
@@ -810,17 +825,23 @@ fun MainScreen(
         SectionBarItem(stringResource(R.string.nav_my_music), Icons.Default.Person),
     )
 
+    val miniVisible = currentMediaItem != null && !isSelectionActive && !isShortsActive
+
     Scaffold(
         bottomBar = {
             Column {
                 // VT-435: con "reducir movimiento" no se anima el mini reproductor.
                 AnimatedVisibility(
-                    visible = currentMediaItem != null && !isSelectionActive && !isShortsActive,
+                    visible = miniVisible,
                     enter = if (reduceMotion) EnterTransition.None
                     else slideInVertically(initialOffsetY = { it }) + fadeIn(),
                     exit = if (reduceMotion) ExitTransition.None
                     else slideOutVertically(targetOffsetY = { it }) + fadeOut()
                 ) {
+                    Box(
+                        modifier = if (libraryBarVisible && !settingsOpen) Modifier
+                        else Modifier.navigationBarsPadding(),
+                    ) {
                     NowPlayingBar(
                         playbackConnection = playbackConnection,
                         onAudioClick = { uri ->
@@ -852,30 +873,34 @@ fun MainScreen(
                             }
                         }
                     )
+                    }
                 }
                 androidx.compose.foundation.layout.Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(1.dp)
-                        .background(
-                            androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                listOf(
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                                )
-                            )
-                        )
+                        .height(0.dp)
                 )
-                // Barra con las cuatro secciones; el long-press abre el selector
-                // para saltar sin deslizar (VT-503 / VT-504).
-                SectionBottomBar(
-                    section = section,
-                    items = mainBarItems,
-                    selectedIndex = AppSection.indexOf(section),
-                    onItemSelected = { index -> section = AppSection.fromIndex(index) },
-                    onLongPress = { showSwitcher = true },
-                )
+                // F0B: la barra de 4 secciones arranca oculta; asoma con los gestos y se
+                // minimiza sola. El mini reproductor ocupa su lugar cuando esta oculta y
+                // queda encima cuando la barra asoma.
+                AnimatedVisibility(
+                    visible = libraryBarVisible && !settingsOpen,
+                    enter = if (reduceMotion) EnterTransition.None
+                    else slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                    exit = if (reduceMotion) ExitTransition.None
+                    else slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+                ) {
+                    SectionBottomBar(
+                        section = section,
+                        items = mainBarItems,
+                        selectedIndex = AppSection.indexOf(section),
+                        onItemSelected = { index ->
+                            section = AppSection.fromIndex(index)
+                            libraryBarVisible = false
+                        },
+                        onLongPress = { showSwitcher = true },
+                    )
+                }
             }
         }
     ) { padding ->
@@ -930,6 +955,8 @@ fun MainScreen(
                 pagerState = pagerState,
                 gate = sectionGate,
                 modifier = Modifier.padding(padding).fillMaxSize(),
+                onBarShow = { revealLibraryBar() },
+                onBottomSwipeUp = { revealLibraryBar() },
             ) { pageSection, isCurrent ->
                 sectionStateHolder.SaveableStateProvider(pageSection.name) {
                     when (pageSection) {
@@ -1060,6 +1087,7 @@ fun MainScreen(
             onSelect = { target ->
                 showSwitcher = false
                 section = target
+                libraryBarVisible = false
             },
             onDismiss = { showSwitcher = false },
         )
