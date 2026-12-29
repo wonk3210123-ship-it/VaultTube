@@ -505,7 +505,7 @@ fun PlaybackQueueSheet(
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Text(
-                                    text = item.title,
+                                    text = com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(item.title, item.title),
                                     color = if (isDragged || isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = if (isDragged || isCurrent) FontWeight.Bold else FontWeight.Medium,

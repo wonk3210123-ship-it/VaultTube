@@ -314,7 +314,7 @@ fun VideoListItem(
                         color = Color.Black.copy(alpha = 0.7f),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
-                            .align(Alignment.BottomStart)
+                            .align(Alignment.BottomEnd)
                             .padding(6.dp)
                     ) {
                         Text(
@@ -661,7 +661,7 @@ fun AudioListItem(
                     color = Color.Black.copy(alpha = 0.7f),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
-                        .align(Alignment.BottomStart)
+                        .align(Alignment.BottomEnd)
                         .padding(6.dp)
                 ) {
                     Text(

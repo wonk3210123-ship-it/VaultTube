@@ -11,7 +11,7 @@ data class AppSettings(
     val dynamicColor: Boolean = true,
     val isHistoryPaused: Boolean = false,
     val excludedFolders: Set<String> = emptySet(),
-    val showRecentHistoryOnHome: Boolean = false,
+    val showRecentHistoryOnHome: Boolean = true,
     val showHistoryTab: Boolean = true,
     val speedScope: PlaybackSpeedScope = PlaybackSpeedScope.GLOBAL,
     val globalPlaybackSpeed: Float = 1.0f,

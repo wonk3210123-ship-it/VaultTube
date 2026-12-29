@@ -405,6 +405,12 @@ fun HomeTabPager(
         val isSearchingAllMedia = searchQuery.isNotEmpty() && (pageTab == MediaTab.VIDEOS || pageTab == MediaTab.AUDIOS) && searchScope == SearchScope.ALL_MEDIA
         val isSearchingTabMedia = searchQuery.isNotEmpty() && (pageTab == MediaTab.VIDEOS || pageTab == MediaTab.AUDIOS) && searchScope == SearchScope.CURRENT_TYPE
         // Vídeos y audios muestran sus archivos directamente; solo listas e historial viven en "nivel carpeta".
+        val isHomeRoot = currentSelectedFolder == null &&
+            selectedPlaylistForDetails == null &&
+            !isSearchingAllMedia &&
+            !isSearchingTabMedia &&
+            pageTab != MediaTab.PLAYLISTS &&
+            pageTab != MediaTab.HISTORY
         val isFolderLevel = currentSelectedFolder == null &&
             selectedPlaylistForDetails == null &&
             !isSearchingAllMedia &&
@@ -476,8 +482,8 @@ fun HomeTabPager(
                     val cols = if (pageViewMode == 1) 2 else 1
                     val ratio = if (pageViewMode == 1) 1f else (16f / 9f)
                     LazyVerticalGrid(state = gridState, columns = GridCells.Fixed(cols), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = LIBRARY_CONTENT_TOP, end = 16.dp, bottom = 16.dp + bottomPadding), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(LIBRARY_ITEM_SPACING)) {
-                        if (isFolderLevel) {
-                            if (showRecentHistoryOnHome && pageTab != MediaTab.PLAYLISTS && pageTab != MediaTab.HISTORY && pageRecentPlayback.isNotEmpty()) {
+                        if (isHomeRoot) {
+                            if (showRecentHistoryOnHome && pageRecentPlayback.isNotEmpty()) {
                                 item(span = { GridItemSpan(cols) }) {
                                     RecentPlaybackSection(
                                         recentPlayback = pageRecentPlayback,
@@ -494,7 +500,7 @@ fun HomeTabPager(
                                     )
                                 }
                             }
-                            if (isFolderLevel && pageTab != MediaTab.PLAYLISTS && pageTab != MediaTab.HISTORY && sortedPlaylists.isNotEmpty()) {
+                            if (sortedPlaylists.isNotEmpty()) {
                                 item(span = { GridItemSpan(cols) }) {
                                     MadeForYouSection(
                                         playlists = sortedPlaylists,
@@ -505,7 +511,18 @@ fun HomeTabPager(
                                         },
                                     )
                                 }
+                            } else {
+                                item(span = { GridItemSpan(cols) }) {
+                                    MadeForYouEmpty(
+                                        onOpenPlaylists = {
+                                            val target = activeTabs.indexOf(MediaTab.PLAYLISTS)
+                                            if (target >= 0) scope.launch { pagerState.animateScrollToPage(target) }
+                                        },
+                                    )
+                                }
                             }
+                        }
+                        if (isFolderLevel) {
                             if (pageTab == MediaTab.HISTORY) {
                                 if (sortedHistory.isEmpty()) {
                                     item(span = { GridItemSpan(cols) }) { EmptyState(searchQuery.isNotEmpty(), false) }
@@ -730,33 +747,44 @@ fun HomeTabPager(
                     }
                 } else {
                     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = LIBRARY_CONTENT_TOP, end = 16.dp, bottom = 16.dp + bottomPadding), verticalArrangement = Arrangement.spacedBy(LIBRARY_ITEM_SPACING)) {
-                        if (showRecentHistoryOnHome && isFolderLevel && pageTab != MediaTab.PLAYLISTS && pageTab != MediaTab.HISTORY && pageRecentPlayback.isNotEmpty()) {
-                            item {
-                                RecentPlaybackSection(
-                                    recentPlayback = pageRecentPlayback,
-                                    onItemClick = { item, index ->
-                                        runWithMediaAuth(item.uri) {
-                                            viewModel?.playHistory(pageRecentPlayback, index, videos, audios, audiosByUri = audiosByUri)
-                                            val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(item.uri)
-                                            if (item.mediaType == "video") onVideoClick(encodedUri, item.position, "history") else onAudioClick(encodedUri, item.position, "history")
+                        if (isHomeRoot) {
+                            if (showRecentHistoryOnHome && pageRecentPlayback.isNotEmpty()) {
+                                item {
+                                    RecentPlaybackSection(
+                                        recentPlayback = pageRecentPlayback,
+                                        onItemClick = { item, index ->
+                                            runWithMediaAuth(item.uri) {
+                                                viewModel?.playHistory(pageRecentPlayback, index, videos, audios, audiosByUri = audiosByUri)
+                                                val encodedUri = com.mohamedaminelouati.oplayer.util.MediaUtils.safeEncodeUri(item.uri)
+                                                if (item.mediaType == "video") onVideoClick(encodedUri, item.position, "history") else onAudioClick(encodedUri, item.position, "history")
+                                            }
+                                        },
+                                        onViewAllClick = {
+                                            onOpenHistory()
                                         }
-                                    },
-                                    onViewAllClick = {
-                                        onOpenHistory()
-                                    }
-                                )
+                                    )
+                                }
                             }
-                        }
-                        if (isFolderLevel && pageTab != MediaTab.PLAYLISTS && pageTab != MediaTab.HISTORY && sortedPlaylists.isNotEmpty()) {
-                            item {
-                                MadeForYouSection(
-                                    playlists = sortedPlaylists,
-                                    onOpenPlaylist = { playlist -> onOpenPlaylist(playlist) },
-                                    onViewAll = {
-                                        val target = activeTabs.indexOf(MediaTab.PLAYLISTS)
-                                        if (target >= 0) scope.launch { pagerState.animateScrollToPage(target) }
-                                    },
-                                )
+                            if (sortedPlaylists.isNotEmpty()) {
+                                item {
+                                    MadeForYouSection(
+                                        playlists = sortedPlaylists,
+                                        onOpenPlaylist = { playlist -> onOpenPlaylist(playlist) },
+                                        onViewAll = {
+                                            val target = activeTabs.indexOf(MediaTab.PLAYLISTS)
+                                            if (target >= 0) scope.launch { pagerState.animateScrollToPage(target) }
+                                        },
+                                    )
+                                }
+                            } else {
+                                item {
+                                    MadeForYouEmpty(
+                                        onOpenPlaylists = {
+                                            val target = activeTabs.indexOf(MediaTab.PLAYLISTS)
+                                            if (target >= 0) scope.launch { pagerState.animateScrollToPage(target) }
+                                        },
+                                    )
+                                }
                             }
                         }
                         if (isFolderLevel) {
@@ -1109,6 +1137,33 @@ private fun MadeForYouSection(
                         )
                     }
                 },
+            )
+        }
+    }
+}
+
+/** Estado vacio de "Hecho para ti": invita a abrir Listas cuando no hay playlists. */
+@Composable
+private fun MadeForYouEmpty(onOpenPlaylists: () -> Unit) {
+    Column(modifier = Modifier.padding(bottom = 8.dp)) {
+        SpotySectionHeader(
+            title = stringResource(R.string.home_made_for_you),
+            modifier = Modifier.padding(horizontal = 4.dp),
+            uppercase = false,
+        )
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp)
+                .clickable(onClick = onOpenPlaylists),
+            shape = SpotyRipTokens.RowShape,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        ) {
+            Text(
+                text = stringResource(R.string.no_playlists_yet),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
             )
         }
     }

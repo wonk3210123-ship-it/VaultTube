@@ -228,9 +228,10 @@ fun AudioMiniPlayer(
 
                 val defaultTitle = stringResource(R.string.unknown_track)
                 val mediaTitle = titleOverride?.takeIf { it.isNotBlank() }
-                    ?: metadata.title?.toString()
-                    ?: mediaItem.localConfiguration?.uri?.lastPathSegment
-                    ?: defaultTitle
+                    ?: com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(
+                        metadata.title?.toString() ?: mediaItem.localConfiguration?.uri?.lastPathSegment,
+                        defaultTitle,
+                    )
                 val mediaArtist = com.mohamedaminelouati.oplayer.util.MetadataCleaner
                     .cleanArtist(metadata.artist?.toString(), "")
 

@@ -1231,7 +1231,7 @@ fun HomeScreen(
         // es el tamano de la lista que se pinta, igual que el total de bytes.
         selectedTab == MediaTab.VIDEOS -> sortedVideos.size
         selectedTab == MediaTab.AUDIOS -> filteredAudios.size
-        selectedTab == MediaTab.PLAYLISTS -> sortedPlaylists.size
+        selectedTab == MediaTab.PLAYLISTS -> sortedPlaylists.size + com.mohamedaminelouati.oplayer.ui.feature.playlists.SmartPlaylistKind.entries.size
         selectedTab == MediaTab.FOLDERS -> sortedVideoFolders.size + sortedAudioFolders.size
         selectedTab == MediaTab.ARTISTS -> audios.map { it.artist.ifBlank { "Desconocido" } }.distinct().size
         selectedTab == MediaTab.ALBUMS -> audios.map { it.album.ifBlank { "Sin álbum" } }.distinct().size

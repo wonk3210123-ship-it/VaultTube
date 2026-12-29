@@ -80,8 +80,12 @@ fun DownloadsScreen(
     }
     val musicDownloads = downloads.filter { it.kind == "audio" }
     val videoDownloads = downloads.filter { it.kind != "audio" }
-    val musicTasks = tasks.filter { it.kind == "audio" }
-    val videoTasks = tasks.filter { it.kind != "audio" }
+    val musicTasks = tasks.filter {
+        it.kind == "audio" && it.status != DownloadTask.STATUS_DONE && it.status != DownloadTask.STATUS_CANCELED
+    }
+    val videoTasks = tasks.filter {
+        it.kind != "audio" && it.status != DownloadTask.STATUS_DONE && it.status != DownloadTask.STATUS_CANCELED
+    }
 
     Scaffold(
         topBar = {

@@ -94,7 +94,8 @@ fun RecentPlaybackItem(
 
             val context = LocalContext.current
             val displayName = remember(item.name, item.uri) {
-                com.mohamedaminelouati.oplayer.util.MediaUtils.resolveMediaTitle(item.name, item.uri, context)
+                val resolved = com.mohamedaminelouati.oplayer.util.MediaUtils.resolveMediaTitle(item.name, item.uri, context)
+                com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(resolved, resolved)
             }
             val truncation = LocalTextTruncationMode.current
             Box(
@@ -250,7 +251,8 @@ fun HistoryGridCard(
 
             val context = LocalContext.current
             val displayName = remember(item.name, item.uri) {
-                com.mohamedaminelouati.oplayer.util.MediaUtils.resolveMediaTitle(item.name, item.uri, context)
+                val resolved = com.mohamedaminelouati.oplayer.util.MediaUtils.resolveMediaTitle(item.name, item.uri, context)
+                com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(resolved, resolved)
             }
             val truncation = LocalTextTruncationMode.current
             Box(
@@ -519,7 +521,8 @@ fun HistoryItem(
             
             val context = LocalContext.current
             val displayName = remember(item.name, item.uri) {
-                com.mohamedaminelouati.oplayer.util.MediaUtils.resolveMediaTitle(item.name, item.uri, context)
+                val resolved = com.mohamedaminelouati.oplayer.util.MediaUtils.resolveMediaTitle(item.name, item.uri, context)
+                com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(resolved, resolved)
             }
             val truncation = LocalTextTruncationMode.current
             Column(modifier = Modifier.padding(start = 10.dp, end = 4.dp).weight(1f)) {

@@ -421,7 +421,7 @@ class AudioViewModel @Inject constructor(
                     .setMediaId(audioItem.id.toString())
                     .setMediaMetadata(
                         MediaMetadata.Builder()
-                            .setTitle(audioItem.name)
+                            .setTitle(com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(audioItem.name, audioItem.name))
                             .setArtist("")
                             .setAlbumTitle("")
                             .setAlbumArtist("")

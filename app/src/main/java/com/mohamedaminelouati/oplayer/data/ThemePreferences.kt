@@ -302,7 +302,7 @@ class ThemePreferences(private val context: Context) {
     }
 
     val showRecentHistoryOnHome: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[SHOW_RECENT_HISTORY_HOME_KEY] ?: false
+        preferences[SHOW_RECENT_HISTORY_HOME_KEY] ?: true
     }
 
     val showHistoryTab: Flow<Boolean> = context.dataStore.data.map { preferences ->

@@ -121,7 +121,8 @@ private fun RecentPlaybackCircle(
 ) {
     val context = LocalContext.current
     val displayName = remember(item.name, item.uri) {
-        com.mohamedaminelouati.oplayer.util.MediaUtils.resolveMediaTitle(item.name, item.uri, context)
+        val resolved = com.mohamedaminelouati.oplayer.util.MediaUtils.resolveMediaTitle(item.name, item.uri, context)
+        com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(resolved, resolved)
     }
     Column(
         modifier = Modifier

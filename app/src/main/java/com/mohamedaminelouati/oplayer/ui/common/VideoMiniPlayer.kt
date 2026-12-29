@@ -169,9 +169,10 @@ fun VideoMiniPlayer(
 
                 val defaultTitle = stringResource(R.string.unknown_track)
                 val mediaTitle = titleOverride?.takeIf { it.isNotBlank() }
-                    ?: metadata.title?.toString()
-                    ?: mediaItem.localConfiguration?.uri?.lastPathSegment
-                    ?: defaultTitle
+                    ?: com.mohamedaminelouati.oplayer.util.MetadataCleaner.clean(
+                        metadata.title?.toString() ?: mediaItem.localConfiguration?.uri?.lastPathSegment,
+                        defaultTitle,
+                    )
 
                 Box(
                     modifier = Modifier
