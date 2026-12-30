@@ -709,13 +709,25 @@ object InnerTubeClient {
         if (element == null || depth > 30) return
         if (element.isJsonObject) {
             val obj = element.asJsonObject
+            // Formato nuevo: commentEntityPayload { properties.content.content, author.displayName, toolbar... }
+            obj.obj("commentEntityPayload")?.let { payload ->
+                val props = payload.obj("properties")
+                val author = payload.obj("author")?.str("displayName")
+                    ?: payload.str("author")
+                    ?: ""
+                val text = props?.obj("content")?.str("content")
+                    ?: textOf(props?.obj("contentText"))
+                    ?: ""
+                val toolbar = payload.obj("toolbar")
+                val likes = toolbar?.obj("likeCountNotliked")?.str("content")
+                    ?: toolbar?.obj("likeCountLiked")?.str("content")
+                if (text.isNotBlank() && out.none { it.text == text && it.author == author }) {
+                    out.add(YouTubeComment(author, text, likes))
+                }
+            }
             val thread = obj.obj("commentThreadRenderer")
             val entity = thread?.obj("comment")?.obj("commentRenderer")
                 ?: obj.obj("commentRenderer")
-                ?: obj.obj("commentEntityPayload")?.let { payload ->
-                    val props = payload.obj("properties")
-                    props
-                }
             if (entity != null) {
                 val author = textOf(entity.obj("authorText"))
                     ?: entity.str("author")
@@ -725,7 +737,9 @@ object InnerTubeClient {
                     ?: ""
                 val likes = entity.obj("voteCount")?.str("simpleText")
                     ?: entity.str("likeCount")
-                if (text.isNotBlank()) out.add(YouTubeComment(author, text, likes))
+                if (text.isNotBlank() && out.none { it.text == text && it.author == author }) {
+                    out.add(YouTubeComment(author, text, likes))
+                }
             }
             obj.entrySet().forEach { (_, value) -> collectComments(value, out, depth + 1) }
         } else if (element.isJsonArray) {

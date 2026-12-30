@@ -212,6 +212,8 @@ fun YouTubeScreen(
     var feedFilter by remember { mutableStateOf(FeedFilter.ALL) }
     var showFeedFilters by remember { mutableStateOf(true) }
     var showProfileMenu by remember { mutableStateOf(false) }
+    // F1-B: detalle estilo SnapTube abierto desde las tarjetas del feed.
+    var detailItem by remember { mutableStateOf<YouTubeItem?>(null) }
 
     val visibleTabs = if (musicMode) {
         // Sin "Suscripciones": en musica se siguen artistas, no canales de video.
@@ -1096,7 +1098,7 @@ fun YouTubeScreen(
                     subscriptions = subscriptions,
                     watchHistory = watchHistory,
                     savedIds = saved.map { it.videoId }.toSet(),
-                    onPlay = ::play,
+                    onPlay = { item -> if (musicMode) play(item) else detailItem = item },
                     onToggleSaved = ::toggleSaved,
                     onToggleSubscribe = ::toggleSubscribe,
                     onDownload = ::openDownload,
@@ -1111,6 +1113,25 @@ fun YouTubeScreen(
             }
         }
         FlyingDownloadThumb(thumb = flyingThumb)
+    }
+    // F1-B · Página de detalle estilo SnapTube (overlay a pantalla completa).
+    detailItem?.let { item ->
+        YouTubeVideoDetailScreen(
+            item = item,
+            recommended = state.shelves.flatMap { it.items }
+                .filter { it.isPlayable && it.videoId != item.videoId }
+                .distinctBy { it.stableKey }
+                .take(30),
+            saved = saved.any { it.videoId == item.videoId },
+            subscribed = subscriptions.any { it.channelId == item.channelId },
+            resolving = state.resolvingId == item.videoId,
+            onClose = { detailItem = null },
+            onPlay = { play(item) },
+            onDownload = { openDownload(item) },
+            onToggleSaved = { toggleSaved(item) },
+            onToggleSubscribe = { toggleSubscribe(item) },
+            onOpenRecommended = { rec -> detailItem = rec },
+        )
     }
     }
 
