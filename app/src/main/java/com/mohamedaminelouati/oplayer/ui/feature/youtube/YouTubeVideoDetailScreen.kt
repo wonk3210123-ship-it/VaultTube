@@ -62,6 +62,7 @@ internal fun YouTubeVideoDetailScreen(
     saved: Boolean,
     subscribed: Boolean,
     resolving: Boolean,
+    message: String? = null,
     onClose: () -> Unit,
     onPlay: () -> Unit,
     onDownload: () -> Unit,
@@ -202,6 +203,14 @@ internal fun YouTubeVideoDetailScreen(
                 }
                 item(key = "header") {
                     Column(modifier = Modifier.padding(horizontal = 16.dp).padding(top = 12.dp)) {
+                        if (!message.isNullOrBlank()) {
+                            Text(
+                                text = message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(bottom = 6.dp),
+                            )
+                        }
                         Text(
                             text = item.title,
                             style = MaterialTheme.typography.titleMedium,

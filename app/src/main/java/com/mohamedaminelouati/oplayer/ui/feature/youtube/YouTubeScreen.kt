@@ -1125,6 +1125,7 @@ fun YouTubeScreen(
             saved = saved.any { it.videoId == item.videoId },
             subscribed = subscriptions.any { it.channelId == item.channelId },
             resolving = state.resolvingId == item.videoId,
+            message = if (state.resolvingId == null) state.message else null,
             onClose = { detailItem = null },
             onPlay = { play(item) },
             onDownload = { openDownload(item) },
