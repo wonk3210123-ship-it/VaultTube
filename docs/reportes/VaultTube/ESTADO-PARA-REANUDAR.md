@@ -225,3 +225,21 @@ Build `assembleDebug` OK y `testDebugUnitTest` **89/0** tras los 3 lotes; `Color
 4. Decidir con Hernán el punto 2 (badge a la derecha o dejarlo aceptado) y la errata del punto 17 (el mockup no trae «descarga» en el dock: son Letra, Cola, Dispositivo).
 5. Aprobación literal de Hernán → marcar SOL-060 `hecho`, actualizar `REPORTES.md` (recuento: `hecho` 28→29, `en-curso` 16→15, 54 solicitudes), copiar expediente a `docs/reportes/VaultTube/`, commit `docs(reportes): SOL-060` y **push a `origin/master`** (los 3 commits `91e3d02`/`b3b9e7d`/`0d3f2a5` + el commit de docs están en local sin subir).
 - **Frase para reanudar:** «VaultTube: lee SOL-2026-12-27-060 §5 y este ESTADO (2026-12-27 cierre); conecta el Xiaomi 12, re-captura `01_inicio.png` (Reproductor → chip Audios), completa el checklist del punto 20 (vídeo, mini de audio, mini de vídeo y 4 secciones) y pide la aprobación de Hernán; luego cierra SOL-060 como `hecho` con push».
+
+---
+
+## 2026-12-30 — SOL-062: F1 completo en código (B/C/D/E/F), instalado, sin F2
+
+- **SOL-062** (`solicitudes/2026-12-29-062.md`) §5.5–§5.6 actualizadas. Checklist `~/.commandcode/plans/vaulttube-rediseno-checklist.md` al día (F1-B..F1-F en `[~]` = en código, falta probar en teléfono).
+- **Commits en `origin/master`** (`wonk3210123-ship-it/VaultTube`):
+  - `91ddeca` F1-B detalle: ExoPlayer embebido + auto-play, capítulos con seek, velocidad/calidad, «2.º plano», fin de vídeo.
+  - `549c3d8` F1-B sesión: login WebView + cookies (SAPISIDHASH), like/dislike reales, comentarios con respuestas y publicación.
+  - `4a61431` F1-C búsqueda a pantalla completa (chips Todo/Vídeos/Cortos/Canales/Listas, voz, historial, infinito, debounce 280 ms).
+  - `3fffd16` F1-D ficha de canal (pestañas + Suscribir) y página de playlist/mix (Reproducir todo · Aleatorio · Descargar todo).
+  - `be56402` F1-E Shorts rail completo (canal, ♥, comentarios, doble toque), Suscripciones/Historial con sesión + respaldo local, Ver más tarde / Mis listas y crear lista.
+  - `a0818b6` F1-F rendimiento US-20: caché L1 RAM + L2 disco con SWR, dedupe, prefetch 30 %, miniaturas al slot, instrumentación `VT_PERF` t0→t3.
+  - `125f96f` docs(reportes): SOL-062 F1 completa en código.
+- **Build/tests:** `assembleDebug` BUILD SUCCESSFUL; `testDebugUnitTest --rerun` → **97 tests / 0 fallos**.
+- **Teléfono:** APK debug instalado en Xiaomi 12 `7fa52416` por **USB** (`adb -s 7fa52416 install -r` → Success) el 2026-12-30. **Sin pruebas funcionales nuevas ni capturas todavía** (el teléfono estaba bloqueado al compilar; Hernán se iba).
+- **F2 NO ejecutada** por indicación de Hernán («no hagas f2»). Queda pendiente: completar YT Music (Artistas/Historial Spotify, colecciones con pantalla propia, descarga real probada, pulir UI).
+- **Frase para reanudar:** «VaultTube: lee SOL-062 §5.5–§5.6 y este ESTADO (2026-12-30); prueba en el Xiaomi 12 F1-B..F1-F (login WebView, likes/comentarios, capítulos, búsqueda, canal/playlist, Shorts, Ver más tarde, `adb logcat -s VT_PERF`) y captura evidencias; si todo pasa, aprobación de Hernán y seguir con F2 (YT Music)».
