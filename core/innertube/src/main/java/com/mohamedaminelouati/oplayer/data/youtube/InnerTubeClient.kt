@@ -8,6 +8,8 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 enum class YouTubeKind { VIDEO, SHORT, SONG, ALBUM, ARTIST, PLAYLIST, MIX }
@@ -182,6 +184,32 @@ object InnerTubeClient {
      */
     @Volatile
     var authHeadersProvider: (() -> Map<String, String>?)? = null
+
+    /**
+     * F1-F (US-20): almacén L2 en disco para las respuestas de lectura de
+     * InnerTube (home, búsqueda, canal, lista). La app lo implementa con la
+     * caché de archivos; sin almacén, solo queda la capa L1 en memoria.
+     */
+    interface HttpResponseStore {
+        fun read(key: String): String?
+        fun ageMillis(key: String): Long
+        fun write(key: String, value: String)
+    }
+
+    @Volatile
+    var responseStore: HttpResponseStore? = null
+
+    private const val MEMORY_CACHE_TTL_MS = 2 * 60 * 1000L
+    private const val DISK_CACHE_FRESH_MS = 15 * 60 * 1000L
+    private const val DISK_CACHE_SWR_MAX_MS = 24 * 60 * 60 * 1000L
+
+    private data class CacheEntry(val storedAt: Long, val json: JsonObject)
+
+    private val memoryCache = ConcurrentHashMap<String, CacheEntry>()
+    // Candados por franja para deduplicar peticiones idénticas en vuelo sin
+    // hacer crecer un mapa por cada token de continuación.
+    private val stripedLocks = Array(64) { Any() }
+    private val refreshingKeys = ConcurrentHashMap.newKeySet<String>()
 
     enum class LikeAction(val path: String) {
         LIKE("like"),
@@ -1302,6 +1330,8 @@ object InnerTubeClient {
      * que falla rápido y dice qué endpoint y qué detalle devolvió YouTube.
      */
     private fun post(url: String, body: JsonObject, endpoint: String = url.substringAfter("/v1/")): JsonObject {
+        val bodyText = body.toString()
+        val auth = authHeadersProvider?.invoke()
         val builder = Request.Builder()
             .url(url)
             .header("Content-Type", "application/json")
@@ -1312,12 +1342,47 @@ object InnerTubeClient {
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
                     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
             )
-            .post(body.toString().toRequestBody(jsonType))
-        authHeadersProvider?.invoke()?.forEach { (name, value) ->
-            builder.header(name, value)
-        }
+            .post(bodyText.toRequestBody(jsonType))
+        auth?.forEach { (name, value) -> builder.header(name, value) }
         val request = builder.build()
+        if (!isCacheableRequest(url, endpoint)) {
+            return fetchJson(request, endpoint)
+        }
+        val key = cacheKeyFor(url.substringBefore("?"), bodyText, authed = auth != null)
+        val lock = stripedLocks[(key.hashCode() and 0x7fffffff) % stripedLocks.size]
+        synchronized(lock) {
+            val now = System.currentTimeMillis()
+            memoryCache[key]?.let { entry ->
+                if (now - entry.storedAt <= MEMORY_CACHE_TTL_MS) return entry.json
+            }
+            val store = responseStore
+            if (store != null) {
+                val raw = runCatching { store.read(key) }.getOrNull()
+                if (!raw.isNullOrBlank()) {
+                    val age = runCatching { store.ageMillis(key) }.getOrDefault(DISK_CACHE_SWR_MAX_MS + 1)
+                    if (age <= DISK_CACHE_SWR_MAX_MS) {
+                        val parsed = runCatching { JsonParser.parseString(raw).asJsonObject }.getOrNull()
+                        if (parsed != null) {
+                            memoryCache[key] = CacheEntry(now, parsed)
+                            // stale-while-revalidate: entrega lo cacheado y refresca en silencio.
+                            if (age > DISK_CACHE_FRESH_MS) {
+                                scheduleBackgroundRefresh(request, endpoint, key)
+                            }
+                            return parsed
+                        }
+                    }
+                }
+            }
+            val fresh = fetchJson(request, endpoint)
+            memoryCache[key] = CacheEntry(now, fresh)
+            responseStore?.let { st ->
+                runCatching { st.write(key, fresh.toString()) }
+            }
+            return fresh
+        }
+    }
 
+    private fun fetchJson(request: Request, endpoint: String): JsonObject {
         var lastError: InnerTubeException? = null
         for (attempt in 0..MAX_RETRIES) {
             if (attempt > 0) {
@@ -1343,6 +1408,37 @@ object InnerTubeClient {
             }
         }
         throw lastError ?: InnerTubeException.Network(IllegalStateException("sin respuesta"))
+    }
+
+    private fun isCacheableRequest(url: String, endpoint: String): Boolean {
+        val clean = endpoint.substringBefore("?")
+        if (clean.contains("like") || clean.contains("comment") ||
+            clean.contains("edit_playlist") || clean.contains("playlist/create")
+        ) {
+            return false
+        }
+        return clean == "search" || clean.startsWith("browse") || clean.startsWith("next")
+    }
+
+    private fun cacheKeyFor(baseUrl: String, bodyText: String, authed: Boolean): String {
+        val raw = baseUrl + "\n" + bodyText + (if (authed) "\n|auth" else "\n|anon")
+        val digest = MessageDigest.getInstance("SHA-1").digest(raw.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
+    private fun scheduleBackgroundRefresh(request: Request, endpoint: String, key: String) {
+        if (!refreshingKeys.add(key)) return
+        Thread({
+            try {
+                val fresh = fetchJson(request, endpoint)
+                memoryCache[key] = CacheEntry(System.currentTimeMillis(), fresh)
+                responseStore?.let { st -> runCatching { st.write(key, fresh.toString()) } }
+            } catch (_: Throwable) {
+                // Se conserva la copia cacheada; el usuario no ve el error de fondo.
+            } finally {
+                refreshingKeys.remove(key)
+            }
+        }, "yt-cache-refresh").apply { isDaemon = true }.start()
     }
 
     private fun classify(code: Int, endpoint: String, body: String): InnerTubeException = when (code) {

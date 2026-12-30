@@ -18,6 +18,8 @@ class OMediaPlayerApp : Application(), ImageLoaderFactory {
         com.mohamedaminelouati.oplayer.data.youtube.InnerTubeClient.authHeadersProvider = {
             com.mohamedaminelouati.oplayer.data.youtube.YouTubeAccount.authHeaders(applicationContext)
         }
+        com.mohamedaminelouati.oplayer.data.youtube.InnerTubeClient.responseStore =
+            com.mohamedaminelouati.oplayer.data.youtube.YouTubeHttpDiskCache(applicationContext)
         warmApplicationInfoCache()
         warmImageLoader()
     }

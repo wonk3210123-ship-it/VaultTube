@@ -272,9 +272,13 @@ fun YouTubeScreen(
     /** Resuelve stream + cola (F1-B: compartido entre reproductor externo y detalle embebido). */
     suspend fun resolveQueue(item: YouTubeItem, audioOnly: Boolean): InlineResolution? {
         val queueCandidates = buildQueueCandidates(item)
-        val result = withContext(Dispatchers.IO) {
-            InnerTubeClient.resolveStream(item.videoId, audioOnly = audioOnly || musicMode || audioOnlyVideos)
-        }
+        val wantAudio = audioOnly || musicMode || audioOnlyVideos
+        val result = com.mohamedaminelouati.oplayer.data.youtube.YouTubeStreamPrefetch
+            .consume(item.videoId, wantAudio)
+            ?: withContext(Dispatchers.IO) {
+                InnerTubeClient.resolveStream(item.videoId, audioOnly = wantAudio)
+            }
+        com.mohamedaminelouati.oplayer.util.YouTubePerf.mark(item.videoId, "t1")
         val firstUrl = when (result) {
             is StreamResult.Merged -> {
                 com.mohamedaminelouati.oplayer.data.youtube.MergeUri
@@ -306,9 +310,12 @@ fun YouTubeScreen(
                             )
                         } else {
                             runCatching {
-                                val resolved = InnerTubeClient.resolveStream(
+                                val wantQueueAudio = musicMode || audioOnlyVideos
+                                val prefetched = com.mohamedaminelouati.oplayer.data.youtube.YouTubeStreamPrefetch
+                                    .consume(candidate.videoId, wantQueueAudio)
+                                val resolved = prefetched ?: InnerTubeClient.resolveStream(
                                     candidate.videoId,
-                                    audioOnly = musicMode || audioOnlyVideos,
+                                    audioOnly = wantQueueAudio,
                                 )
                                 val url = when (resolved) {
                                     is StreamResult.Merged -> com.mohamedaminelouati.oplayer.data.youtube
@@ -352,6 +359,7 @@ fun YouTubeScreen(
         if (state.resolvingId != null) return
         state.resolvingId = item.videoId
         state.message = null
+        com.mohamedaminelouati.oplayer.util.YouTubePerf.start(item.videoId)
         scope.launch {
             try {
                 val resolved = resolveQueue(item, audioOnly = false) ?: return@launch
@@ -382,6 +390,7 @@ fun YouTubeScreen(
         detailPlayJob?.cancel()
         state.resolvingId = item.videoId
         state.message = null
+        com.mohamedaminelouati.oplayer.util.YouTubePerf.start(item.videoId)
         detailPlayJob = scope.launch {
             try {
                 val resolved = resolveQueue(item, audioOnly = backgroundAudio) ?: return@launch
@@ -2133,7 +2142,7 @@ internal fun VideoCardFull(
                 .clickable(onClick = onClick),
         ) {
             AsyncImage(
-                model = item.thumbnailUrl,
+                model = com.mohamedaminelouati.oplayer.data.youtube.YouTubeThumbs.sized(item.thumbnailUrl, 1080),
                 contentDescription = item.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -2412,6 +2421,7 @@ internal fun ShortsPager(
             return@LaunchedEffect
         }
         audioOnly = stream.audioOnly
+        com.mohamedaminelouati.oplayer.util.YouTubePerf.mark(item.videoId, "t1")
         items.getOrNull(index + 1)?.let { next -> launch { resolveIntoCache(next, keep = item.videoId) } }
         playbackConnection.playRemote(
             url = stream.url,
@@ -2450,10 +2460,23 @@ internal fun ShortsPager(
         val listener = object : androidx.media3.common.Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == androidx.media3.common.Player.STATE_BUFFERING) buffering = true
-                if (playbackState == androidx.media3.common.Player.STATE_READY) buffering = false
+                if (playbackState == androidx.media3.common.Player.STATE_READY) {
+                    buffering = false
+                    items.getOrNull(pagerState.currentPage)?.let {
+                        com.mohamedaminelouati.oplayer.util.YouTubePerf.mark(it.videoId, "t2")
+                    }
+                }
                 if (playbackState == androidx.media3.common.Player.STATE_ENDED) {
                     val next = pagerState.currentPage + 1
                     if (next <= items.lastIndex) pendingAdvance = next
+                }
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) {
+                    items.getOrNull(pagerState.currentPage)?.let {
+                        com.mohamedaminelouati.oplayer.util.YouTubePerf.mark(it.videoId, "t3")
+                    }
                 }
             }
 

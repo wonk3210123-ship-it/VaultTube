@@ -92,6 +92,8 @@ import com.mohamedaminelouati.oplayer.data.youtube.NewPipeResolver
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeChapters
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeComment
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeItem
+import com.mohamedaminelouati.oplayer.data.youtube.YouTubeStreamPrefetch
+import com.mohamedaminelouati.oplayer.data.youtube.YouTubeThumbs
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeVideoAbout
 import com.mohamedaminelouati.oplayer.media.PlaybackConnection
 import com.mohamedaminelouati.oplayer.media.RemoteItem
@@ -281,7 +283,17 @@ internal fun YouTubeVideoDetailScreen(
             }
             override fun onPlaybackStateChanged(state: Int) {
                 playbackState = state
-                if (state == Player.STATE_READY) playerError = null
+                if (state == Player.STATE_READY) {
+                    playerError = null
+                    if (c.currentMediaItem?.mediaId == mediaId) {
+                        com.mohamedaminelouati.oplayer.util.YouTubePerf.mark(item.videoId, "t2")
+                    }
+                }
+            }
+            override fun onIsPlayingChanged(playing: Boolean) {
+                if (playing && c.currentMediaItem?.mediaId == mediaId) {
+                    com.mohamedaminelouati.oplayer.util.YouTubePerf.mark(item.videoId, "t3")
+                }
             }
         }
         c.addListener(listener)
@@ -310,6 +322,17 @@ internal fun YouTubeVideoDetailScreen(
     }
 
     val chapters = remember(about) { YouTubeChapters.parse(about?.description) }
+
+    // F1-F (US-20): prefetch del siguiente vídeo al 30 % del actual.
+    var prefetchedNext by remember(item.videoId) { mutableStateOf(false) }
+    LaunchedEffect(positionMs, durationMs) {
+        if (!prefetchedNext && durationMs > 0L && positionMs >= durationMs * 3L / 10L) {
+            prefetchedNext = true
+            recommended.firstOrNull { it.isPlayable && it.videoId.isNotBlank() }?.let { next ->
+                withContext(Dispatchers.IO) { YouTubeStreamPrefetch.prefetch(next.videoId, audioOnly = false) }
+            }
+        }
+    }
 
     // ---- diálogos de velocidad y calidad ----
     var showSpeedDialog by remember { mutableStateOf(false) }
@@ -1040,7 +1063,7 @@ private fun DetailPlayer(
         )
         if (!isCurrentItem) {
             AsyncImage(
-                model = item.thumbnailUrl,
+                model = YouTubeThumbs.sized(item.thumbnailUrl, 1080),
                 contentDescription = item.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -1221,7 +1244,7 @@ private fun DetailRecommendedRow(
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
             AsyncImage(
-                model = item.thumbnailUrl,
+                model = YouTubeThumbs.sized(item.thumbnailUrl, 420),
                 contentDescription = item.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
