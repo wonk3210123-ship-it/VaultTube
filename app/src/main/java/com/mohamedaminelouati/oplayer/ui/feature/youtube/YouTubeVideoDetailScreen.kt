@@ -12,8 +12,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
 import androidx.compose.material3.Button
@@ -98,8 +101,44 @@ internal fun YouTubeVideoDetailScreen(
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    modifier = Modifier.weight(1f).padding(end = 4.dp),
                 )
+                val shareUrl = "https://www.youtube.com/watch?v=${item.videoId}"
+                fun shareVideo() {
+                    val share = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, shareUrl)
+                    }
+                    context.startActivity(Intent.createChooser(share, "Compartir vídeo"))
+                }
+                var showMoreMenu by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { showMoreMenu = true }) {
+                        Icon(Icons.Default.MoreVert, contentDescription = "Más")
+                    }
+                    DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Compartir") },
+                            onClick = { showMoreMenu = false; shareVideo() },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Copiar enlace") },
+                            onClick = {
+                                showMoreMenu = false
+                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("YouTube", shareUrl))
+                                android.widget.Toast.makeText(context, "Enlace copiado", android.widget.Toast.LENGTH_SHORT).show()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Abrir en YouTube") },
+                            onClick = {
+                                showMoreMenu = false
+                                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(shareUrl)))
+                            },
+                        )
+                    }
+                }
             }
             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                 item(key = "player") {
