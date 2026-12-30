@@ -178,10 +178,23 @@ object InnerTubeClient {
 
     // ------------------------------- Búsqueda -------------------------------
 
+    /** F1-C: chips de búsqueda con el `params` de InnerTube para cada tipo. */
+    enum class SearchFilter(val label: String, val paramsValue: String?) {
+        ALL("Todo", null),
+        VIDEOS("Vídeos", "EgIQAQ%3D%3D"),
+        SHORTS("Cortos", "EgIYAQ%3D%3D"),
+        CHANNELS("Canales", "EgIQAg%3D%3D"),
+        PLAYLISTS("Listas", "EgIQAw%3D%3D"),
+    }
+
     fun searchVideos(query: String): List<YouTubeItem> = searchVideosPage(query, null).items
 
     /** Búsqueda con paginación: devuelve la siguiente página y su token. */
-    fun searchVideosPage(query: String?, continuation: String?): YouTubePage {
+    fun searchVideosPage(
+        query: String?,
+        continuation: String?,
+        filter: SearchFilter = SearchFilter.ALL,
+    ): YouTubePage {
         // Sin query y sin token no hay nada que pedir: YouTube devuelve 200 con
         // cero resultados y el scroll infinito se quedaba en silencio.
         if (continuation == null && query.isNullOrBlank()) {
@@ -189,32 +202,64 @@ object InnerTubeClient {
         }
         val body = JsonObject().apply {
             add("context", webContext("WEB", "2.20241126.01.00"))
-            if (continuation != null) addProperty("continuation", continuation) else addProperty("query", query.orEmpty())
+            if (continuation != null) {
+                addProperty("continuation", continuation)
+            } else {
+                addProperty("query", query.orEmpty())
+                filter.paramsValue?.let { addProperty("params", it) }
+            }
         }
         val root = post("$SEARCH_URL?key=$API_KEY", body)
         val results = LinkedHashMap<String, YouTubeItem>()
-        root.obj("contents")
-            ?.obj("twoColumnSearchResultsRenderer")
-            ?.obj("primaryContents")
-            ?.obj("sectionListRenderer")
-            ?.arr("contents")
-            ?.forEach { section ->
-                section.objOrNull()?.obj("itemSectionRenderer")?.arr("contents")?.forEach { item ->
-                    val video = item.objOrNull()?.obj("videoRenderer") ?: return@forEach
-                    parseVideoRenderer(video)?.let { results[it.stableKey] = it }
+        val sections = listOfNotNull(
+            root.obj("contents")
+                ?.obj("twoColumnSearchResultsRenderer")
+                ?.obj("primaryContents")
+                ?.obj("sectionListRenderer")
+                ?.arr("contents"),
+            root.obj("continuationContents")
+                ?.obj("sectionListContinuation")
+                ?.arr("contents"),
+        )
+        sections.forEach { list ->
+            list.forEach { section ->
+                val renderers = section.objOrNull()?.obj("itemSectionRenderer")?.arr("contents")
+                renderers?.forEach { element ->
+                    val item = element.objOrNull() ?: return@forEach
+                    val parsed = when {
+                        item.obj("videoRenderer") != null -> parseVideoRenderer(item.obj("videoRenderer")!!)
+                        item.obj("channelRenderer") != null -> parseChannelRenderer(item.obj("channelRenderer")!!)
+                        item.obj("playlistRenderer") != null -> parsePlaylistRenderer(item.obj("playlistRenderer")!!)
+                        else -> null
+                    }
+                    if (parsed != null) {
+                        results.putIfAbsent(parsed.stableKey, parsed)
+                    } else {
+                        collectVideoRenderers(item, results, 0)
+                    }
                 }
             }
-        root.obj("continuationContents")
-            ?.obj("sectionListContinuation")
-            ?.arr("contents")
-            ?.forEach { section ->
-                section.objOrNull()?.obj("itemSectionRenderer")?.arr("contents")?.forEach { item ->
-                    val video = item.objOrNull()?.obj("videoRenderer") ?: return@forEach
-                    parseVideoRenderer(video)?.let { results[it.stableKey] = it }
-                }
-            }
+        }
         if (results.isEmpty()) collectVideoRenderers(root, results, 0)
         return YouTubePage(results.values.toList(), findContinuationToken(root))
+    }
+
+    private fun parseChannelRenderer(channel: JsonObject): YouTubeItem? {
+        val id = channel.str("channelId") ?: return null
+        val title = textOf(channel.obj("title")) ?: "Canal"
+        val subtitle = textOf(channel.obj("subscriberCountText"))
+            ?: textOf(channel.obj("videoCountText"))
+            ?: ""
+        return YouTubeItem(
+            videoId = "",
+            title = title,
+            channel = subtitle,
+            thumbnailUrl = thumbOf(channel.obj("thumbnail")),
+            duration = null,
+            kind = YouTubeKind.ARTIST,
+            browseId = id,
+            channelId = id,
+        )
     }
 
     fun searchMusic(query: String): List<YouTubeItem> {
