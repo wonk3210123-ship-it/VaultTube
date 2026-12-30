@@ -13,6 +13,8 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.ThumbDown
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
@@ -270,6 +272,33 @@ internal fun YouTubeVideoDetailScreen(
                                 Text("Descargar", fontWeight = FontWeight.SemiBold)
                             }
                             Spacer(Modifier.width(4.dp))
+                            IconButton(
+                                onClick = {
+                                    android.widget.Toast.makeText(context, "Inicia sesión en YouTube para dar me gusta", android.widget.Toast.LENGTH_SHORT).show()
+                                },
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ThumbUp,
+                                    contentDescription = "Me gusta",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    android.widget.Toast.makeText(context, "Inicia sesión en YouTube para valorar", android.widget.Toast.LENGTH_SHORT).show()
+                                },
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ThumbDown,
+                                    contentDescription = "No me gusta",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            Spacer(modifier = Modifier.weight(1f))
                             IconButton(onClick = onToggleSaved, modifier = Modifier.size(40.dp)) {
                                 Icon(
                                     imageVector = if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
