@@ -243,95 +243,134 @@ fun YouTubeScreen(
         return (listOf(item) + ordered).distinctBy { it.videoId }
     }
 
+    /** Resuelve stream + cola (F1-B: compartido entre reproductor externo y detalle embebido). */
+    suspend fun resolveQueue(item: YouTubeItem, audioOnly: Boolean): InlineResolution? {
+        val queueCandidates = buildQueueCandidates(item)
+        val result = withContext(Dispatchers.IO) {
+            InnerTubeClient.resolveStream(item.videoId, audioOnly = audioOnly || musicMode || audioOnlyVideos)
+        }
+        val firstUrl = when (result) {
+            is StreamResult.Merged -> {
+                com.mohamedaminelouati.oplayer.data.youtube.MergeUri
+                    .encode(result.videoUrl, result.audioUrl)
+            }
+            is StreamResult.Success -> result.url
+            is StreamResult.Failure -> {
+                state.message = result.message
+                null
+            }
+        }
+        if (firstUrl == null) return null
+        // Un video sin stream progresivo solo trae audio: se abre el
+        // reproductor de musica en vez de una superficie de video vacia.
+        val asMusic = musicMode || (result as? StreamResult.Success)?.audioOnlyFallback == true
+        // Tres entradas bastan para anterior/siguiente y el paso automatico.
+        // Resolver 12 en serie retrasaba la primera imagen varios segundos.
+        val queue = withContext(Dispatchers.IO) {
+            queueCandidates.take(REMOTE_QUEUE_PREFETCH)
+                .map { candidate ->
+                    async(Dispatchers.IO) {
+                        if (candidate.videoId == item.videoId) {
+                            com.mohamedaminelouati.oplayer.media.RemoteItem(
+                                url = firstUrl,
+                                title = item.title,
+                                artist = item.channel,
+                                artworkUrl = item.thumbnailUrl,
+                                mediaId = "vaulttube://youtube/${item.videoId}",
+                            )
+                        } else {
+                            runCatching {
+                                val resolved = InnerTubeClient.resolveStream(
+                                    candidate.videoId,
+                                    audioOnly = musicMode || audioOnlyVideos,
+                                )
+                                val url = when (resolved) {
+                                    is StreamResult.Merged -> com.mohamedaminelouati.oplayer.data.youtube
+                                        .MergeUri.encode(resolved.videoUrl, resolved.audioUrl)
+                                    is StreamResult.Success -> resolved.url
+                                    is StreamResult.Failure -> null
+                                }
+                                url?.let {
+                                    com.mohamedaminelouati.oplayer.media.RemoteItem(
+                                        url = it,
+                                        title = candidate.title,
+                                        artist = candidate.channel,
+                                        artworkUrl = candidate.thumbnailUrl,
+                                        mediaId = "vaulttube://youtube/${candidate.videoId}",
+                                    )
+                                }
+                            }.getOrNull()
+                        }
+                    }
+                }
+                .awaitAll()
+                .filterNotNull()
+        }
+        val startIndex = queue.indexOfFirst { it.mediaId == "vaulttube://youtube/${item.videoId}" }
+            .coerceAtLeast(0)
+        val withQueue = queue.ifEmpty {
+            listOf(
+                com.mohamedaminelouati.oplayer.media.RemoteItem(
+                    url = firstUrl,
+                    title = item.title,
+                    artist = item.channel,
+                    artworkUrl = item.thumbnailUrl,
+                    mediaId = "vaulttube://youtube/${item.videoId}",
+                ),
+            )
+        }
+        return InlineResolution(firstUrl, withQueue, startIndex, asMusic)
+    }
+
     fun play(item: YouTubeItem) {
         if (state.resolvingId != null) return
         state.resolvingId = item.videoId
         state.message = null
         scope.launch {
             try {
-                val queueCandidates = buildQueueCandidates(item)
-                val result = withContext(Dispatchers.IO) {
-                    InnerTubeClient.resolveStream(item.videoId, audioOnly = musicMode || audioOnlyVideos)
-                }
-                val firstUrl = when (result) {
-                    is StreamResult.Merged -> {
-                        com.mohamedaminelouati.oplayer.data.youtube.MergeUri
-                            .encode(result.videoUrl, result.audioUrl)
-                    }
-                    is StreamResult.Success -> result.url
-                    is StreamResult.Failure -> null
-                }
-                if (firstUrl == null) {
-                    state.message = (result as? StreamResult.Failure)?.message
-                    return@launch
-                }
-                // Un video sin stream progresivo solo trae audio: se abre el
-                // reproductor de musica en vez de una superficie de video vacia.
-                val asMusic = musicMode || (result as? StreamResult.Success)?.audioOnlyFallback == true
-                // Tres entradas bastan para anterior/siguiente y el paso automatico.
-                // Resolver 12 en serie retrasaba la primera imagen varios segundos.
-                val queue = withContext(Dispatchers.IO) {
-                    queueCandidates.take(REMOTE_QUEUE_PREFETCH)
-                        .map { candidate ->
-                            async(Dispatchers.IO) {
-                                if (candidate.videoId == item.videoId) {
-                                    com.mohamedaminelouati.oplayer.media.RemoteItem(
-                                        url = firstUrl,
-                                        title = item.title,
-                                        artist = item.channel,
-                                        artworkUrl = item.thumbnailUrl,
-                                        mediaId = "vaulttube://youtube/${item.videoId}",
-                                    )
-                                } else {
-                                    runCatching {
-                                        val resolved = InnerTubeClient.resolveStream(
-                                            candidate.videoId,
-                                            audioOnly = musicMode || audioOnlyVideos,
-                                        )
-                                        val url = when (resolved) {
-                                            is StreamResult.Merged -> com.mohamedaminelouati.oplayer.data.youtube
-                                                .MergeUri.encode(resolved.videoUrl, resolved.audioUrl)
-                                            is StreamResult.Success -> resolved.url
-                                            is StreamResult.Failure -> null
-                                        }
-                                        url?.let {
-                                            com.mohamedaminelouati.oplayer.media.RemoteItem(
-                                                url = it,
-                                                title = candidate.title,
-                                                artist = candidate.channel,
-                                                artworkUrl = candidate.thumbnailUrl,
-                                                mediaId = "vaulttube://youtube/${candidate.videoId}",
-                                            )
-                                        }
-                                    }.getOrNull()
-                                }
-                            }
-                        }
-                        .awaitAll()
-                        .filterNotNull()
-                }
-                val startIndex = queue.indexOfFirst { it.mediaId == "vaulttube://youtube/${item.videoId}" }
-                    .coerceAtLeast(0)
-                val withQueue = queue.ifEmpty {
-                    listOf(
-                        com.mohamedaminelouati.oplayer.media.RemoteItem(
-                            url = firstUrl,
-                            title = item.title,
-                            artist = item.channel,
-                            artworkUrl = item.thumbnailUrl,
-                            mediaId = "vaulttube://youtube/${item.videoId}",
-                        ),
-                    )
-                }
-                if (asMusic) {
-                    onPlayMusic(item, firstUrl, withQueue, startIndex)
+                val resolved = resolveQueue(item, audioOnly = false) ?: return@launch
+                if (resolved.asMusic) {
+                    onPlayMusic(item, resolved.firstUrl, resolved.queue, resolved.startIndex)
                 } else {
-                    onPlay(item, firstUrl, withQueue, startIndex)
+                    onPlay(item, resolved.firstUrl, resolved.queue, resolved.startIndex)
                 }
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                throw c
             } catch (t: Throwable) {
                 state.message = t.message ?: "No se pudo reproducir"
             } finally {
                 state.resolvingId = null
+            }
+        }
+    }
+
+    var detailPlayJob by remember { mutableStateOf<Job?>(null) }
+
+    /** F1-B: reproducción embebida en el detalle (no navega al reproductor externo). */
+    fun playDetailInline(item: YouTubeItem, backgroundAudio: Boolean = false) {
+        val connection = playbackConnection
+        if (connection == null) {
+            play(item)
+            return
+        }
+        detailPlayJob?.cancel()
+        state.resolvingId = item.videoId
+        state.message = null
+        detailPlayJob = scope.launch {
+            try {
+                val resolved = resolveQueue(item, audioOnly = backgroundAudio) ?: return@launch
+                com.mohamedaminelouati.oplayer.media.RemoteNowPlaying.set(resolved.queue)
+                connection.playRemoteQueue(
+                    items = resolved.queue,
+                    startIndex = resolved.startIndex,
+                    isVideo = !(backgroundAudio || resolved.asMusic),
+                )
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                state.message = t.message ?: "No se pudo reproducir"
+            } finally {
+                if (state.resolvingId == item.videoId) state.resolvingId = null
             }
         }
     }
@@ -1126,8 +1165,9 @@ fun YouTubeScreen(
             subscribed = subscriptions.any { it.channelId == item.channelId },
             resolving = state.resolvingId == item.videoId,
             message = if (state.resolvingId == null) state.message else null,
+            playbackConnection = playbackConnection,
             onClose = { detailItem = null },
-            onPlay = { play(item) },
+            onPlay = { backgroundAudio -> playDetailInline(item, backgroundAudio) },
             onDownload = { openDownload(item) },
             onToggleSaved = { toggleSaved(item) },
             onToggleSubscribe = { toggleSubscribe(item) },
@@ -3727,3 +3767,11 @@ private fun formatShortsTime(ms: Long): String {
     val total = (ms / 1000).coerceAtLeast(0)
     return "%d:%02d".format(total / 60, total % 60)
 }
+
+/** Resultado de resolver un vídeo/cola de YouTube para reproducirlo. */
+private data class InlineResolution(
+    val firstUrl: String,
+    val queue: List<com.mohamedaminelouati.oplayer.media.RemoteItem>,
+    val startIndex: Int,
+    val asMusic: Boolean,
+)

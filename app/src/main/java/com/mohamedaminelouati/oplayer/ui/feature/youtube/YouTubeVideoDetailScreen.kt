@@ -1,10 +1,26 @@
 package com.mohamedaminelouati.oplayer.ui.feature.youtube
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -13,45 +29,81 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.ThumbDown
-import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.ui.platform.LocalContext
-import android.content.Intent
+import androidx.compose.material.icons.filled.ThumbDown
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
+import com.mohamedaminelouati.oplayer.data.youtube.DownloadKind
+import com.mohamedaminelouati.oplayer.data.youtube.DownloadOption
 import com.mohamedaminelouati.oplayer.data.youtube.InnerTubeClient
+import com.mohamedaminelouati.oplayer.data.youtube.MergeUri
+import com.mohamedaminelouati.oplayer.data.youtube.NewPipeResolver
+import com.mohamedaminelouati.oplayer.data.youtube.YouTubeChapters
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeComment
-import com.mohamedaminelouati.oplayer.data.youtube.YouTubeVideoAbout
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeItem
+import com.mohamedaminelouati.oplayer.data.youtube.YouTubeVideoAbout
+import com.mohamedaminelouati.oplayer.media.PlaybackConnection
+import com.mohamedaminelouati.oplayer.media.RemoteItem
+import com.mohamedaminelouati.oplayer.media.RemoteNowPlaying
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * F1-B · Página de detalle estilo SnapTube: player arriba, cabecera con canal y
- * Suscribir, barra Descargar 36 dp, capítulos (pendiente) y pestañas
+ * F1-B · Página de detalle estilo SnapTube: player embebido (ExoPlayer) con
+ * auto-play al abrir, cabecera con canal y Suscribir, barra Descargar 36 dp +
+ * 2.º plano + ⋮ (velocidad/calidad), capítulos con seek y pestañas
  * Recomendados · Comentarios · Acerca de.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,8 +115,9 @@ internal fun YouTubeVideoDetailScreen(
     subscribed: Boolean,
     resolving: Boolean,
     message: String? = null,
+    playbackConnection: PlaybackConnection? = null,
     onClose: () -> Unit,
-    onPlay: () -> Unit,
+    onPlay: (backgroundAudio: Boolean) -> Unit,
     onDownload: () -> Unit,
     onToggleSaved: () -> Unit,
     onToggleSubscribe: () -> Unit,
@@ -76,16 +129,35 @@ internal fun YouTubeVideoDetailScreen(
     var commentsLoading by remember(item.videoId) { mutableStateOf(false) }
     var commentsError by remember(item.videoId) { mutableStateOf<String?>(null) }
     var about by remember(item.videoId) { mutableStateOf<YouTubeVideoAbout?>(null) }
-    LaunchedEffect(item.videoId, tab) {
-        if (tab == 2 && about == null) {
-            about = withContext(Dispatchers.IO) {
-                runCatching { InnerTubeClient.videoAbout(item.videoId) }.getOrNull()
-            }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val controllerFlow = remember(playbackConnection) {
+        playbackConnection?.mediaController ?: MutableStateFlow<MediaController?>(null)
+    }
+    val controller by controllerFlow.collectAsStateWithLifecycle()
+
+    val mediaId = "vaulttube://youtube/${item.videoId}"
+    var isCurrentItem by remember(item.videoId) { mutableStateOf(false) }
+    var isPlaying by remember(item.videoId) { mutableStateOf(false) }
+    var playbackState by remember(item.videoId) { mutableIntStateOf(Player.STATE_IDLE) }
+    var positionMs by remember(item.videoId) { mutableLongStateOf(0L) }
+    var durationMs by remember(item.videoId) { mutableLongStateOf(0L) }
+    var playerError by remember(item.videoId) { mutableStateOf<String?>(null) }
+    var backgroundAudio by remember(item.videoId) { mutableStateOf(false) }
+    var playbackSpeed by remember(item.videoId) { mutableFloatStateOf(1f) }
+
+    // Descripción y fecha reales: se piden al abrir (también alimentan los capítulos).
+    LaunchedEffect(item.videoId) {
+        about = withContext(Dispatchers.IO) {
+            runCatching { InnerTubeClient.videoAbout(item.videoId) }.getOrNull()
         }
     }
-    val context = LocalContext.current
     // Decisión de entrevista: el vídeo arranca a reproducir al abrir el detalle.
-    LaunchedEffect(item.videoId) { onPlay() }
+    LaunchedEffect(item.videoId) {
+        val alreadyPlayingThis = controller?.currentMediaItem?.mediaId == mediaId
+        if (!alreadyPlayingThis) onPlay(false)
+    }
     LaunchedEffect(item.videoId, tab) {
         if (tab == 1 && comments.isEmpty() && !commentsLoading) {
             commentsLoading = true
@@ -98,6 +170,93 @@ internal fun YouTubeVideoDetailScreen(
             commentsLoading = false
         }
     }
+
+    DisposableEffect(controller, item.videoId) {
+        val c = controller
+        if (c == null) return@DisposableEffect onDispose { }
+        val listener = object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                playerError = error.message ?: "No se pudo reproducir este vídeo"
+            }
+            override fun onPlaybackStateChanged(state: Int) {
+                playbackState = state
+                if (state == Player.STATE_READY) playerError = null
+            }
+        }
+        c.addListener(listener)
+        onDispose { c.removeListener(listener) }
+    }
+
+    // Estado del player reflejado cada 300 ms (posición, duración, si es este vídeo).
+    LaunchedEffect(controller, item.videoId) {
+        val c = controller ?: return@LaunchedEffect
+        while (true) {
+            val currentId = c.currentMediaItem?.mediaId
+            isCurrentItem = currentId == mediaId
+            isPlaying = c.isPlaying
+            playbackState = c.playbackState
+            if (isCurrentItem) {
+                positionMs = c.currentPosition.coerceAtLeast(0L)
+                val d = c.duration
+                if (d > 0L) durationMs = d
+            }
+            delay(300L)
+        }
+    }
+
+    LaunchedEffect(controller, playbackSpeed) {
+        controller?.setPlaybackSpeed(playbackSpeed)
+    }
+
+    val chapters = remember(about) { YouTubeChapters.parse(about?.description) }
+
+    // ---- diálogos de velocidad y calidad ----
+    var showSpeedDialog by remember { mutableStateOf(false) }
+    var showQualityDialog by remember { mutableStateOf(false) }
+    var qualityOptions by remember(item.videoId) { mutableStateOf<List<DownloadOption>>(emptyList()) }
+    var qualityLoading by remember(item.videoId) { mutableStateOf(false) }
+    var qualityError by remember(item.videoId) { mutableStateOf<String?>(null) }
+    var currentQuality by remember(item.videoId) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(showQualityDialog, item.videoId) {
+        if (showQualityDialog && qualityOptions.isEmpty() && !qualityLoading && playbackConnection != null) {
+            qualityLoading = true
+            qualityError = null
+            val result = withContext(Dispatchers.IO) {
+                runCatching { NewPipeResolver.listDownloadOptions(item.videoId) }
+            }
+            result
+                .onSuccess { all ->
+                    qualityOptions = all
+                        .filter { it.kind == DownloadKind.VIDEO }
+                        .sortedByDescending { it.height }
+                }
+                .onFailure { qualityError = it.message ?: "No se pudieron leer las calidades" }
+            qualityLoading = false
+        }
+    }
+
+    fun playWithUrl(url: String) {
+        val connection = playbackConnection ?: return
+        val entry = RemoteItem(
+            url = url,
+            title = item.title,
+            artist = item.channel,
+            artworkUrl = item.thumbnailUrl,
+            mediaId = mediaId,
+        )
+        RemoteNowPlaying.set(listOf(entry))
+        connection.playRemoteQueue(listOf(entry), 0, isVideo = !backgroundAudio)
+    }
+
+    fun shareVideo() {
+        val share = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "https://www.youtube.com/watch?v=${item.videoId}")
+        }
+        context.startActivity(Intent.createChooser(share, "Compartir vídeo"))
+    }
+
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             Row(
@@ -115,14 +274,6 @@ internal fun YouTubeVideoDetailScreen(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(end = 4.dp),
                 )
-                val shareUrl = "https://www.youtube.com/watch?v=${item.videoId}"
-                fun shareVideo() {
-                    val share = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, shareUrl)
-                    }
-                    context.startActivity(Intent.createChooser(share, "Compartir vídeo"))
-                }
                 var showMoreMenu by remember { mutableStateOf(false) }
                 Box {
                     IconButton(onClick = { showMoreMenu = true }) {
@@ -138,7 +289,7 @@ internal fun YouTubeVideoDetailScreen(
                             onClick = {
                                 showMoreMenu = false
                                 val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("YouTube", shareUrl))
+                                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("YouTube", "https://www.youtube.com/watch?v=${item.videoId}"))
                                 android.widget.Toast.makeText(context, "Enlace copiado", android.widget.Toast.LENGTH_SHORT).show()
                             },
                         )
@@ -146,7 +297,7 @@ internal fun YouTubeVideoDetailScreen(
                             text = { Text("Abrir en YouTube") },
                             onClick = {
                                 showMoreMenu = false
-                                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(shareUrl)))
+                                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=${item.videoId}")))
                             },
                         )
                     }
@@ -154,52 +305,19 @@ internal fun YouTubeVideoDetailScreen(
             }
             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                 item(key = "player") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(16f / 9f)
-                            .background(Color.Black)
-                            .clickable(enabled = !resolving) { onPlay() },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        AsyncImage(
-                            model = item.thumbnailUrl,
-                            contentDescription = item.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.Black.copy(alpha = 0.6f),
-                            modifier = Modifier.size(64.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                Icon(
-                                    imageVector = Icons.Default.PlayArrow,
-                                    contentDescription = "Reproducir",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(40.dp),
-                                )
-                            }
-                        }
-                        if (resolving) {
-                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(36.dp))
-                        }
-                        item.duration?.let { duration ->
-                            Surface(
-                                color = Color.Black.copy(alpha = 0.75f),
-                                shape = RoundedCornerShape(4.dp),
-                                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
-                            ) {
-                                Text(
-                                    text = duration,
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                )
-                            }
-                        }
-                    }
+                    DetailPlayer(
+                        item = item,
+                        controller = controller,
+                        isCurrentItem = isCurrentItem,
+                        isPlaying = isPlaying,
+                        playbackState = playbackState,
+                        positionMs = positionMs,
+                        durationMs = durationMs,
+                        resolving = resolving,
+                        playerError = playerError,
+                        onPlayRequest = { onPlay(backgroundAudio) },
+                        onSeek = { ms -> controller?.seekTo(ms) },
+                    )
                 }
                 item(key = "header") {
                     Column(modifier = Modifier.padding(horizontal = 16.dp).padding(top = 12.dp)) {
@@ -211,26 +329,18 @@ internal fun YouTubeVideoDetailScreen(
                                 modifier = Modifier.padding(bottom = 6.dp),
                             )
                         }
-                        Text(
-                            text = item.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                        )
                         val meta = listOfNotNull(
                             item.channel.takeIf { it.isNotBlank() },
                             item.viewsText?.takeIf { it.isNotBlank() },
                         ).joinToString(" · ")
                         if (meta.isNotBlank()) {
-                            Spacer(Modifier.height(4.dp))
                             Text(
                                 text = meta,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            Spacer(Modifier.height(4.dp))
                         }
-                        Spacer(Modifier.height(12.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
@@ -283,6 +393,57 @@ internal fun YouTubeVideoDetailScreen(
                             Spacer(Modifier.width(4.dp))
                             IconButton(
                                 onClick = {
+                                    val next = !backgroundAudio
+                                    backgroundAudio = next
+                                    onPlay(next)
+                                    if (next) {
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            "Reproduciendo en segundo plano (solo audio)",
+                                            android.widget.Toast.LENGTH_SHORT,
+                                        ).show()
+                                    }
+                                },
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.PictureInPictureAlt,
+                                    contentDescription = "Reproducir en 2.º plano",
+                                    tint = if (backgroundAudio) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            var showActionMenu by remember { mutableStateOf(false) }
+                            Box {
+                                IconButton(onClick = { showActionMenu = true }, modifier = Modifier.size(40.dp)) {
+                                    Icon(
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = "Calidad y velocidad",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                DropdownMenu(expanded = showActionMenu, onDismissRequest = { showActionMenu = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text("Velocidad (${formatSpeed(playbackSpeed)})") },
+                                        onClick = { showActionMenu = false; showSpeedDialog = true },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (currentQuality != null) "Calidad ($currentQuality)" else "Calidad") },
+                                        onClick = { showActionMenu = false; showQualityDialog = true },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Recargar vídeo") },
+                                        onClick = {
+                                            showActionMenu = false
+                                            playerError = null
+                                            onPlay(backgroundAudio)
+                                        },
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(4.dp))
+                            IconButton(
+                                onClick = {
                                     android.widget.Toast.makeText(context, "Inicia sesión en YouTube para dar me gusta", android.widget.Toast.LENGTH_SHORT).show()
                                 },
                                 modifier = Modifier.size(40.dp),
@@ -315,21 +476,44 @@ internal fun YouTubeVideoDetailScreen(
                                     tint = if (saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            IconButton(
-                                onClick = {
-                                    val share = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, "https://www.youtube.com/watch?v=${item.videoId}")
-                                    }
-                                    context.startActivity(Intent.createChooser(share, "Compartir vídeo"))
-                                },
-                                modifier = Modifier.size(40.dp),
-                            ) {
+                            IconButton(onClick = ::shareVideo, modifier = Modifier.size(40.dp)) {
                                 Icon(
                                     imageVector = Icons.Default.Share,
                                     contentDescription = "Compartir",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                            }
+                        }
+                        if (chapters.isNotEmpty()) {
+                            Spacer(Modifier.height(8.dp))
+                            val positionSeconds = (positionMs / 1000L).toInt()
+                            val currentChapter = chapters.indexOfLast { positionSeconds >= it.startSeconds }
+                            Text(
+                                text = "Capítulos",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                contentPadding = PaddingValues(vertical = 6.dp),
+                            ) {
+                                itemsIndexed(chapters, key = { _, chapter -> chapter.startSeconds }) { index, chapter ->
+                                    FilterChip(
+                                        selected = index == currentChapter,
+                                        onClick = {
+                                            controller?.seekTo(chapter.startSeconds * 1000L)
+                                            if (controller?.isPlaying != true) controller?.play()
+                                        },
+                                        label = {
+                                            Text(
+                                                text = chapter.title,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
@@ -492,6 +676,293 @@ internal fun YouTubeVideoDetailScreen(
                 }
             }
         }
+    }
+
+    if (showSpeedDialog) {
+        val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
+        AlertDialog(
+            onDismissRequest = { showSpeedDialog = false },
+            title = { Text("Velocidad de reproducción") },
+            text = {
+                Column {
+                    speeds.forEach { speed ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    playbackSpeed = speed
+                                    controller?.setPlaybackSpeed(speed)
+                                    showSpeedDialog = false
+                                }
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = playbackSpeed == speed,
+                                onClick = {
+                                    playbackSpeed = speed
+                                    controller?.setPlaybackSpeed(speed)
+                                    showSpeedDialog = false
+                                },
+                            )
+                            Text(formatSpeed(speed))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSpeedDialog = false }) { Text("Cerrar") }
+            },
+        )
+    }
+
+    if (showQualityDialog) {
+        AlertDialog(
+            onDismissRequest = { showQualityDialog = false },
+            title = { Text("Calidad del vídeo") },
+            text = {
+                when {
+                    qualityLoading -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Buscando calidades…")
+                    }
+                    qualityError != null -> Text(qualityError.orEmpty(), color = MaterialTheme.colorScheme.error)
+                    qualityOptions.isEmpty() -> Text("Sin calidades disponibles.")
+                    else -> LazyColumn(modifier = Modifier.height(280.dp)) {
+                        items(qualityOptions, key = { it.height.toString() + it.label }) { option ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        val url = if (!option.audioUrl.isNullOrBlank()) {
+                                            MergeUri.encode(option.url, option.audioUrl!!)
+                                        } else {
+                                            option.url
+                                        }
+                                        currentQuality = option.label
+                                        playWithUrl(url)
+                                        showQualityDialog = false
+                                    }
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(
+                                    selected = currentQuality == option.label,
+                                    onClick = {
+                                        val url = if (!option.audioUrl.isNullOrBlank()) {
+                                            MergeUri.encode(option.url, option.audioUrl!!)
+                                        } else {
+                                            option.url
+                                        }
+                                        currentQuality = option.label
+                                        playWithUrl(url)
+                                        showQualityDialog = false
+                                    },
+                                )
+                                Text(option.label)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showQualityDialog = false }) { Text("Cerrar") }
+            },
+        )
+    }
+}
+
+private fun formatSpeed(speed: Float): String {
+    val asInt = speed.toInt()
+    return if (speed == asInt.toFloat()) "${asInt}×" else "$speed×"
+}
+
+/** Player 16:9 embebido con controles mínimos (tap, barra de progreso y error). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DetailPlayer(
+    item: YouTubeItem,
+    controller: MediaController?,
+    isCurrentItem: Boolean,
+    isPlaying: Boolean,
+    playbackState: Int,
+    positionMs: Long,
+    durationMs: Long,
+    resolving: Boolean,
+    playerError: String?,
+    onPlayRequest: () -> Unit,
+    onSeek: (Long) -> Unit,
+) {
+    var dragging by remember { mutableStateOf(false) }
+    var dragValue by remember { mutableFloatStateOf(0f) }
+    val totalMs = durationMs.coerceAtLeast(1L)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(16f / 9f)
+            .background(Color.Black),
+        contentAlignment = Alignment.Center,
+    ) {
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    useController = false
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    player = controller
+                }
+            },
+            update = { view ->
+                view.player = controller
+                view.useController = false
+                view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+        if (!isCurrentItem) {
+            AsyncImage(
+                model = item.thumbnailUrl,
+                contentDescription = item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        // Tap sobre el vídeo: play/pausa cuando es el vídeo actual.
+        if (isCurrentItem && controller != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable {
+                        if (controller.isPlaying) controller.pause() else controller.play()
+                    },
+            )
+        }
+        if (!isCurrentItem && !resolving) {
+            Surface(
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.6f),
+                modifier = Modifier.size(64.dp).clickable { onPlayRequest() },
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = "Reproducir",
+                        tint = Color.White,
+                        modifier = Modifier.size(40.dp),
+                    )
+                }
+            }
+            item.duration?.let { duration ->
+                Surface(
+                    color = Color.Black.copy(alpha = 0.75f),
+                    shape = RoundedCornerShape(4.dp),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                ) {
+                    Text(
+                        text = duration,
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+            }
+        }
+        if (isCurrentItem) {
+            if (playbackState == Player.STATE_BUFFERING) {
+                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(36.dp))
+            } else if (!isPlaying && playerError == null) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color.Black.copy(alpha = 0.6f),
+                    modifier = Modifier.size(56.dp).clickable { controller?.play() },
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = "Reanudar",
+                            tint = Color.White,
+                            modifier = Modifier.size(36.dp),
+                        )
+                    }
+                }
+            }
+            // Barra de progreso con tiempos.
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = formatTime(if (dragging) dragValue.toLong() else positionMs),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    Slider(
+                        value = if (dragging) dragValue else positionMs.coerceIn(0L, totalMs).toFloat(),
+                        valueRange = 0f..totalMs.toFloat(),
+                        onValueChange = {
+                            dragging = true
+                            dragValue = it
+                        },
+                        onValueChangeFinished = {
+                            onSeek(dragValue.toLong())
+                            dragging = false
+                        },
+                        modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+                    )
+                    Text(
+                        text = formatTime(durationMs),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+        }
+        if (resolving && !isCurrentItem) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.45f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(36.dp))
+            }
+        }
+        playerError?.let { error ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.75f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = error,
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = onPlayRequest) { Text("Reintentar") }
+                }
+            }
+        }
+    }
+}
+
+private fun formatTime(ms: Long): String {
+    val totalSeconds = (ms / 1000L).coerceAtLeast(0L)
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    val seconds = totalSeconds % 60
+    return if (hours > 0) {
+        String.format(java.util.Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
+    } else {
+        String.format(java.util.Locale.US, "%d:%02d", minutes, seconds)
     }
 }
 
