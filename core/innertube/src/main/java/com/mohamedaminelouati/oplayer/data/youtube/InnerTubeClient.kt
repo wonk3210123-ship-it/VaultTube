@@ -53,6 +53,42 @@ data class YouTubeVideoAbout(
     val published: String?,
 )
 
+/** F1-D: cabecera de la ficha de canal. */
+data class YouTubeChannelInfo(
+    val id: String,
+    val title: String,
+    val avatarUrl: String?,
+    val bannerUrl: String?,
+    val subscribersText: String?,
+    val description: String?,
+)
+
+enum class ChannelTab(val label: String, val paramsValue: String?) {
+    HOME("Inicio", null),
+    VIDEOS("Vídeos", "EgZ2aWRlb3PyBgQKAjoA"),
+    SHORTS("Shorts", "EgZzaG9ydHPyBgQKAjoA"),
+    PLAYLISTS("Playlists", "EglwbGF5bGlzdHPyBgQKAjoA"),
+    ABOUT("Acerca de", null),
+}
+
+data class YouTubeChannelPage(
+    val info: YouTubeChannelInfo,
+    val items: List<YouTubeItem>,
+    val continuation: String? = null,
+)
+
+/** F1-D: ficha de playlist/mix con su lista de vídeos. */
+data class YouTubePlaylistInfo(
+    val id: String,
+    val title: String,
+    val channel: String,
+    val channelId: String? = null,
+    val thumbnailUrl: String? = null,
+    val countText: String? = null,
+    val items: List<YouTubeItem> = emptyList(),
+    val continuation: String? = null,
+)
+
 data class YouTubeComment(
     val author: String,
     val text: String,
@@ -491,6 +527,134 @@ object InnerTubeClient {
         return out.values.toList()
     }
 
+    /** F1-D: ficha de canal con cabecera, contenido inicial y continuación. */
+    fun channelPage(channelId: String): YouTubeChannelPage {
+        val body = JsonObject().apply {
+            add("context", webContext("WEB", "2.20241126.01.00"))
+            addProperty("browseId", channelId)
+        }
+        val root = post("$BROWSE_URL?key=$API_KEY", body)
+        val out = LinkedHashMap<String, YouTubeItem>()
+        collectVideoRenderers(root, out, 0)
+        val header = root.obj("header")
+        val pageHeader = header?.obj("pageHeaderRenderer")
+        val c4 = header?.obj("c4TabbedHeaderRenderer")
+        val title = textOf(pageHeader?.obj("pageTitle"))
+            ?: textOf(pageHeader?.obj("title"))
+            ?: c4?.str("title")
+            ?: "Canal"
+        val avatar = findBestThumbnail(pageHeader?.obj("thumbnail"))
+            ?: findBestThumbnail(c4?.obj("avatar"))
+            ?: c4?.obj("avatar")?.arr("thumbnails")?.lastOrNull()?.objOrNull()?.str("url")
+        val banner = c4?.obj("banner")?.let { thumbOf(it) }
+        val texts = mutableListOf<String>()
+        collectTextContents(pageHeader?.obj("metadata"), texts, 0)
+        val subscribers = textOf(c4?.obj("subscriberCountText"))
+            ?: texts.firstOrNull { it.contains("suscriptor", true) || it.contains("subscriber", true) }
+        val descriptionTexts = mutableListOf<String>()
+        collectTextContents(pageHeader?.obj("content"), descriptionTexts, 0)
+        val description = descriptionTexts
+            .filter { it.length > 20 && !it.equals(subscribers, true) }
+            .maxByOrNull { it.length }
+        val info = YouTubeChannelInfo(
+            id = channelId,
+            title = title,
+            avatarUrl = avatar,
+            bannerUrl = banner,
+            subscribersText = subscribers,
+            description = description,
+        )
+        return YouTubeChannelPage(info, out.values.toList(), findContinuationToken(root))
+    }
+
+    /** F1-D: contenido de una pestaña del canal (Vídeos, Shorts, Playlists). */
+    fun browseChannelTab(channelId: String, tab: ChannelTab): YouTubePage {
+        val body = JsonObject().apply {
+            add("context", webContext("WEB", "2.20241126.01.00"))
+            addProperty("browseId", channelId)
+            tab.paramsValue?.let { addProperty("params", it) }
+        }
+        val root = post("$BROWSE_URL?key=$API_KEY", body)
+        val out = LinkedHashMap<String, YouTubeItem>()
+        collectVideoRenderers(root, out, 0)
+        return YouTubePage(out.values.toList(), findContinuationToken(root))
+    }
+
+    /** F1-D: siguiente página de canal o lista con el token de continuación. */
+    fun browseContinuationPage(continuation: String, music: Boolean = false): YouTubePage {
+        val baseUrl = if (music) MUSIC_BROWSE_URL else BROWSE_URL
+        val context = if (music) webContext("WEB_REMIX", "1.20241125.01.00")
+        else webContext("WEB", "2.20241126.01.00")
+        val body = JsonObject().apply {
+            add("context", context)
+            addProperty("continuation", continuation)
+        }
+        val root = post("$baseUrl?key=$API_KEY", body)
+        val out = LinkedHashMap<String, YouTubeItem>()
+        collectVideoRenderers(root, out, 0)
+        val items = if (music) out.values.toList().musicOnlyItems() else out.values.toList()
+        return YouTubePage(items, findContinuationToken(root))
+    }
+
+    /** F1-D: ficha de playlist/mix con cabecera, vídeos y continuación. */
+    fun playlistPage(playlistId: String, music: Boolean = false): YouTubePlaylistInfo {
+        val browseId = if (playlistId.startsWith("VL")) playlistId else "VL$playlistId"
+        val baseUrl = if (music) MUSIC_BROWSE_URL else BROWSE_URL
+        val context = if (music) webContext("WEB_REMIX", "1.20241125.01.00")
+        else webContext("WEB", "2.20241126.01.00")
+        val root = post(
+            "$baseUrl?key=$API_KEY",
+            JsonObject().apply {
+                add("context", context)
+                addProperty("browseId", browseId)
+            },
+        )
+        val out = LinkedHashMap<String, YouTubeItem>()
+        collectVideoRenderers(root, out, 0)
+        if (music) {
+            out.values.toList().musicOnlyItems().forEach { item ->
+                out[item.stableKey] = item
+            }
+        }
+        val header = root.obj("header")
+        val playlistHeader = header?.obj("playlistHeaderRenderer")
+        val musicHeader = header?.obj("musicDetailHeaderRenderer")
+            ?: header?.obj("musicResponsiveHeaderRenderer")
+        val title = textOf(playlistHeader?.obj("title"))
+            ?: textOf(musicHeader?.obj("title"))
+            ?: "Lista"
+        val channel = textOf(playlistHeader?.obj("ownerText"))
+            ?: textOf(playlistHeader?.obj("shortBylineText"))
+            ?: textOf(musicHeader?.obj("subtitle"))
+            ?: out.values.firstOrNull()?.channel.orEmpty()
+        val channelId = playlistHeader?.obj("ownerText")?.arr("runs")?.firstOrNull()?.objOrNull()
+            ?.obj("navigationEndpoint")?.obj("browseEndpoint")?.str("browseId")
+            ?: findBrowseId(musicHeader?.obj("straplineTextOne"))
+        val countText = textOf(playlistHeader?.obj("numVideosText"))
+            ?: musicHeader?.arr("secondSubtitle")?.let { arr ->
+                arr.firstOrNull()?.objOrNull()?.obj("musicWebHeaderSubtitleRunRenderer")
+                    ?.let { textOf(it.obj("text")) ?: it.str("text") }
+            }
+            ?: musicHeader?.arr("subtitle")?.let { arr ->
+                arr.firstOrNull()?.objOrNull()?.obj("musicWebHeaderSubtitleRunRenderer")
+                    ?.let { textOf(it.obj("text")) ?: it.str("text") }
+            }
+        val thumbnail = playlistHeader?.let { findBestThumbnail(it) }
+            ?: findBestThumbnail(musicHeader?.obj("thumbnail"))
+            ?: out.values.firstOrNull()?.thumbnailUrl
+        val items = if (music) out.values.toList().musicOnlyItems() else out.values.toList()
+        return YouTubePlaylistInfo(
+            id = playlistId,
+            title = title,
+            channel = channel,
+            channelId = channelId,
+            thumbnailUrl = thumbnail,
+            countText = countText,
+            items = items,
+            continuation = findContinuationToken(root),
+        )
+    }
+
     /** Comentarios de un vídeo, solo lectura. */
     /** F1-B: descripción y fecha reales del vídeo para la pestaña «Acerca de». */
     fun videoAbout(videoId: String): YouTubeVideoAbout {
@@ -715,6 +879,8 @@ object InnerTubeClient {
             obj.obj("shortsLockupViewModel")?.let { parseShortsLockup(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
             obj.obj("lockupViewModel")?.let { parseLockup(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
             obj.obj("playlistRenderer")?.let { parsePlaylistRenderer(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
+            obj.obj("gridPlaylistRenderer")?.let { parseGridPlaylistRenderer(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
+            obj.obj("playlistVideoRenderer")?.let { parsePlaylistVideoRenderer(it)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
             obj.obj("musicResponsiveListItemRenderer")?.let { parseMusicRenderer(obj)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
             obj.obj("musicTwoRowItemRenderer")?.let { parseMusicRenderer(obj)?.let { item -> out.putIfAbsent(item.stableKey, item) } }
             obj.entrySet().forEach { (_, value) -> collectVideoRenderers(value, out, depth + 1) }
@@ -776,6 +942,44 @@ object InnerTubeClient {
             duration = null,
             kind = YouTubeKind.PLAYLIST,
             browseId = id,
+        )
+    }
+
+    /** F1-D: listas en rejilla de la pestaña Playlists de un canal. */
+    private fun parseGridPlaylistRenderer(playlist: JsonObject): YouTubeItem? {
+        val id = playlist.str("playlistId") ?: return null
+        val title = textOf(playlist.obj("title")) ?: "Lista"
+        return YouTubeItem(
+            videoId = "",
+            title = title,
+            channel = textOf(playlist.obj("shortBylineText")).orEmpty(),
+            thumbnailUrl = thumbOf(playlist.obj("thumbnail")),
+            duration = null,
+            kind = YouTubeKind.PLAYLIST,
+            browseId = id,
+            viewsText = textOf(playlist.obj("videoCountText"))
+                ?: textOf(playlist.obj("videoCountShortText")),
+        )
+    }
+
+    /** F1-D: filas de vídeo dentro de una página de playlist. */
+    private fun parsePlaylistVideoRenderer(video: JsonObject): YouTubeItem? {
+        val id = video.str("videoId") ?: return null
+        val title = textOf(video.obj("title")) ?: return null
+        val byline = video.obj("shortBylineText")
+            ?: video.obj("longBylineText")
+            ?: video.obj("ownerText")
+        val channel = textOf(byline) ?: ""
+        val channelId = byline?.arr("runs")?.firstOrNull()?.objOrNull()
+            ?.obj("navigationEndpoint")?.obj("browseEndpoint")?.str("browseId")
+        return YouTubeItem(
+            videoId = id,
+            title = title,
+            channel = channel,
+            thumbnailUrl = thumbOf(video.obj("thumbnail")),
+            duration = video.obj("lengthText")?.str("simpleText"),
+            channelId = channelId,
+            kind = YouTubeKind.VIDEO,
         )
     }
 

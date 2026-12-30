@@ -219,6 +219,10 @@ fun YouTubeScreen(
         mutableStateOf(com.mohamedaminelouati.oplayer.data.youtube.YouTubeAccount.isLoggedIn(context))
     }
     var showLoginDialog by remember { mutableStateOf(false) }
+    // F1-D: ficha de canal, página de playlist/mix y cola de la colección.
+    var channelScreen by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var playlistScreen by remember { mutableStateOf<YouTubeItem?>(null) }
+    var queueOverride by remember { mutableStateOf<List<YouTubeItem>?>(null) }
 
     val visibleTabs = if (musicMode) {
         // Sin "Suscripciones": en musica se siguen artistas, no canales de video.
@@ -229,6 +233,15 @@ fun YouTubeScreen(
 
     /** Lista visible de la que salió la pulsación, para armar la cola real. */
     fun buildQueueCandidates(item: YouTubeItem): List<YouTubeItem> {
+        // F1-D: si venimos de una playlist/canal abierto, esa es la cola real.
+        queueOverride?.let { list ->
+            if (list.any { it.videoId == item.videoId }) {
+                val playable = list.filter { it.isPlayable && it.videoId.isNotBlank() }
+                val index = playable.indexOfFirst { it.videoId == item.videoId }.coerceAtLeast(0)
+                val ordered = playable.drop(index) + playable.take(index)
+                return (listOf(item) + ordered).distinctBy { it.videoId }
+            }
+        }
         // Si venimos de una ficha (artista, álbum, lista) esa es la cola real:
         // antes se ignoraba y al pulsar una canción suelta la cola quedaba con
         // una sola pista, que es la razón de que "repitiera la misma canción".
@@ -782,11 +795,25 @@ fun YouTubeScreen(
     }
 
     fun openChannel(channelId: String, name: String) {
+        if (!musicMode) {
+            channelScreen = channelId to name
+            return
+        }
         scope.launch {
             state.message = null
             val videos = withContext(Dispatchers.IO) { runCatching { InnerTubeClient.browseChannel(channelId) }.getOrDefault(emptyList()) }
             if (videos.isEmpty()) state.message = "No se pudieron cargar los vídeos del canal" else channelVideos = name to videos
         }
+    }
+
+    /** F1-D: Reproducir todo / Aleatorio desde una playlist con cola real. */
+    fun playPlaylistItems(items: List<YouTubeItem>, shuffle: Boolean) {
+        val playable = items.filter { it.isPlayable && it.videoId.isNotBlank() }
+        if (playable.isEmpty()) return
+        val ordered = if (shuffle) playable.shuffled() else playable
+        queueOverride = ordered
+        val first = ordered.first()
+        if (musicMode) play(first) else detailItem = first
     }
 
     fun openMusicCollection(item: YouTubeItem) {
@@ -820,6 +847,15 @@ fun YouTubeScreen(
                 channelVideos = item.title to songs
             }
         }
+    }
+
+    /** F1-D: en YouTube las colecciones abren su página; en música se mantiene el diálogo. */
+    fun openCollection(item: YouTubeItem) {
+        if (musicMode) {
+            openMusicCollection(item)
+            return
+        }
+        playlistScreen = item
     }
 
     fun startMix(item: YouTubeItem) {
@@ -1170,7 +1206,7 @@ fun YouTubeScreen(
                     onToggleSubscribe = ::toggleSubscribe,
                     onDownload = ::openDownload,
                     onOpenChannel = ::openChannel,
-                    onOpenCollection = ::openMusicCollection,
+                    onOpenCollection = ::openCollection,
                     onRetry = { loadHome(true) },
                     onLoadMore = ::loadMoreHome,
                     loadingMore = state.isLoadingMore,
@@ -1180,6 +1216,58 @@ fun YouTubeScreen(
             }
         }
         FlyingDownloadThumb(thumb = flyingThumb)
+    }
+    // F1-D · Ficha de canal (overlay a pantalla completa).
+    channelScreen?.let { (channelId, name) ->
+        YouTubeChannelScreen(
+            channelId = channelId,
+            initialTitle = name,
+            subscribed = subscriptions.any { it.channelId == channelId },
+            onToggleSubscribe = { id, channelName, avatar ->
+                toggleSubscribe(
+                    YouTubeItem(
+                        videoId = "",
+                        title = channelName,
+                        channel = channelName,
+                        thumbnailUrl = avatar,
+                        duration = null,
+                        channelId = id,
+                    ),
+                )
+            },
+            onOpenVideo = { video -> if (musicMode) play(video) else detailItem = video },
+            onOpenPlaylist = { pl -> playlistScreen = pl },
+            onOpenChannel = { channelItem ->
+                channelItem.browseId?.let { id -> channelScreen = id to channelItem.title }
+            },
+            onDownload = ::openDownload,
+            onClose = { channelScreen = null },
+        )
+    }
+    // F1-D · Página de playlist/mix (overlay a pantalla completa).
+    playlistScreen?.let { pl ->
+        val plId = pl.browseId ?: if (pl.kind == YouTubeKind.MIX) "RDAMVM${pl.videoId}" else pl.videoId
+        YouTubePlaylistScreen(
+            playlistId = plId,
+            initialTitle = pl.title,
+            initialChannel = pl.channel,
+            initialThumbnail = pl.thumbnailUrl,
+            musicMode = musicMode,
+            mixVideoId = pl.videoId.takeIf { pl.browseId.isNullOrBlank() && it.isNotBlank() },
+            savedIds = saved.map { it.videoId }.toSet(),
+            onPlayItem = { chosen, all ->
+                queueOverride = all
+                if (musicMode) play(chosen) else detailItem = chosen
+            },
+            onPlayAll = { all, shuffle -> playPlaylistItems(all, shuffle) },
+            onDownload = ::openDownload,
+            onDownloadAll = { all -> downloadCollectionAll(all, pl.title) },
+            onToggleSaved = ::toggleSaved,
+            onClose = {
+                playlistScreen = null
+                queueOverride = null
+            },
+        )
     }
     // F1-B · Página de detalle estilo SnapTube (overlay a pantalla completa).
     detailItem?.let { item ->
@@ -1224,7 +1312,7 @@ fun YouTubeScreen(
             onPlay = { item -> if (musicMode) play(item) else detailItem = item },
             onToggleSaved = ::toggleSaved,
             onDownload = ::openDownload,
-            onOpenCollection = ::openMusicCollection,
+            onOpenCollection = ::openCollection,
             onOpenChannel = ::openChannel,
             onDismiss = { state.searchExpanded = false },
         )
