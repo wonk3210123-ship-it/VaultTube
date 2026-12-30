@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.mohamedaminelouati.oplayer.data.youtube.InnerTubeClient
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeComment
+import com.mohamedaminelouati.oplayer.data.youtube.YouTubeVideoAbout
 import com.mohamedaminelouati.oplayer.data.youtube.YouTubeItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -71,6 +72,14 @@ internal fun YouTubeVideoDetailScreen(
     var comments by remember(item.videoId) { mutableStateOf<List<YouTubeComment>>(emptyList()) }
     var commentsLoading by remember(item.videoId) { mutableStateOf(false) }
     var commentsError by remember(item.videoId) { mutableStateOf<String?>(null) }
+    var about by remember(item.videoId) { mutableStateOf<YouTubeVideoAbout?>(null) }
+    LaunchedEffect(item.videoId, tab) {
+        if (tab == 2 && about == null) {
+            about = withContext(Dispatchers.IO) {
+                runCatching { InnerTubeClient.videoAbout(item.videoId) }.getOrNull()
+            }
+        }
+    }
     val context = LocalContext.current
     // Decisión de entrevista: el vídeo arranca a reproducir al abrir el detalle.
     LaunchedEffect(item.videoId) { onPlay() }
@@ -380,6 +389,13 @@ internal fun YouTubeVideoDetailScreen(
                                 text = "Canal: ${item.channel.ifBlank { "—" }}",
                                 style = MaterialTheme.typography.bodySmall,
                             )
+                            about?.published?.takeIf { it.isNotBlank() }?.let {
+                                Text(
+                                    text = it,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             item.viewsText?.let {
                                 Text(text = "Vistas: $it", style = MaterialTheme.typography.bodySmall)
                             }
@@ -419,11 +435,20 @@ internal fun YouTubeVideoDetailScreen(
                                 }
                             }
                             Spacer(Modifier.height(12.dp))
-                            Text(
-                                text = "Descripción no disponible en este momento.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            val desc = about?.description?.takeIf { it.isNotBlank() }
+                            if (desc != null) {
+                                Text(
+                                    text = desc,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(bottom = 16.dp),
+                                )
+                            } else {
+                                Text(
+                                    text = "Sin descripción disponible.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }

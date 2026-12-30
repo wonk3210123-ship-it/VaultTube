@@ -48,6 +48,11 @@ data class YouTubePage(
     val continuation: String?,
 )
 
+data class YouTubeVideoAbout(
+    val description: String?,
+    val published: String?,
+)
+
 data class YouTubeComment(
     val author: String,
     val text: String,
@@ -422,6 +427,44 @@ object InnerTubeClient {
     }
 
     /** Comentarios de un vídeo, solo lectura. */
+    /** F1-B: descripción y fecha reales del vídeo para la pestaña «Acerca de». */
+    fun videoAbout(videoId: String): YouTubeVideoAbout {
+        return try {
+            val root = post(
+                "$NEXT_URL?key=$API_KEY",
+                JsonObject().apply {
+                    add("context", webContext("WEB", "2.20241126.01.00"))
+                    addProperty("videoId", videoId)
+                },
+            )
+            var description: String? = null
+            var published: String? = null
+            fun walk(el: JsonElement?, depth: Int) {
+                if (el == null || depth > 30) return
+                if (el.isJsonObject) {
+                    val obj = el.asJsonObject
+                    if (published == null) {
+                        obj.obj("videoPrimaryInfoRenderer")?.obj("dateText")?.let { published = textOf(it) }
+                    }
+                    if (description == null) {
+                        obj.obj("videoSecondaryInfoRenderer")?.let { sec ->
+                            description = sec.obj("attributedDescription")?.str("content")
+                                ?: sec.obj("description")?.let { textOf(it) }
+                        }
+                    }
+                    if (description != null && published != null) return
+                    obj.entrySet().forEach { (_, value) -> walk(value, depth + 1) }
+                } else if (el.isJsonArray) {
+                    el.asJsonArray.forEach { walk(it, depth + 1) }
+                }
+            }
+            walk(root, 0)
+            YouTubeVideoAbout(description, published)
+        } catch (t: Throwable) {
+            YouTubeVideoAbout(null, null)
+        }
+    }
+
     fun comments(videoId: String, maxComments: Int = 20): List<YouTubeComment> {
         return try {
             val root = post(
