@@ -35,6 +35,8 @@ class YouTubeSectionState {
     var homeLoaded by mutableStateOf(false)
     /** Bloque C: el feed ya no tiene mas paginas. */
     var homeExhausted by mutableStateOf(false)
+    /** F1-A: error de la siguiente pagina del feed (se reintenta desde el pie). */
+    var homeLoadMoreError by mutableStateOf<String?>(null)
     var lastUpdatesCheck by mutableStateOf(0L)
 
     /**

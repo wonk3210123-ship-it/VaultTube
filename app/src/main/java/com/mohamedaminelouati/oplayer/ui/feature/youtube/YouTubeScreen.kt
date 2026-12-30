@@ -73,6 +73,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -334,6 +335,7 @@ fun YouTubeScreen(
     }
 
     var searchJob by remember { mutableStateOf<Job?>(null) }
+    var homeJob by remember { mutableStateOf<Job?>(null) }
 
     fun search() {
         val term = state.query.trim()
@@ -366,14 +368,16 @@ fun YouTubeScreen(
     fun loadHome(force: Boolean = false) {
         if (state.isLoading) return
         if (!force && state.homeLoaded && state.shelves.isNotEmpty()) return
+        homeJob?.cancel()
         state.isLoading = true
         state.message = null
+        state.homeLoadMoreError = null
         if (force) {
             state.homeContinuation = null
             state.homeExhausted = false
             state.shelves = emptyList()
         }
-        scope.launch {
+        homeJob = scope.launch {
             // Token y consulta del feed principal, para que el scroll infinito
             // continue exactamente la lista que el usuario esta viendo.
             var nextToken: String? = null
@@ -381,7 +385,14 @@ fun YouTubeScreen(
             try {
                 val result = withContext(Dispatchers.IO) {
                     if (musicMode) {
-                        val base = runCatching { InnerTubeClient.browseMusicShelves() }.getOrDefault(emptyList())
+                        // F2: se conserva el inicio de YouTube Music tal cual (estantes
+                        // personalizados + base). Solo se añade el cursor real para el
+                        // scroll infinito con browseMusicPage.
+                        val page = runCatching { InnerTubeClient.browseMusicPage(null) }.getOrNull()
+                        val base = page?.first?.filter { it.items.isNotEmpty() }
+                            ?: runCatching { InnerTubeClient.browseMusicShelves() }.getOrDefault(emptyList())
+                        nextToken = page?.second ?: "more"
+                        feedQuery = ""
                         val stats = dao.getPlayStatsSinceFlow(fromDay).first()
                         val profile = com.mohamedaminelouati.oplayer.data.UserProfilePreferences.state.value
                         val savedTitles = dao.getSavedVideosFlow().first().map { it.title }
@@ -403,11 +414,8 @@ fun YouTubeScreen(
                                 .filter { it.items.isNotEmpty() }
                         }
                     } else {
-                        // `FEwhat_to_watch` responde 200 pero vacio para sesiones
-                        // sin cuenta (sin richItemRenderer ni token), asi que el
-                        // inicio se arma con busquedas reales paginables. El token
-                        // de la primera se guarda para el scroll infinito.
-                        val feed = runCatching { InnerTubeClient.browseHome() }.getOrDefault(emptyList())
+                        // F1-A: lote inicial pequeño (15–20) con su cursor de continuación.
+                        // El scroll infinito pide las páginas siguientes con este token.
                         val stats = dao.getPlayStatsSinceFlow(fromDay).first()
                         val profile = com.mohamedaminelouati.oplayer.data.UserProfilePreferences.state.value
                         val taste = com.mohamedaminelouati.oplayer.domain.taste.TasteEngine.profile(
@@ -416,10 +424,6 @@ fun YouTubeScreen(
                         )
                         val seed = taste.seeds.firstOrNull() ?: "tendencias"
                         val shelves = mutableListOf<YouTubeShelf>()
-                        if (feed.isNotEmpty()) shelves.addAll(feed)
-
-                        // Primera pagina real: de aqui sale el token que alimenta
-                        // el scroll infinito y la parrilla principal.
                         val first = runCatching {
                             InnerTubeClient.searchVideosPage(seed, null)
                         }.getOrNull()
@@ -428,21 +432,11 @@ fun YouTubeScreen(
                             feedQuery = seed
                             shelves.add(YouTubeShelf("Para ti", first.items))
                         }
-
-                        val trending = runCatching { NewPipeResolver.trending() }.getOrDefault(emptyList())
-                            .ifEmpty { runCatching { InnerTubeClient.searchVideos("tendencias") }.getOrDefault(emptyList()) }
-                        if (trending.isNotEmpty()) shelves.add(YouTubeShelf("Tendencias", trending))
-                        val shorts = runCatching { InnerTubeClient.searchVideos("shorts") }.getOrDefault(emptyList())
-                        if (shorts.isNotEmpty()) {
-                            shelves.add(YouTubeShelf("Shorts", shorts.map { it.copy(isShort = true) }.take(12)))
-                        }
-                        val personal = runCatching { InnerTubeClient.searchVideos(seed) }.getOrDefault(emptyList())
-                        if (personal.isNotEmpty() && first?.items.isNullOrEmpty()) {
-                            shelves.add(YouTubeShelf("Para ti", personal))
-                        }
-                        profile.interests.take(2).forEach { interest ->
-                            val items = runCatching { InnerTubeClient.searchVideos(interest) }.getOrDefault(emptyList())
-                            if (items.isNotEmpty()) shelves.add(YouTubeShelf(interest, items))
+                        // Si la primera búsqueda no trajo nada, se intenta el feed propio.
+                        if (shelves.isEmpty()) {
+                            val feed = runCatching { InnerTubeClient.browseHome() }.getOrDefault(emptyList())
+                                .filter { it.items.isNotEmpty() }
+                            if (feed.isNotEmpty()) shelves.addAll(feed)
                         }
                         shelves.distinctBy { it.title + (it.items.firstOrNull()?.stableKey ?: "") }
                             .filter { it.items.isNotEmpty() }
@@ -456,10 +450,14 @@ fun YouTubeScreen(
                     // scroll infinito del inicio pedia paginas vacias.
                     state.homeContinuation = nextToken
                     homeQuery = feedQuery
-                    cachePrefs.edit().putString(cacheKey, com.google.gson.Gson().toJson(result)).apply()
+                    withContext(Dispatchers.IO) {
+                        cachePrefs.edit().putString(cacheKey, com.google.gson.Gson().toJson(result)).apply()
+                    }
                 } else if (state.shelves.isEmpty()) {
                     state.message = "No se pudo cargar el inicio. Pulsa reintentar."
                 }
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                throw c
             } catch (t: Throwable) {
                 if (state.shelves.isEmpty()) {
                     state.message = t.message ?: "No se pudo cargar el inicio"
@@ -481,48 +479,81 @@ fun YouTubeScreen(
             return
         }
         state.isLoadingMore = true
+        state.homeLoadMoreError = null
         scope.launch {
             try {
                 if (musicMode) {
-                    val result = withContext(Dispatchers.IO) {
-                        InnerTubeClient.browseMusicPage(state.homeContinuation)
+                    // F2: continuación real de FEmusic_home; si no trae estantes,
+                    // se pagina con las semillas de «Descubre» (browseMusicMore).
+                    var next = "more"
+                    val fromToken: Pair<List<YouTubeShelf>, String?> = if (token != "more") {
+                        withContext(Dispatchers.IO) {
+                            runCatching { InnerTubeClient.browseMusicPage(token) }
+                                .getOrDefault(emptyList<YouTubeShelf>() to null)
+                        }
+                    } else {
+                        emptyList<YouTubeShelf>() to null
                     }
-                    val (shelves, token) = result
-                    state.homeContinuation = token
-                    if (shelves.isNotEmpty()) {
-                        state.shelves = (state.shelves + shelves)
-                            .distinctBy { it.title + it.items.firstOrNull()?.stableKey }
+                    var freshShelves = fromToken.first
+                    if (freshShelves.isNotEmpty()) {
+                        next = fromToken.second ?: "more"
+                    } else {
+                        freshShelves = withContext(Dispatchers.IO) {
+                            runCatching { InnerTubeClient.browseMusicMore(homePage) }.getOrDefault(emptyList())
+                        }
+                        next = "more"
+                    }
+                    val knownTitles = state.shelves.map { it.title }.toSet()
+                    val added = freshShelves.filter { it.title !in knownTitles }
+                    if (added.isNotEmpty()) {
+                        state.shelves = state.shelves + added
+                        state.homeContinuation = next
+                    } else if (next == "more") {
+                        state.homeContinuation = null
+                        state.homeExhausted = true
+                    } else {
+                        state.homeContinuation = next
                     }
                 } else {
                     val page = withContext(Dispatchers.IO) {
                         InnerTubeClient.searchVideosPage(homeQuery, token)
                     }
                     state.homeContinuation = page.continuation
-                    if (page.continuation == null) state.homeExhausted = true
-                    if (page.items.isNotEmpty()) {
-                        val known = state.shelves.flatMap { shelf -> shelf.items.map { it.stableKey } }.toSet()
-                        val fresh = page.items.filterNot { it.stableKey in known }
-                        if (fresh.isNotEmpty()) {
-                            // Bloque C: el lote nuevo se acumula en "Para ti" en lugar de
-                            // crear un estante repetido por cada pagina.
-                            val targetIndex = state.shelves.indexOfFirst { it.title == "Para ti" }
-                            state.shelves = if (targetIndex >= 0) {
-                                state.shelves.toMutableList().also { list ->
-                                    val target = list[targetIndex]
-                                    list[targetIndex] = target.copy(items = target.items + fresh)
-                                }
-                            } else {
-                                state.shelves + YouTubeShelf("Para ti", fresh)
+                    if (page.continuation == null || page.items.isEmpty()) state.homeExhausted = true
+                    val known = state.shelves.flatMap { shelf -> shelf.items.map { it.stableKey } }.toSet()
+                    val fresh = page.items.filterNot { it.stableKey in known }
+                    if (fresh.isNotEmpty()) {
+                        // Bloque C: el lote nuevo se acumula en "Para ti" en lugar de
+                        // crear un estante repetido por cada pagina.
+                        val targetIndex = state.shelves.indexOfFirst { it.title == "Para ti" }
+                        state.shelves = if (targetIndex >= 0) {
+                            state.shelves.toMutableList().also { list ->
+                                val target = list[targetIndex]
+                                list[targetIndex] = target.copy(items = target.items + fresh)
                             }
+                        } else {
+                            state.shelves + YouTubeShelf("Para ti", fresh)
                         }
                     }
                 }
                 homePage++
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                throw c
             } catch (t: Throwable) {
-                if (state.shelves.isEmpty()) state.message = t.message ?: "No se pudo cargar más"
+                // El error se muestra en el pie del feed, sin mover el scroll.
+                state.homeLoadMoreError = t.message ?: "No se pudo cargar más"
             } finally {
                 state.isLoadingMore = false
             }
+        }
+    }
+
+    // F1-A: al salir de Inicio se cancelan las peticiones del feed (pestaña obsoleta).
+    androidx.compose.runtime.LaunchedEffect(state.selectedTab) {
+        if (state.selectedTab != 0) {
+            homeJob?.cancel()
+            state.isLoading = false
+            state.isLoadingMore = false
         }
     }
 
@@ -649,6 +680,58 @@ fun YouTubeScreen(
                     }
                 }
                 .onFailure { optionsError = it.message ?: "No se pudieron leer las calidades" }
+        }
+    }
+
+    fun downloadCollectionAll(items: List<YouTubeItem>, title: String) {
+        val songs = items.filter { it.isPlayable && it.videoId.isNotBlank() }.take(25)
+        if (songs.isEmpty()) {
+            state.message = "No hay canciones descargables en $title"
+            return
+        }
+        scope.launch {
+            state.message = "Preparando descarga de ${songs.size} canciones…"
+            var queued = 0
+            for (song in songs) {
+                val options = withContext(Dispatchers.IO) {
+                    runCatching { NewPipeResolver.listDownloadOptions(song.videoId) }.getOrDefault(emptyList())
+                }
+                val audio = options.firstOrNull { it.kind == DownloadKind.AUDIO } ?: continue
+                YouTubeDownloader.enqueue(context, song, audio, true)
+                queued++
+            }
+            state.message = if (queued > 0) {
+                "Descargando $queued canciones de $title"
+            } else {
+                "No se pudieron preparar las descargas"
+            }
+            if (queued > 0) flyingThumb = songs.first().thumbnailUrl
+        }
+    }
+
+    fun downloadCollection(item: YouTubeItem) {
+        val browseId = item.browseId
+        scope.launch {
+            state.message = "Leyendo ${item.title}…"
+            val songs = withContext(Dispatchers.IO) {
+                runCatching {
+                    when {
+                        browseId.isNullOrBlank() -> InnerTubeClient.searchMusic(item.title)
+                        item.kind == YouTubeKind.ARTIST -> InnerTubeClient.browseArtist(browseId)
+                            .flatMap { shelf -> shelf.items }
+                            .distinctBy { it.stableKey }
+                        item.kind == YouTubeKind.ALBUM -> InnerTubeClient.browseAlbum(browseId)?.items.orEmpty()
+                        item.kind == YouTubeKind.PLAYLIST || item.kind == YouTubeKind.MIX ->
+                            InnerTubeClient.browsePlaylist(browseId)
+                        else -> InnerTubeClient.searchMusic(item.title)
+                    }
+                }.getOrDefault(emptyList())
+            }
+            if (songs.isEmpty()) {
+                state.message = "No se pudo abrir ${item.title}"
+            } else {
+                downloadCollectionAll(songs, item.title)
+            }
         }
     }
 
@@ -796,88 +879,108 @@ fun YouTubeScreen(
         Column(
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
         ) {
-            Text(
-                text = if (musicMode) "SpotyRip · YouTube Music" else "SpotyRip · YouTube",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                softWrap = false,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            )
+            // F1 (entrevista YouTube): marca a la izquierda; campana, avatar y lupa a la derecha.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End,
             ) {
-            IconButton(onClick = onOpenDownloads) {
-                BadgedBox(badge = {
-                    if (queueCount > 0) Badge { Text(if (queueCount > 99) "99+" else "$queueCount") }
-                }) {
-                    Icon(Icons.Default.Folder, contentDescription = "Descargas")
-                }
-            }
-            IconButton(onClick = { showNotifications = true }) {
-                BadgedBox(badge = {
-                    if (unseen > 0) Badge { Text(if (unseen > 99) "99+" else "$unseen") }
-                }) {
-                    Icon(Icons.Default.Notifications, contentDescription = "Novedades")
-                }
-            }
-            IconButton(onClick = { state.searchExpanded = true }) {
-                Icon(Icons.Default.Search, contentDescription = "Buscar")
-            }
-            IconButton(onClick = { showFeedFilters = !showFeedFilters }) {
-                Icon(
-                    Icons.Default.FilterList,
-                    contentDescription = "Filtros",
-                    tint = if (showFeedFilters && feedFilter != FeedFilter.ALL) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
-            IconButton(onClick = onSettingsClick) {
-                Icon(Icons.Default.Settings, contentDescription = "Ajustes")
-            }
-            Box {
-                IconButton(onClick = { showProfileMenu = true }) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center,
+                if (musicMode) {
+                    // F2 · YT Music estilo Spotify: buscador fijo arriba.
+                    Surface(
+                        onClick = { state.searchExpanded = true },
+                        modifier = Modifier.weight(1f).height(40.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                     ) {
-                        Text(
-                            text = profileInitial.take(1).uppercase(),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Default.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "¿Qué quieres escuchar?",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        text = "SpotyRip · YouTube",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
+                        modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                    )
+                }
+                IconButton(onClick = { showNotifications = true }) {
+                    BadgedBox(badge = {
+                        if (unseen > 0) Badge { Text(if (unseen > 99) "99+" else "$unseen") }
+                    }) {
+                        Icon(Icons.Default.Notifications, contentDescription = "Novedades")
+                    }
+                }
+                Box {
+                    IconButton(onClick = { showProfileMenu = true }) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primaryContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = profileInitial.take(1).uppercase(),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = showProfileMenu,
+                        onDismissRequest = { showProfileMenu = false },
+                    ) {
+                        if (!musicMode && state.selectedTab == 0) {
+                            DropdownMenuItem(
+                                text = { Text(if (showFeedFilters) "Ocultar filtros del feed" else "Mostrar filtros del feed") },
+                                onClick = {
+                                    showProfileMenu = false
+                                    showFeedFilters = !showFeedFilters
+                                },
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text("Descargas") },
+                            onClick = {
+                                showProfileMenu = false
+                                onOpenDownloads()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Ajustes") },
+                            onClick = {
+                                showProfileMenu = false
+                                onSettingsClick()
+                            },
                         )
                     }
                 }
-                DropdownMenu(
-                    expanded = showProfileMenu,
-                    onDismissRequest = { showProfileMenu = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Descargas") },
-                        onClick = {
-                            showProfileMenu = false
-                            onOpenDownloads()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Ajustes") },
-                        onClick = {
-                            showProfileMenu = false
-                            onSettingsClick()
-                        },
-                    )
+                if (!musicMode) {
+                    IconButton(onClick = { state.searchExpanded = true }) {
+                        Icon(Icons.Default.Search, contentDescription = "Buscar")
+                    }
                 }
-            }
             }
         }
 
@@ -1002,6 +1105,7 @@ fun YouTubeScreen(
                     onRetry = { loadHome(true) },
                     onLoadMore = ::loadMoreHome,
                     loadingMore = state.isLoadingMore,
+                    onDownloadCollection = ::downloadCollection,
                     filter = feedFilter,
                 )
             }
@@ -1095,6 +1199,12 @@ fun YouTubeScreen(
                         channelVideos = null
                         startMix(seed)
                     }) { Text("Mezcla") }
+                }
+                if (musicMode) {
+                    TextButton(onClick = {
+                        channelVideos = null
+                        downloadCollectionAll(videos, name)
+                    }) { Text("Descargar todo") }
                 }
                 TextButton(onClick = { channelVideos = null }) { Text("Cerrar") }
             },
@@ -1314,6 +1424,7 @@ private fun YouTubeItem.matchesFeedFilter(filter: FeedFilter, savedIds: Set<Stri
         }
     }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeFeed(
     state: YouTubeSectionState,
@@ -1325,6 +1436,7 @@ internal fun HomeFeed(
     onToggleSaved: (YouTubeItem) -> Unit,
     onToggleSubscribe: (YouTubeItem) -> Unit,
     onDownload: (YouTubeItem) -> Unit,
+    onDownloadCollection: (YouTubeItem) -> Unit = onDownload,
     onOpenChannel: (String, String) -> Unit,
     onOpenCollection: (YouTubeItem) -> Unit,
     onRetry: () -> Unit,
@@ -1385,100 +1497,185 @@ internal fun HomeFeed(
     com.mohamedaminelouati.oplayer.ui.common.InfiniteScrollEffect(
         listState = listState,
         enabled = !loadingMore,
-        // Bloque C: prefetch al 55 % para que el lote llegue antes del final.
-        triggerAt = 0.55f,
+        // F1-A: scroll infinito real, prefetch al 60–70 % para que el lote llegue antes del final.
+        triggerAt = 0.65f,
         onLoadMore = onLoadMore,
     )
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 16.dp, top = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (historyItems.isNotEmpty()) {
-            item {
-                Shelf(
-                    title = "Continuar viendo",
-                    items = historyItems,
-                    savedIds = savedIds,
-                    subscriptions = subscriptions,
-                    onPlay = onPlay,
-                    onToggleSaved = onToggleSaved,
-                    onToggleSubscribe = onToggleSubscribe,
-                    onDownload = onDownload,
-                    onOpenCollection = onOpenCollection,
-                )
-            }
+    // F1-A: SnapTube muestra un feed VERTICAL infinito de tarjetas 16:9 a ancho completo
+    // (no estantes horizontales). VaultTube aplana lo disponible y lo pinta asi.
+    val feedItems = remember(visibleShelves) {
+        visibleShelves.flatMap { it.items }.distinctBy { it.stableKey }
+    }
+    // F2 · YT Music estilo Spotify: saludo por hora y accesos rápidos 2x3.
+    val musicGreeting = remember {
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        when {
+            hour in 5..11 -> "Buenos días"
+            hour in 12..19 -> "Buenas tardes"
+            else -> "Buenas noches"
         }
-        if (subscriptions.isNotEmpty()) {
-            item {
-                Text(
-                    "Tus canales",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-                ) {
-                    items(subscriptions, key = { it.channelId }) { subscription ->
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.width(84.dp).clickable { onOpenChannel(subscription.channelId, subscription.name) },
-                        ) {
-                            Box(
-                                modifier = Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
-                                contentAlignment = Alignment.Center,
+    }
+    val musicQuickItems = remember(visibleShelves, musicMode) {
+        if (!musicMode) emptyList() else {
+            val allItems = visibleShelves.flatMap { it.items }.distinctBy { it.stableKey }
+            val preferred = allItems.filter {
+                it.kind == YouTubeKind.PLAYLIST || it.kind == YouTubeKind.MIX ||
+                    it.kind == YouTubeKind.ALBUM || it.kind == YouTubeKind.ARTIST
+            }
+            val preferredWithImage = preferred.filter { !it.thumbnailUrl.isNullOrBlank() }
+            val songsWithImage = allItems.filter {
+                it.kind == YouTubeKind.SONG && !it.thumbnailUrl.isNullOrBlank()
+            }
+            (preferredWithImage + preferred + songsWithImage + allItems)
+                .distinctBy { it.stableKey }.take(6)
+        }
+    }
+    PullToRefreshBox(
+        isRefreshing = state.isLoading,
+        onRefresh = onRetry,
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 16.dp, top = 4.dp),
+        ) {
+            if (historyItems.isNotEmpty()) {
+                item(key = "continue_watching") {
+                    Shelf(
+                        title = "Continuar viendo",
+                        items = historyItems,
+                        savedIds = savedIds,
+                        subscriptions = subscriptions,
+                        onPlay = onPlay,
+                        onToggleSaved = onToggleSaved,
+                        onToggleSubscribe = onToggleSubscribe,
+                        onDownload = onDownload,
+                        onOpenCollection = onOpenCollection,
+                    )
+                }
+            }
+            if (subscriptions.isNotEmpty()) {
+                item(key = "your_channels") {
+                    Text(
+                        "Tus canales",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                    ) {
+                        items(subscriptions, key = { it.channelId }) { subscription ->
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.width(84.dp).clickable { onOpenChannel(subscription.channelId, subscription.name) },
                             ) {
+                                Box(
+                                    modifier = Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        subscription.name.take(1).uppercase(),
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
                                 Text(
-                                    subscription.name.take(1).uppercase(),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    subscription.name,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 4.dp),
                                 )
                             }
-                            Text(
-                                subscription.name,
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 4.dp),
-                            )
                         }
                     }
                 }
             }
-        }
-        visibleShelves.forEach { shelf ->
-            item(key = "shelf_${shelf.title}_${shelf.items.firstOrNull()?.stableKey}") {
-                Shelf(
-                    title = shelf.title,
-                    items = shelf.items,
-                    savedIds = savedIds,
-                    subscriptions = subscriptions,
-                    onPlay = onPlay,
-                    onToggleSaved = onToggleSaved,
-                    onToggleSubscribe = onToggleSubscribe,
-                    onDownload = onDownload,
-                    onOpenCollection = onOpenCollection,
-                )
+            if (musicMode) {
+                // F2 · YT Music estilo Spotify: saludo + rejilla 2x3 + secciones horizontales.
+                item(key = "ym_greeting") {
+                    Text(
+                        text = musicGreeting,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                    )
+                }
+                if (musicQuickItems.isNotEmpty()) {
+                    item(key = "ym_quick_grid") {
+                        MusicQuickGrid(
+                            items = musicQuickItems,
+                            onPlay = onPlay,
+                            onOpenCollection = onOpenCollection,
+                        )
+                    }
+                }
+                visibleShelves.forEach { shelf ->
+                    item(key = "ym_shelf_${shelf.title}_${shelf.items.firstOrNull()?.stableKey}") {
+                        MusicSpotifyShelf(
+                            title = shelf.title,
+                            items = shelf.items,
+                            savedIds = savedIds,
+                            onPlay = onPlay,
+                            onToggleSaved = onToggleSaved,
+                            onDownload = { item ->
+                                if (item.isPlayable) onDownload(item) else onDownloadCollection(item)
+                            },
+                            onOpenCollection = onOpenCollection,
+                        )
+                    }
+                }
+            } else {
+                items(feedItems, key = { it.stableKey }) { item ->
+                    VideoCardFull(
+                        item = item,
+                        saved = savedIds.contains(item.videoId),
+                        subscribed = subscriptions.any { it.channelId == item.channelId },
+                        onClick = { if (item.isPlayable) onPlay(item) else onOpenCollection(item) },
+                        onToggleSaved = { onToggleSaved(item) },
+                        onDownload = { onDownload(item) },
+                    )
+                }
             }
-        }
-        item(key = "load_more_home") {
-            Box(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                contentAlignment = Alignment.Center,
-            ) {
+            item(key = "load_more_home") {
                 when {
-                    loadingMore -> CircularProgressIndicator(
-                        modifier = Modifier.size(26.dp),
-                        strokeWidth = 2.dp,
-                    )
-                    state.homeExhausted -> Text(
-                        text = "No hay más resultados",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    loadingMore -> Box(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(26.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    }
+                    state.homeLoadMoreError != null -> Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = "No se pudo cargar más.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        TextButton(onClick = onLoadMore) {
+                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Reintentar")
+                        }
+                    }
+                    state.homeExhausted -> Box(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "No hay más resultados",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -1619,6 +1816,107 @@ internal fun VideoCard(
                     IconButton(onClick = onDownload, modifier = Modifier.size(28.dp)) {
                         Icon(Icons.Default.Download, contentDescription = "Descargar", modifier = Modifier.size(16.dp))
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun VideoCardFull(
+    item: YouTubeItem,
+    saved: Boolean,
+    subscribed: Boolean,
+    onClick: () -> Unit,
+    onToggleSaved: () -> Unit,
+    onDownload: () -> Unit,
+) {
+    val isVideo = item.kind == YouTubeKind.VIDEO || item.kind == YouTubeKind.SHORT || item.kind == YouTubeKind.SONG
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onClick),
+        ) {
+            AsyncImage(
+                model = item.thumbnailUrl,
+                contentDescription = item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (item.isShort || item.kind == YouTubeKind.SHORT) {
+                Surface(
+                    color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.75f),
+                    shape = RoundedCornerShape(4.dp),
+                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+                ) {
+                    Text(
+                        "Shorts",
+                        color = androidx.compose.ui.graphics.Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+            }
+            item.duration?.let { duration ->
+                Surface(
+                    color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.78f),
+                    shape = RoundedCornerShape(4.dp),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                ) {
+                    Text(
+                        duration,
+                        color = androidx.compose.ui.graphics.Color.White,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = listOfNotNull(
+                    item.channel.takeIf { it.isNotBlank() },
+                    item.viewsText?.takeIf { it.isNotBlank() },
+                ).joinToString(" · ").ifBlank { if (isVideo) "YouTube" else "Lista" },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (isVideo) {
+                IconButton(onClick = onToggleSaved, modifier = Modifier.size(40.dp)) {
+                    Icon(
+                        imageVector = if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                        contentDescription = if (saved) "Quitar de guardados" else "Guardar",
+                        tint = if (saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                IconButton(onClick = onDownload, modifier = Modifier.size(40.dp)) {
+                    Icon(
+                        Icons.Default.Download,
+                        contentDescription = "Descargar",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp),
+                    )
                 }
             }
         }
@@ -2612,13 +2910,40 @@ internal fun MusicExplore(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
-            SpotyScreenTitle(
-                title = stringResource(R.string.explore_title),
-                trailing = { SpotyBrandPill(label = stringResource(R.string.app_name)) },
-            )
+            ExploreSearchBox(onClick = { state.searchExpanded = true })
         }
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
-            ExploreSearchBox(onClick = { state.searchExpanded = true })
+            // F2 · Explorar estilo Spotify: chips de categoría + rejilla de géneros.
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    FilterChip(
+                        selected = categoryFilter == null,
+                        onClick = { categoryFilter = null },
+                        label = { Text("Todo") },
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = categoryFilter == "albums",
+                        onClick = { categoryFilter = if (categoryFilter == "albums") null else "albums" },
+                        label = { Text("Álbumes") },
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = categoryFilter == "artists",
+                        onClick = { categoryFilter = if (categoryFilter == "artists") null else "artists" },
+                        label = { Text("Artistas") },
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = categoryFilter == "lists",
+                        onClick = { categoryFilter = if (categoryFilter == "lists") null else "lists" },
+                        label = { Text("Listas y mezclas") },
+                    )
+                }
+            }
         }
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
             SpotySectionHeader(
@@ -2716,7 +3041,7 @@ internal fun MusicExplore(
                 }
             }
         }
-        if (albums.isNotEmpty() && categoryFilter == null) {
+        if (albums.isNotEmpty() && (categoryFilter == null || categoryFilter == "albums")) {
             item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) { ExploreHeader("Álbumes") }
             items(albums, key = { "album_${it.stableKey}" }) { item ->
                 MusicCard(item) { onOpenCollection(item) }
@@ -2896,6 +3221,176 @@ internal fun ExploreHeader(title: String) {
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
     )
+}
+
+@Composable
+internal fun MusicQuickGrid(
+    items: List<YouTubeItem>,
+    onPlay: (YouTubeItem) -> Unit,
+    onOpenCollection: (YouTubeItem) -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { item ->
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                            .clickable { if (item.isPlayable) onPlay(item) else onOpenCollection(item) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (!item.thumbnailUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = item.thumbnailUrl,
+                                contentDescription = item.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(56.dp),
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    Icons.Default.PlayArrow,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            text = item.title,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 10.dp).weight(1f),
+                        )
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun MusicSpotifyShelf(
+    title: String,
+    items: List<YouTubeItem>,
+    savedIds: Set<String>,
+    onPlay: (YouTubeItem) -> Unit,
+    onToggleSaved: (YouTubeItem) -> Unit,
+    onDownload: (YouTubeItem) -> Unit,
+    onOpenCollection: (YouTubeItem) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+        )
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp),
+        ) {
+            items(items, key = { it.stableKey }) { item ->
+                MusicCardSpotify(
+                    item = item,
+                    circular = item.kind == YouTubeKind.ARTIST,
+                    saved = savedIds.contains(item.videoId),
+                    onClick = { if (item.isPlayable) onPlay(item) else onOpenCollection(item) },
+                    onPlay = { if (item.isPlayable) onPlay(item) else onOpenCollection(item) },
+                    onToggleSaved = { onToggleSaved(item) },
+                    onDownload = { onDownload(item) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun MusicCardSpotify(
+    item: YouTubeItem,
+    circular: Boolean,
+    saved: Boolean,
+    onClick: () -> Unit,
+    onPlay: () -> Unit,
+    onToggleSaved: () -> Unit,
+    onDownload: () -> Unit,
+) {
+    Column(modifier = Modifier.width(152.dp).clickable(onClick = onClick)) {
+        Box(modifier = Modifier.size(152.dp)) {
+            AsyncImage(
+                model = item.thumbnailUrl,
+                contentDescription = item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(if (circular) CircleShape else RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+            )
+            if (!circular) {
+                Surface(
+                    onClick = onPlay,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = "Reproducir",
+                        modifier = Modifier.padding(8.dp),
+                    )
+                }
+            }
+            // YT Music: descargar canción o colección (playlist/mix/álbum/artista).
+            Surface(
+                onClick = onDownload,
+                shape = CircleShape,
+                color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f),
+                contentColor = androidx.compose.ui.graphics.Color.White,
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(32.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Download,
+                    contentDescription = "Descargar",
+                    modifier = Modifier.padding(7.dp),
+                )
+            }
+        }
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        if (item.channel.isNotBlank()) {
+            Text(
+                text = item.channel,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }
 
 @Composable
