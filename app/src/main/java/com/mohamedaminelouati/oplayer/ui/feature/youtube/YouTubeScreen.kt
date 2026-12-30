@@ -1131,6 +1131,7 @@ fun YouTubeScreen(
             onToggleSaved = { toggleSaved(item) },
             onToggleSubscribe = { toggleSubscribe(item) },
             onOpenRecommended = { rec -> detailItem = rec },
+            onDownloadRecommended = { rec -> openDownload(rec) },
         )
     }
     }

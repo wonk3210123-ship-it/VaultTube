@@ -62,6 +62,7 @@ internal fun YouTubeVideoDetailScreen(
     onToggleSaved: () -> Unit,
     onToggleSubscribe: () -> Unit,
     onOpenRecommended: (YouTubeItem) -> Unit,
+    onDownloadRecommended: (YouTubeItem) -> Unit,
 ) {
     var tab by remember(item.videoId) { mutableIntStateOf(0) }
     var comments by remember(item.videoId) { mutableStateOf<List<YouTubeComment>>(emptyList()) }
@@ -271,7 +272,11 @@ internal fun YouTubeVideoDetailScreen(
                             }
                         }
                         items(recommended, key = { "rec_${it.stableKey}" }) { rec ->
-                            DetailRecommendedRow(rec) { onOpenRecommended(rec) }
+                            DetailRecommendedRow(
+                                item = rec,
+                                onClick = { onOpenRecommended(rec) },
+                                onDownload = { onDownloadRecommended(rec) },
+                            )
                         }
                     }
                     1 -> {
@@ -392,6 +397,7 @@ internal fun YouTubeVideoDetailScreen(
 private fun DetailRecommendedRow(
     item: YouTubeItem,
     onClick: () -> Unit,
+    onDownload: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -450,6 +456,14 @@ private fun DetailRecommendedRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        IconButton(onClick = onDownload, modifier = Modifier.size(40.dp)) {
+            Icon(
+                imageVector = Icons.Default.Download,
+                contentDescription = "Descargar",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
