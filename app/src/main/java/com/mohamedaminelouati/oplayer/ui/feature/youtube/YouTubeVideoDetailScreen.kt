@@ -13,6 +13,9 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,6 +67,9 @@ internal fun YouTubeVideoDetailScreen(
     var comments by remember(item.videoId) { mutableStateOf<List<YouTubeComment>>(emptyList()) }
     var commentsLoading by remember(item.videoId) { mutableStateOf(false) }
     var commentsError by remember(item.videoId) { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    // Decisión de entrevista: el vídeo arranca a reproducir al abrir el detalle.
+    LaunchedEffect(item.videoId) { onPlay() }
     LaunchedEffect(item.videoId, tab) {
         if (tab == 1 && comments.isEmpty() && !commentsLoading) {
             commentsLoading = true
@@ -220,6 +226,22 @@ internal fun YouTubeVideoDetailScreen(
                                     imageVector = if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                                     contentDescription = if (saved) "Quitar de guardados" else "Guardar",
                                     tint = if (saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    val share = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, "https://www.youtube.com/watch?v=${item.videoId}")
+                                    }
+                                    context.startActivity(Intent.createChooser(share, "Compartir vídeo"))
+                                },
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = "Compartir",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
