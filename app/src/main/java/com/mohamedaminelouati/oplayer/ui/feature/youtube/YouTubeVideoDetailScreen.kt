@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Download
@@ -46,6 +47,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -116,6 +118,8 @@ internal fun YouTubeVideoDetailScreen(
     resolving: Boolean,
     message: String? = null,
     playbackConnection: PlaybackConnection? = null,
+    loggedIn: Boolean = false,
+    onRequestLogin: () -> Unit = {},
     onClose: () -> Unit,
     onPlay: (backgroundAudio: Boolean) -> Unit,
     onDownload: () -> Unit,
@@ -146,6 +150,103 @@ internal fun YouTubeVideoDetailScreen(
     var playerError by remember(item.videoId) { mutableStateOf<String?>(null) }
     var backgroundAudio by remember(item.videoId) { mutableStateOf(false) }
     var playbackSpeed by remember(item.videoId) { mutableFloatStateOf(1f) }
+    // F1-B: likes reales y comentarios (con o sin sesión).
+    var liked by remember(item.videoId) { mutableStateOf(false) }
+    var disliked by remember(item.videoId) { mutableStateOf(false) }
+    var likeBusy by remember(item.videoId) { mutableStateOf(false) }
+    var commentText by remember(item.videoId) { mutableStateOf("") }
+    var postingComment by remember(item.videoId) { mutableStateOf(false) }
+    var commentNotice by remember(item.videoId) { mutableStateOf<String?>(null) }
+    var replyingTo by remember(item.videoId) { mutableStateOf<YouTubeComment?>(null) }
+    var replyText by remember(item.videoId) { mutableStateOf("") }
+    var replies by remember(item.videoId) { mutableStateOf<Map<String, List<YouTubeComment>>>(emptyMap()) }
+    var loadingReplies by remember(item.videoId) { mutableStateOf<Set<String>>(emptySet()) }
+
+    fun toggleLike(targetLike: Boolean) {
+        if (!loggedIn) {
+            onRequestLogin()
+            return
+        }
+        if (likeBusy) return
+        val action = when {
+            targetLike && liked -> InnerTubeClient.LikeAction.REMOVE
+            targetLike -> InnerTubeClient.LikeAction.LIKE
+            disliked -> InnerTubeClient.LikeAction.REMOVE
+            else -> InnerTubeClient.LikeAction.DISLIKE
+        }
+        val nextLiked = when {
+            targetLike -> !liked
+            disliked -> liked
+            else -> false
+        }
+        val nextDisliked = when {
+            targetLike -> false
+            else -> !disliked
+        }
+        val prevLiked = liked
+        val prevDisliked = disliked
+        liked = nextLiked
+        disliked = nextDisliked
+        likeBusy = true
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { InnerTubeClient.setLike(item.videoId, action) }
+            likeBusy = false
+            if (!ok) {
+                liked = prevLiked
+                disliked = prevDisliked
+                android.widget.Toast.makeText(
+                    context,
+                    "No se pudo registrar tu valoración",
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+
+    fun submitComment(raw: String, parentId: String? = null) {
+        if (!loggedIn) {
+            onRequestLogin()
+            return
+        }
+        val body = raw.trim()
+        if (body.isEmpty() || postingComment) return
+        postingComment = true
+        commentNotice = null
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                InnerTubeClient.postComment(item.videoId, body, parentId)
+            }
+            postingComment = false
+            result.onSuccess {
+                if (parentId == null) {
+                    comments = listOf(YouTubeComment(author = "Tú", text = body, likeCount = null)) + comments
+                    commentText = ""
+                } else {
+                    val current = replies[parentId].orEmpty()
+                    replies = replies + (parentId to (current + YouTubeComment(author = "Tú", text = body, likeCount = null)))
+                    replyText = ""
+                    replyingTo = null
+                }
+                commentNotice = "Comentario publicado"
+            }.onFailure { error ->
+                commentNotice = error.message ?: "No se pudo publicar el comentario"
+            }
+        }
+    }
+
+    fun loadReplies(comment: YouTubeComment) {
+        val id = comment.commentId ?: return
+        val token = comment.replyToken ?: return
+        if (id in loadingReplies || replies.containsKey(id)) return
+        loadingReplies = loadingReplies + id
+        scope.launch {
+            val list = withContext(Dispatchers.IO) { InnerTubeClient.commentReplies(token) }
+                .filterNot { it.commentId == id }
+            replies = replies + (id to list)
+            loadingReplies = loadingReplies - id
+            if (list.isEmpty()) commentNotice = "No se pudieron cargar las respuestas"
+        }
+    }
 
     // Descripción y fecha reales: se piden al abrir (también alimentan los capítulos).
     LaunchedEffect(item.videoId) {
@@ -317,6 +418,11 @@ internal fun YouTubeVideoDetailScreen(
                         playerError = playerError,
                         onPlayRequest = { onPlay(backgroundAudio) },
                         onSeek = { ms -> controller?.seekTo(ms) },
+                        onRepeat = {
+                            controller?.seekTo(0L)
+                            controller?.play()
+                        },
+                        onNext = recommended.firstOrNull()?.let { next -> { onOpenRecommended(next) } },
                     )
                 }
                 item(key = "header") {
@@ -443,28 +549,24 @@ internal fun YouTubeVideoDetailScreen(
                             }
                             Spacer(Modifier.width(4.dp))
                             IconButton(
-                                onClick = {
-                                    android.widget.Toast.makeText(context, "Inicia sesión en YouTube para dar me gusta", android.widget.Toast.LENGTH_SHORT).show()
-                                },
+                                onClick = { toggleLike(true) },
                                 modifier = Modifier.size(40.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.ThumbUp,
                                     contentDescription = "Me gusta",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = if (liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
                             IconButton(
-                                onClick = {
-                                    android.widget.Toast.makeText(context, "Inicia sesión en YouTube para valorar", android.widget.Toast.LENGTH_SHORT).show()
-                                },
+                                onClick = { toggleLike(false) },
                                 modifier = Modifier.size(40.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.ThumbDown,
                                     contentDescription = "No me gusta",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = if (disliked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
@@ -550,6 +652,48 @@ internal fun YouTubeVideoDetailScreen(
                         }
                     }
                     1 -> {
+                        item(key = "comment_composer") {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                            ) {
+                                if (!loggedIn) {
+                                    TextButton(onClick = onRequestLogin) {
+                                        Text("Inicia sesión para comentar o responder")
+                                    }
+                                } else {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        OutlinedTextField(
+                                            value = commentText,
+                                            onValueChange = { commentText = it },
+                                            modifier = Modifier.weight(1f),
+                                            placeholder = { Text("Agrega un comentario…") },
+                                            maxLines = 3,
+                                        )
+                                        IconButton(
+                                            onClick = { submitComment(commentText) },
+                                            enabled = commentText.isNotBlank() && !postingComment,
+                                        ) {
+                                            if (postingComment) {
+                                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                            } else {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Filled.Send,
+                                                    contentDescription = "Enviar comentario",
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                commentNotice?.let {
+                                    Text(
+                                        text = it,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    )
+                                }
+                            }
+                        }
                         when {
                             commentsLoading -> item(key = "c_loading") {
                                 Box(
@@ -594,6 +738,78 @@ internal fun YouTubeVideoDetailScreen(
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        if (!comment.commentId.isNullOrBlank()) {
+                                            TextButton(onClick = {
+                                                if (!loggedIn) onRequestLogin()
+                                                else {
+                                                    replyingTo = comment
+                                                    replyText = ""
+                                                }
+                                            }) { Text("Responder") }
+                                        }
+                                        if (!comment.replyToken.isNullOrBlank() && comment.replyCount > 0) {
+                                            val loading = comment.commentId in loadingReplies
+                                            TextButton(
+                                                onClick = { loadReplies(comment) },
+                                                enabled = !loading,
+                                            ) {
+                                                Text(
+                                                    if (loading) "Cargando respuestas…"
+                                                    else "Ver ${comment.replyCount} respuestas",
+                                                )
+                                            }
+                                        }
+                                    }
+                                    val key = comment.commentId
+                                    val threadReplies = if (key != null) replies[key].orEmpty() else emptyList()
+                                    threadReplies.forEach { reply ->
+                                        Column(modifier = Modifier.padding(start = 16.dp, top = 4.dp)) {
+                                            Text(
+                                                text = reply.author,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                            )
+                                            Text(
+                                                text = reply.text,
+                                                style = MaterialTheme.typography.bodySmall,
+                                            )
+                                            reply.likeCount?.let { likes ->
+                                                Text(
+                                                    text = "♥ $likes",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (key != null && replyingTo?.commentId == key) {
+                                        Row(
+                                            modifier = Modifier.padding(top = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            OutlinedTextField(
+                                                value = replyText,
+                                                onValueChange = { replyText = it },
+                                                placeholder = { Text("Responder a ${comment.author}…") },
+                                                modifier = Modifier.weight(1f),
+                                                maxLines = 2,
+                                            )
+                                            IconButton(
+                                                onClick = { submitComment(replyText, key) },
+                                                enabled = replyText.isNotBlank() && !postingComment,
+                                            ) {
+                                                if (postingComment) {
+                                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                                } else {
+                                                    Icon(
+                                                        imageVector = Icons.AutoMirrored.Filled.Send,
+                                                        contentDescription = "Enviar respuesta",
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -793,6 +1009,8 @@ private fun DetailPlayer(
     playerError: String?,
     onPlayRequest: () -> Unit,
     onSeek: (Long) -> Unit,
+    onRepeat: () -> Unit,
+    onNext: (() -> Unit)?,
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
@@ -930,6 +1148,22 @@ private fun DetailPlayer(
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator(color = Color.White, modifier = Modifier.size(36.dp))
+            }
+        }
+        if (isCurrentItem && playbackState == Player.STATE_ENDED && playerError == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.65f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onRepeat) { Text("Repetir", color = Color.White) }
+                    onNext?.let { next ->
+                        Spacer(Modifier.width(12.dp))
+                        TextButton(onClick = next) { Text("Ver ahora", color = Color.White) }
+                    }
+                }
             }
         }
         playerError?.let { error ->

@@ -15,6 +15,9 @@ class OMediaPlayerApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         com.mohamedaminelouati.oplayer.util.LocaleHelper.captureSystemLocale(this)
+        com.mohamedaminelouati.oplayer.data.youtube.InnerTubeClient.authHeadersProvider = {
+            com.mohamedaminelouati.oplayer.data.youtube.YouTubeAccount.authHeaders(applicationContext)
+        }
         warmApplicationInfoCache()
         warmImageLoader()
     }

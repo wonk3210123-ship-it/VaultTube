@@ -57,6 +57,9 @@ data class YouTubeComment(
     val author: String,
     val text: String,
     val likeCount: String?,
+    val commentId: String? = null,
+    val replyCount: Int = 0,
+    val replyToken: String? = null,
 )
 
 sealed interface StreamResult {
@@ -130,6 +133,23 @@ object InnerTubeClient {
     private const val MUSIC_BROWSE_URL = "https://music.youtube.com/youtubei/v1/browse"
     private const val BROWSE_URL = "https://www.youtube.com/youtubei/v1/browse"
     private const val NEXT_URL = "https://www.youtube.com/youtubei/v1/next"
+    private const val LIKE_URL = "https://www.youtube.com/youtubei/v1/like"
+    private const val COMMENT_CREATE_URL = "https://www.youtube.com/youtubei/v1/comment/create_comment"
+    private const val COMMENT_REPLY_URL = "https://www.youtube.com/youtubei/v1/comment/create_comment_reply"
+
+    /**
+     * Cabeceras de sesión que inyecta la app cuando hay login (Cookie +
+     * SAPISIDHASH). Si no hay sesión, las acciones de cuenta fallan con el
+     * error de YouTube y la UI pide iniciar sesión.
+     */
+    @Volatile
+    var authHeadersProvider: (() -> Map<String, String>?)? = null
+
+    enum class LikeAction(val path: String) {
+        LIKE("like"),
+        DISLIKE("dislike"),
+        REMOVE("removelike"),
+    }
 
     /**
      * Filtro de búsqueda que devuelve solo Shorts. Verificado contra la API: con
@@ -490,6 +510,93 @@ object InnerTubeClient {
         }
     }
 
+    /** F1-B: respuestas de un comentario cargadas con su token de continuación. */
+    fun commentReplies(continuationToken: String, maxComments: Int = 20): List<YouTubeComment> {
+        if (continuationToken.isBlank()) return emptyList()
+        return try {
+            val page = post(
+                "$NEXT_URL?key=$API_KEY",
+                JsonObject().apply {
+                    add("context", webContext("WEB", "2.20241126.01.00"))
+                    addProperty("continuation", continuationToken)
+                },
+            )
+            val out = mutableListOf<YouTubeComment>()
+            collectComments(page, out, 0)
+            out.take(maxComments)
+        } catch (t: Throwable) {
+            emptyList()
+        }
+    }
+
+    /** F1-B: valorar un vídeo (requiere sesión). */
+    fun setLike(videoId: String, action: LikeAction): Boolean = try {
+        post(
+            "$LIKE_URL/${action.path}?key=$API_KEY",
+            JsonObject().apply {
+                add("context", webContext("WEB", "2.20241126.01.00"))
+                add("target", JsonObject().apply { addProperty("videoId", videoId) })
+            },
+        )
+        true
+    } catch (t: Throwable) {
+        false
+    }
+
+    /**
+     * F1-B: publicar comentario o respuesta (requiere sesión). Si YouTube exige
+     * el token de envío, se recoge del endpoint next y se adjunta.
+     */
+    fun postComment(videoId: String, text: String, parentId: String? = null): Result<Unit> = runCatching {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) error("Escribe un comentario primero")
+        val isReply = !parentId.isNullOrBlank()
+        val params = commentSubmitParams(videoId, reply = isReply)
+        val body = JsonObject().apply {
+            add("context", webContext("WEB", "2.20241126.01.00"))
+            addProperty("videoId", videoId)
+            addProperty("commentText", trimmed)
+            if (isReply) addProperty("parentId", parentId!!)
+            if (!params.isNullOrBlank()) {
+                if (isReply) addProperty("createReplyParams", params)
+                else addProperty("createCommentParams", params)
+            }
+        }
+        post("${if (isReply) COMMENT_REPLY_URL else COMMENT_CREATE_URL}?key=$API_KEY", body)
+        Unit
+    }
+
+    private fun commentSubmitParams(videoId: String, reply: Boolean): String? = try {
+        val root = post(
+            "$NEXT_URL?key=$API_KEY",
+            JsonObject().apply {
+                add("context", webContext("WEB", "2.20241126.01.00"))
+                addProperty("videoId", videoId)
+            },
+        )
+        findStringByKey(root, if (reply) "createReplyParams" else "createCommentParams", 0)
+    } catch (t: Throwable) {
+        null
+    }
+
+    private fun findStringByKey(element: JsonElement?, key: String, depth: Int): String? {
+        if (element == null || depth > 40) return null
+        if (element.isJsonObject) {
+            val obj = element.asJsonObject
+            obj.get(key)?.let { value ->
+                if (value.isJsonPrimitive && value.asJsonPrimitive.isString) return value.asString
+            }
+            obj.entrySet().forEach { (_, value) ->
+                findStringByKey(value, key, depth + 1)?.let { return it }
+            }
+        } else if (element.isJsonArray) {
+            element.asJsonArray.forEach { value ->
+                findStringByKey(value, key, depth + 1)?.let { return it }
+            }
+        }
+        return null
+    }
+
     private fun collectShelves(element: JsonElement?, out: MutableList<YouTubeShelf>, depth: Int = 0) {
         if (element == null || depth > 50) return
         if (element.isJsonObject) {
@@ -752,42 +859,96 @@ object InnerTubeClient {
         if (element == null || depth > 30) return
         if (element.isJsonObject) {
             val obj = element.asJsonObject
+            // Hilo: commentThreadRenderer agrupa el comentario raíz y, en replies,
+            // el token de continuación para cargar sus respuestas.
+            obj.obj("commentThreadRenderer")?.let { thread ->
+                val replyToken = thread.obj("replies")?.let { findFirstContinuation(it, 0) }
+                val payload = findCommentEntityPayload(thread, 0)
+                if (payload != null) {
+                    addEntityComment(payload, replyToken, out)
+                } else {
+                    val legacy = thread.obj("comment")?.obj("commentRenderer")
+                        ?: thread.obj("commentRenderer")
+                    if (legacy != null) addLegacyComment(legacy, replyToken, out)
+                }
+            }
             // Formato nuevo: commentEntityPayload { properties.content.content, author.displayName, toolbar... }
             obj.obj("commentEntityPayload")?.let { payload ->
-                val props = payload.obj("properties")
-                val author = payload.obj("author")?.str("displayName")
-                    ?: payload.str("author")
-                    ?: ""
-                val text = props?.obj("content")?.str("content")
-                    ?: textOf(props?.obj("contentText"))
-                    ?: ""
-                val toolbar = payload.obj("toolbar")
-                val likes = toolbar?.obj("likeCountNotliked")?.str("content")
-                    ?: toolbar?.obj("likeCountLiked")?.str("content")
-                if (text.isNotBlank() && out.none { it.text == text && it.author == author }) {
-                    out.add(YouTubeComment(author, text, likes))
-                }
+                addEntityComment(payload, null, out)
             }
-            val thread = obj.obj("commentThreadRenderer")
-            val entity = thread?.obj("comment")?.obj("commentRenderer")
-                ?: obj.obj("commentRenderer")
-            if (entity != null) {
-                val author = textOf(entity.obj("authorText"))
-                    ?: entity.str("author")
-                    ?: ""
-                val text = textOf(entity.obj("contentText"))
-                    ?: entity.str("content")
-                    ?: ""
-                val likes = entity.obj("voteCount")?.str("simpleText")
-                    ?: entity.str("likeCount")
-                if (text.isNotBlank() && out.none { it.text == text && it.author == author }) {
-                    out.add(YouTubeComment(author, text, likes))
-                }
-            }
+            val entity = obj.obj("commentRenderer")
+            if (entity != null) addLegacyComment(entity, null, out)
             obj.entrySet().forEach { (_, value) -> collectComments(value, out, depth + 1) }
         } else if (element.isJsonArray) {
             element.asJsonArray.forEach { value -> collectComments(value, out, depth + 1) }
         }
+    }
+
+    private fun findCommentEntityPayload(element: JsonElement?, depth: Int): JsonObject? {
+        if (element == null || depth > 8) return null
+        if (element.isJsonObject) {
+            val obj = element.asJsonObject
+            obj.obj("commentEntityPayload")?.let { return it }
+            obj.entrySet().forEach { (_, value) ->
+                findCommentEntityPayload(value, depth + 1)?.let { return it }
+            }
+        } else if (element.isJsonArray) {
+            element.asJsonArray.forEach { value ->
+                findCommentEntityPayload(value, depth + 1)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun addEntityComment(payload: JsonObject, replyToken: String?, out: MutableList<YouTubeComment>) {
+        val props = payload.obj("properties")
+        val author = payload.obj("author")?.str("displayName")
+            ?: payload.str("author")
+            ?: ""
+        val text = props?.obj("content")?.str("content")
+            ?: textOf(props?.obj("contentText"))
+            ?: ""
+        if (text.isBlank()) return
+        val commentId = props?.str("commentId") ?: payload.str("commentId")
+        val toolbar = payload.obj("toolbar")
+        val likes = toolbar?.obj("likeCountNotliked")?.str("content")
+            ?: toolbar?.obj("likeCountLiked")?.str("content")
+        val replyText = toolbar?.obj("replyCount")?.let { textOf(it) ?: it.str("content") }
+        val replyCount = replyText?.filter { it.isDigit() }?.toIntOrNull() ?: 0
+        val existing = out.firstOrNull {
+            (commentId != null && it.commentId == commentId) ||
+                (it.commentId == null && it.text == text && it.author == author)
+        }
+        if (existing != null) {
+            if (existing.replyToken == null && replyToken != null) {
+                val index = out.indexOf(existing)
+                out[index] = existing.copy(replyToken = replyToken, replyCount = maxOf(existing.replyCount, replyCount))
+            }
+            return
+        }
+        out.add(YouTubeComment(author, text, likes, commentId, replyCount, replyToken))
+    }
+
+    private fun addLegacyComment(entity: JsonObject, replyToken: String?, out: MutableList<YouTubeComment>) {
+        val author = textOf(entity.obj("authorText"))
+            ?: entity.str("author")
+            ?: ""
+        val text = textOf(entity.obj("contentText"))
+            ?: entity.str("content")
+            ?: ""
+        if (text.isBlank()) return
+        val id = entity.str("commentId")
+        val likes = entity.obj("voteCount")?.str("simpleText")
+            ?: entity.str("likeCount")
+        val replyText = runCatching { textOf(entity.obj("replyCount")) }.getOrNull()
+            ?: entity.str("replyCount")
+        val replyCount = replyText?.filter { it.isDigit() }?.toIntOrNull() ?: 0
+        val existing = out.firstOrNull {
+            (id != null && it.commentId == id) ||
+                (it.commentId == null && it.text == text && it.author == author)
+        }
+        if (existing != null) return
+        out.add(YouTubeComment(author, text, likes, id, replyCount, replyToken))
     }
 
     // ---------------------------- Reproducción ------------------------------
@@ -807,7 +968,7 @@ object InnerTubeClient {
      * que falla rápido y dice qué endpoint y qué detalle devolvió YouTube.
      */
     private fun post(url: String, body: JsonObject, endpoint: String = url.substringAfter("/v1/")): JsonObject {
-        val request = Request.Builder()
+        val builder = Request.Builder()
             .url(url)
             .header("Content-Type", "application/json")
             .header("Origin", "https://www.youtube.com")
@@ -818,7 +979,10 @@ object InnerTubeClient {
                     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
             )
             .post(body.toString().toRequestBody(jsonType))
-            .build()
+        authHeadersProvider?.invoke()?.forEach { (name, value) ->
+            builder.header(name, value)
+        }
+        val request = builder.build()
 
         var lastError: InnerTubeException? = null
         for (attempt in 0..MAX_RETRIES) {

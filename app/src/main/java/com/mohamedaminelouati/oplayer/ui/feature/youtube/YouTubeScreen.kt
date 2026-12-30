@@ -214,6 +214,11 @@ fun YouTubeScreen(
     var showProfileMenu by remember { mutableStateOf(false) }
     // F1-B: detalle estilo SnapTube abierto desde las tarjetas del feed.
     var detailItem by remember { mutableStateOf<YouTubeItem?>(null) }
+    // F1-B/E: sesión de YouTube (cookies capturadas por el login WebView).
+    var loggedIn by remember {
+        mutableStateOf(com.mohamedaminelouati.oplayer.data.youtube.YouTubeAccount.isLoggedIn(context))
+    }
+    var showLoginDialog by remember { mutableStateOf(false) }
 
     val visibleTabs = if (musicMode) {
         // Sin "Suscripciones": en musica se siguen artistas, no canales de video.
@@ -992,6 +997,29 @@ fun YouTubeScreen(
                         expanded = showProfileMenu,
                         onDismissRequest = { showProfileMenu = false },
                     ) {
+                        if (loggedIn) {
+                            DropdownMenuItem(
+                                text = { Text("Sesión de YouTube activa") },
+                                onClick = { showProfileMenu = false },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Cerrar sesión de YouTube") },
+                                onClick = {
+                                    showProfileMenu = false
+                                    com.mohamedaminelouati.oplayer.data.youtube.YouTubeAccount.logout(context)
+                                    loggedIn = false
+                                    state.message = "Sesión de YouTube cerrada"
+                                },
+                            )
+                        } else {
+                            DropdownMenuItem(
+                                text = { Text("Iniciar sesión en YouTube") },
+                                onClick = {
+                                    showProfileMenu = false
+                                    showLoginDialog = true
+                                },
+                            )
+                        }
                         if (!musicMode && state.selectedTab == 0) {
                             DropdownMenuItem(
                                 text = { Text(if (showFeedFilters) "Ocultar filtros del feed" else "Mostrar filtros del feed") },
@@ -1166,6 +1194,8 @@ fun YouTubeScreen(
             resolving = state.resolvingId == item.videoId,
             message = if (state.resolvingId == null) state.message else null,
             playbackConnection = playbackConnection,
+            loggedIn = loggedIn,
+            onRequestLogin = { showLoginDialog = true },
             onClose = { detailItem = null },
             onPlay = { backgroundAudio -> playDetailInline(item, backgroundAudio) },
             onDownload = { openDownload(item) },
@@ -1175,6 +1205,16 @@ fun YouTubeScreen(
             onDownloadRecommended = { rec -> openDownload(rec) },
         )
     }
+    }
+
+    if (showLoginDialog) {
+        YouTubeLoginDialog(
+            onDismiss = { showLoginDialog = false },
+            onLoggedIn = {
+                loggedIn = true
+                state.message = "Sesión de YouTube iniciada"
+            },
+        )
     }
 
     if (state.searchExpanded) {
