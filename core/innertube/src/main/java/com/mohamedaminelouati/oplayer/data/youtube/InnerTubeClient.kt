@@ -170,6 +170,8 @@ object InnerTubeClient {
     private const val BROWSE_URL = "https://www.youtube.com/youtubei/v1/browse"
     private const val NEXT_URL = "https://www.youtube.com/youtubei/v1/next"
     private const val LIKE_URL = "https://www.youtube.com/youtubei/v1/like"
+    private const val BROWSE_EDIT_URL = "https://www.youtube.com/youtubei/v1/browse/edit_playlist"
+    private const val PLAYLIST_CREATE_URL = "https://www.youtube.com/youtubei/v1/playlist/create"
     private const val COMMENT_CREATE_URL = "https://www.youtube.com/youtubei/v1/comment/create_comment"
     private const val COMMENT_REPLY_URL = "https://www.youtube.com/youtubei/v1/comment/create_comment_reply"
 
@@ -594,6 +596,89 @@ object InnerTubeClient {
         collectVideoRenderers(root, out, 0)
         val items = if (music) out.values.toList().musicOnlyItems() else out.values.toList()
         return YouTubePage(items, findContinuationToken(root))
+    }
+
+    /** F1-E: suscripciones de la cuenta (requiere sesión). */
+    fun accountSubscriptions(): List<YouTubeItem> =
+        runCatching { accountFeed("FEchannels") }.getOrDefault(emptyList())
+
+    /** F1-E: historial de reproducción de la cuenta (requiere sesión). */
+    fun accountHistory(): List<YouTubeItem> =
+        runCatching { accountFeed("FEhistory") }.getOrDefault(emptyList())
+
+    /** F1-E: listas propias de la cuenta (requiere sesión). */
+    fun accountPlaylists(): List<YouTubeItem> =
+        runCatching { accountFeed("FEplaylists").filter { !it.isPlayable } }.getOrDefault(emptyList())
+
+    private fun accountFeed(browseId: String): List<YouTubeItem> {
+        val body = JsonObject().apply {
+            add("context", webContext("WEB", "2.20241126.01.00"))
+            addProperty("browseId", browseId)
+        }
+        val root = post("$BROWSE_URL?key=$API_KEY", body)
+        val out = LinkedHashMap<String, YouTubeItem>()
+        collectVideoRenderers(root, out, 0)
+        collectChannelRenderers(root, out, 0)
+        return out.values.toList()
+    }
+
+    private fun collectChannelRenderers(
+        element: JsonElement?,
+        out: MutableMap<String, YouTubeItem>,
+        depth: Int,
+    ) {
+        if (element == null || depth > 45) return
+        if (element.isJsonObject) {
+            val obj = element.asJsonObject
+            (obj.obj("channelRenderer") ?: obj.obj("gridChannelRenderer"))?.let { channel ->
+                parseChannelRenderer(channel)?.let { out.putIfAbsent(it.stableKey, it) }
+            }
+            obj.entrySet().forEach { (_, value) -> collectChannelRenderers(value, out, depth + 1) }
+        } else if (element.isJsonArray) {
+            element.asJsonArray.forEach { collectChannelRenderers(it, out, depth + 1) }
+        }
+    }
+
+    /** F1-E: añadir un vídeo a «Ver más tarde» (requiere sesión). */
+    fun addToWatchLater(videoId: String): Boolean = try {
+        post(
+            "$BROWSE_EDIT_URL?key=$API_KEY",
+            JsonObject().apply {
+                add("context", webContext("WEB", "2.20241126.01.00"))
+                addProperty("playlistId", "WL")
+                add(
+                    "actions",
+                    JsonArray().apply {
+                        add(
+                            JsonObject().apply {
+                                addProperty("action", "ACTION_ADD_VIDEO")
+                                addProperty("addedVideoId", videoId)
+                            },
+                        )
+                    },
+                )
+            },
+        )
+        true
+    } catch (t: Throwable) {
+        false
+    }
+
+    /** F1-E: crear una lista nueva en la cuenta (requiere sesión). */
+    fun createPlaylist(title: String): String? = try {
+        val clean = title.trim()
+        if (clean.isEmpty()) return null
+        val root = post(
+            "$PLAYLIST_CREATE_URL?key=$API_KEY",
+            JsonObject().apply {
+                add("context", webContext("WEB", "2.20241126.01.00"))
+                addProperty("title", clean)
+                addProperty("privacyStatus", "PRIVATE")
+            },
+        )
+        root.str("playlistId") ?: findString(root, "playlistId")
+    } catch (t: Throwable) {
+        null
     }
 
     /** F1-D: ficha de playlist/mix con cabecera, vídeos y continuación. */

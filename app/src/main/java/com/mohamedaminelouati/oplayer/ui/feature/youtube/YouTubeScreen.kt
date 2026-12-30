@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,11 +31,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FilterList
@@ -98,6 +101,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -223,6 +227,10 @@ fun YouTubeScreen(
     var channelScreen by remember { mutableStateOf<Pair<String, String>?>(null) }
     var playlistScreen by remember { mutableStateOf<YouTubeItem?>(null) }
     var queueOverride by remember { mutableStateOf<List<YouTubeItem>?>(null) }
+    // F1-E: biblioteca de YouTube (Ver más tarde / Mis listas) y datos de cuenta.
+    var libraryScreen by remember { mutableStateOf<YouTubeLibraryMode?>(null) }
+    var accountSubs by remember { mutableStateOf<List<YouTubeItem>>(emptyList()) }
+    var accountHistory by remember { mutableStateOf<List<YouTubeItem>>(emptyList()) }
 
     val visibleTabs = if (musicMode) {
         // Sin "Suscripciones": en musica se siguen artistas, no canales de video.
@@ -702,6 +710,7 @@ fun YouTubeScreen(
     }
 
     fun toggleSaved(item: YouTubeItem) {
+        val accountActive = loggedIn
         scope.launch(Dispatchers.IO) {
             if (dao.getSavedVideo(item.videoId) != null) {
                 dao.deleteSavedVideo(item.videoId)
@@ -715,6 +724,10 @@ fun YouTubeScreen(
                         duration = item.duration,
                     ),
                 )
+                if (accountActive && item.videoId.isNotBlank()) {
+                    // F1-E: con sesión, «Guardar» también añade a Ver más tarde de la cuenta.
+                    runCatching { InnerTubeClient.addToWatchLater(item.videoId) }
+                }
             }
         }
     }
@@ -912,6 +925,22 @@ fun YouTubeScreen(
         }
     }
 
+    // F1-E: suscripciones e historial de la cuenta se cargan al entrar con sesión.
+    val selectedTabForAccount = state.selectedTab
+    LaunchedEffect(selectedTabForAccount, loggedIn, musicMode) {
+        if (musicMode || !loggedIn) return@LaunchedEffect
+        if (selectedTabForAccount == 2 && accountSubs.isEmpty()) {
+            accountSubs = withContext(Dispatchers.IO) {
+                runCatching { InnerTubeClient.accountSubscriptions() }.getOrDefault(emptyList())
+            }
+        }
+        if (selectedTabForAccount == 3 && accountHistory.isEmpty()) {
+            accountHistory = withContext(Dispatchers.IO) {
+                runCatching { InnerTubeClient.accountHistory() }.getOrDefault(emptyList())
+            }
+        }
+    }
+
     if (showNotifications) {
         ModalBottomSheet(onDismissRequest = { showNotifications = false }, sheetState = sheetState) {
             LaunchedEffect(Unit) { dao.markAllUpdatesSeen() }
@@ -1056,6 +1085,22 @@ fun YouTubeScreen(
                                 },
                             )
                         }
+                        if (!musicMode) {
+                            DropdownMenuItem(
+                                text = { Text("Ver más tarde") },
+                                onClick = {
+                                    showProfileMenu = false
+                                    libraryScreen = YouTubeLibraryMode.WATCH_LATER
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Mis listas") },
+                                onClick = {
+                                    showProfileMenu = false
+                                    libraryScreen = YouTubeLibraryMode.PLAYLISTS
+                                },
+                            )
+                        }
                         if (!musicMode && state.selectedTab == 0) {
                             DropdownMenuItem(
                                 text = { Text(if (showFeedFilters) "Ocultar filtros del feed" else "Mostrar filtros del feed") },
@@ -1174,6 +1219,9 @@ fun YouTubeScreen(
                     onBack = { state.selectedTab = 0 },
                     onSearch = { state.searchExpanded = true },
                     onRefresh = { loadMoreShorts(force = true) },
+                    loggedIn = loggedIn,
+                    onRequestLogin = { showLoginDialog = true },
+                    onOpenChannel = ::openChannel,
                 )
             }
             state.selectedTab == 2 && musicMode -> {
@@ -1184,12 +1232,49 @@ fun YouTubeScreen(
                 )
             }
             state.selectedTab == 2 -> {
-                SubscriptionsList(subscriptions, ::openChannel) { channelId ->
-                    scope.launch(Dispatchers.IO) { dao.deleteSubscription(channelId) }
+                val accountSubsList = if (loggedIn) {
+                    accountSubs.mapNotNull { channel ->
+                        channel.browseId?.let { id ->
+                            YtSubscription(
+                                channelId = id,
+                                name = channel.title,
+                                avatarUrl = channel.thumbnailUrl,
+                            )
+                        }
+                    }
+                } else emptyList()
+                Column(modifier = Modifier.fillMaxSize()) {
+                    if (!loggedIn) {
+                        LoginRequiredBanner(
+                            text = "Inicia sesión para ver tus suscripciones de YouTube. Mientras tanto se muestran las locales.",
+                            onLogin = { showLoginDialog = true },
+                        )
+                    }
+                    SubscriptionsList(
+                        if (accountSubsList.isNotEmpty()) accountSubsList else subscriptions,
+                        ::openChannel,
+                    ) { channelId ->
+                        scope.launch(Dispatchers.IO) { dao.deleteSubscription(channelId) }
+                    }
                 }
             }
             state.selectedTab == 3 -> {
-                WatchHistoryList(watchHistory, ::play)
+                if (loggedIn && accountHistory.isNotEmpty()) {
+                    AccountVideoList(
+                        items = accountHistory,
+                        onOpen = { item -> if (musicMode) play(item) else detailItem = item },
+                    )
+                } else {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        if (!loggedIn) {
+                            LoginRequiredBanner(
+                                text = "Inicia sesión para ver tu historial de YouTube. Mientras tanto se muestra el local.",
+                                onLogin = { showLoginDialog = true },
+                            )
+                        }
+                        WatchHistoryList(watchHistory, ::play)
+                    }
+                }
             }
             state.isLoading && state.shelves.isEmpty() -> {
                 LoadingSkeleton()
@@ -1216,6 +1301,22 @@ fun YouTubeScreen(
             }
         }
         FlyingDownloadThumb(thumb = flyingThumb)
+    }
+    // F1-E · Ver más tarde / Mis listas (overlay a pantalla completa).
+    libraryScreen?.let { mode ->
+        YouTubeLibraryScreen(
+            mode = mode,
+            loggedIn = loggedIn,
+            saved = saved,
+            onRequestLogin = { showLoginDialog = true },
+            onOpenVideo = { item ->
+                libraryScreen = null
+                if (musicMode) play(item) else detailItem = item
+            },
+            onOpenPlaylist = { pl -> playlistScreen = pl },
+            onRemoveSaved = { item -> toggleSaved(item) },
+            onClose = { libraryScreen = null },
+        )
     }
     // F1-D · Ficha de canal (overlay a pantalla completa).
     channelScreen?.let { (channelId, name) ->
@@ -2207,6 +2308,9 @@ internal fun ShortsPager(
     onBack: () -> Unit = {},
     onSearch: () -> Unit = {},
     onRefresh: () -> Unit = {},
+    loggedIn: Boolean = false,
+    onRequestLogin: () -> Unit = {},
+    onOpenChannel: (String, String) -> Unit = { _, _ -> },
 ) {
     if (playbackConnection == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -2228,6 +2332,42 @@ internal fun ShortsPager(
     var audioOnly by remember { mutableStateOf(false) }
     var streamError by remember { mutableStateOf<String?>(null) }
     var resolveAttempt by remember { mutableStateOf(0) }
+    // F1-E: me gusta y comentarios en el rail; doble toque da me gusta.
+    val scope = rememberCoroutineScope()
+    val likedIds = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
+    var likeBusy by remember { mutableStateOf(false) }
+    var commentsFor by remember { mutableStateOf<YouTubeItem?>(null) }
+
+    fun toggleLikeLike(target: YouTubeItem?) {
+        val videoId = target?.videoId?.takeIf { it.isNotBlank() } ?: return
+        if (!loggedIn) {
+            onRequestLogin()
+            return
+        }
+        if (likeBusy) return
+        val wasLiked = likedIds[videoId] == true
+        likedIds[videoId] = !wasLiked
+        likeBusy = true
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                InnerTubeClient.setLike(
+                    videoId,
+                    if (wasLiked) InnerTubeClient.LikeAction.REMOVE else InnerTubeClient.LikeAction.LIKE,
+                )
+            }
+            likeBusy = false
+            if (ok) {
+                feedback = ShortsFeedback(Icons.Default.ThumbUp, if (wasLiked) "Sin me gusta" else "Me gusta")
+            } else {
+                likedIds[videoId] = wasLiked
+                android.widget.Toast.makeText(
+                    context,
+                    "No se pudo registrar tu me gusta",
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
 
     suspend fun resolveIntoCache(item: YouTubeItem, keep: String? = null): ShortsStream? {
         resolved[item.videoId]?.let { return it }
@@ -2447,19 +2587,23 @@ internal fun ShortsPager(
                                 alpha = (1f - kotlin.math.abs(relative) * 0.25f).coerceIn(0.75f, 1f)
                             }
                         }
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            controller?.let {
-                                if (it.isPlaying) {
-                                    it.pause()
-                                    feedback = ShortsFeedback(null, "Pausa")
-                                } else {
-                                    it.play()
-                                    feedback = ShortsFeedback(Icons.Default.PlayArrow, "Reproduciendo")
-                                }
-                            }
+                        .pointerInput(controller, page, loggedIn) {
+                            detectTapGestures(
+                                onTap = {
+                                    controller?.let {
+                                        if (it.isPlaying) {
+                                            it.pause()
+                                            feedback = ShortsFeedback(null, "Pausa")
+                                        } else {
+                                            it.play()
+                                            feedback = ShortsFeedback(Icons.Default.PlayArrow, "Reproduciendo")
+                                        }
+                                    }
+                                },
+                                onDoubleTap = {
+                                    items.getOrNull(page)?.let { target -> toggleLikeLike(target) }
+                                },
+                            )
                         },
                 )
             }
@@ -2475,6 +2619,17 @@ internal fun ShortsPager(
                 saved = current != null && savedIds.contains(current.videoId),
                 subscribed = current?.channelId != null && subscribedIds.contains(current.channelId),
                 muted = muted,
+                liked = current?.videoId?.let { likedIds[it] == true } == true,
+                onOpenChannel = {
+                    current?.let { short ->
+                        val id = short.channelId.orEmpty()
+                        onOpenChannel(id, short.channel)
+                    }
+                },
+                onToggleLike = {
+                    current?.let { target -> toggleLikeLike(target) }
+                },
+                onComments = { commentsFor = current },
                 onToggleMute = {
                     muted = !muted
                     feedback = if (muted) {
@@ -2630,6 +2785,14 @@ internal fun ShortsPager(
             }
         }
     }
+    commentsFor?.let { target ->
+        YouTubeCommentsSheet(
+            videoId = target.videoId,
+            loggedIn = loggedIn,
+            onRequestLogin = onRequestLogin,
+            onDismiss = { commentsFor = null },
+        )
+    }
 }
 
 @Composable
@@ -2639,6 +2802,10 @@ internal fun ShortsActionRail(
     saved: Boolean,
     subscribed: Boolean,
     muted: Boolean,
+    liked: Boolean = false,
+    onOpenChannel: () -> Unit = {},
+    onToggleLike: () -> Unit = {},
+    onComments: () -> Unit = {},
     onToggleMute: () -> Unit,
     onToggleSaved: () -> Unit,
     onToggleSubscribe: () -> Unit,
@@ -2648,8 +2815,42 @@ internal fun ShortsActionRail(
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        item?.let { short ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f))
+                        .clickable(onClick = onOpenChannel),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = short.channel.trim().take(1).uppercase().ifBlank { "?" },
+                        color = androidx.compose.ui.graphics.Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = short.channel.ifBlank { "Canal" }.take(10),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        RailAction(
+            icon = Icons.Default.ThumbUp,
+            label = if (liked) "Te gusta" else "Me gusta",
+            active = liked,
+            onClick = onToggleLike,
+        )
+        RailAction(Icons.AutoMirrored.Filled.Comment, "Comentarios", onClick = onComments)
         RailAction(
             icon = if (subscribed) Icons.Default.NotificationsActive else Icons.Default.Person,
             label = if (subscribed) "Siguiendo" else "Seguir",
