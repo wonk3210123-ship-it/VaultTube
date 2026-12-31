@@ -397,5 +397,6 @@ fun AudioPlayerContent(
         modifier = Modifier.padding(padding),
         videoContent = videoContent,
         header = { PlayerAudioHeader(state = state, actions = actions, accent = paletteAccent) },
+        showSectionBar = false,
     )
 }

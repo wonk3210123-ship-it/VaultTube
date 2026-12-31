@@ -2155,7 +2155,7 @@ fun VideoPlayerScreen(
                 actions = portraitActions,
                 section = AppSection.YOUTUBE,
                 onSectionSelected = onSectionSelected,
-                showSectionBar = remoteVideoId != null,
+                showSectionBar = false,
                 videoContent = { m -> playerSurface(m) },
                 header = {
                     Column(modifier = Modifier.fillMaxWidth()) {

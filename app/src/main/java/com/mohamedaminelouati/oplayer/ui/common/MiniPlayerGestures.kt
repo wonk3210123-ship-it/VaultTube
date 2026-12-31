@@ -30,6 +30,7 @@ fun rememberMiniPlayerGestures(
     return Modifier.pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
+            var childHandled = down.isConsumed
             var totalX = 0f
             var totalY = 0f
             var dragging = false
@@ -37,10 +38,11 @@ fun rememberMiniPlayerGestures(
             while (true) {
                 val event = awaitPointerEvent()
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (change.isConsumed) childHandled = true
                 if (!change.pressed) {
-                    if (!dragging) {
+                    if (!dragging && !childHandled) {
                         tapState.value()
-                    } else if (totalY < -80f) {
+                    } else if (dragging && totalY < -80f) {
                         upState.value()
                     } else if (totalX > 120f) {
                         rightState.value()

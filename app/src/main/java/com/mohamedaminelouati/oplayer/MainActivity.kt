@@ -790,20 +790,6 @@ fun MainScreen(
     val sectionStateHolder = rememberSaveableStateHolder()
     val mainScope = rememberCoroutineScope()
 
-    // F0B: barra inferior minimizada por defecto; asoma al deslizar desde los bordes
-    // o desde abajo y se vuelve a minimizar sola.
-    var libraryBarVisible by remember { mutableStateOf(false) }
-    var libraryBarRevealTick by remember { mutableIntStateOf(0) }
-    val revealLibraryBar: () -> Unit = {
-        libraryBarVisible = true
-        libraryBarRevealTick += 1
-    }
-    LaunchedEffect(libraryBarVisible, libraryBarRevealTick) {
-        if (libraryBarVisible) {
-            kotlinx.coroutines.delay(4000L)
-            libraryBarVisible = false
-        }
-    }
 
     // El swipe manda: al cambiar de pagina se actualiza la seccion activa.
     LaunchedEffect(pagerState) {
@@ -826,6 +812,9 @@ fun MainScreen(
     )
 
     val miniVisible = currentMediaItem != null && !isSelectionActive && !isShortsActive
+    // SOL-064: la barra de 4 secciones queda fija y visible; solo se oculta cuando
+    // hay un reproductor en uso (mini reproductor o Shorts).
+    val libraryBarVisible = !miniVisible && !isShortsActive && !settingsOpen
 
     Scaffold(
         bottomBar = {
@@ -839,8 +828,7 @@ fun MainScreen(
                     else slideOutVertically(targetOffsetY = { it }) + fadeOut()
                 ) {
                     Box(
-                        modifier = if (libraryBarVisible && !settingsOpen) Modifier
-                        else Modifier.navigationBarsPadding(),
+                         modifier = Modifier.navigationBarsPadding(),
                     ) {
                     NowPlayingBar(
                         playbackConnection = playbackConnection,
@@ -880,11 +868,10 @@ fun MainScreen(
                         .fillMaxWidth()
                         .height(0.dp)
                 )
-                // F0B: la barra de 4 secciones arranca oculta; asoma con los gestos y se
-                // minimiza sola. El mini reproductor ocupa su lugar cuando esta oculta y
-                // queda encima cuando la barra asoma.
+                // SOL-064: la barra de 4 secciones queda siempre visible; se oculta
+                // cuando el mini reproductor o Shorts estan en uso.
                 AnimatedVisibility(
-                    visible = libraryBarVisible && !settingsOpen,
+                    visible = libraryBarVisible,
                     enter = if (reduceMotion) EnterTransition.None
                     else slideInVertically(initialOffsetY = { it }) + fadeIn(),
                     exit = if (reduceMotion) ExitTransition.None
@@ -896,7 +883,6 @@ fun MainScreen(
                         selectedIndex = AppSection.indexOf(section),
                         onItemSelected = { index ->
                             section = AppSection.fromIndex(index)
-                            libraryBarVisible = false
                         },
                         onLongPress = { showSwitcher = true },
                     )
@@ -955,8 +941,6 @@ fun MainScreen(
                 pagerState = pagerState,
                 gate = sectionGate,
                 modifier = Modifier.padding(padding).fillMaxSize(),
-                onBarShow = { revealLibraryBar() },
-                onBottomSwipeUp = { revealLibraryBar() },
             ) { pageSection, isCurrent ->
                 sectionStateHolder.SaveableStateProvider(pageSection.name) {
                     when (pageSection) {
@@ -1087,7 +1071,6 @@ fun MainScreen(
             onSelect = { target ->
                 showSwitcher = false
                 section = target
-                libraryBarVisible = false
             },
             onDismiss = { showSwitcher = false },
         )
