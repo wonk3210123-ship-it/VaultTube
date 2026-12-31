@@ -243,3 +243,10 @@ Build `assembleDebug` OK y `testDebugUnitTest` **89/0** tras los 3 lotes; `Color
 - **Teléfono:** APK debug instalado en Xiaomi 12 `7fa52416` por **USB** (`adb -s 7fa52416 install -r` → Success) el 2026-12-30. **Sin pruebas funcionales nuevas ni capturas todavía** (el teléfono estaba bloqueado al compilar; Hernán se iba).
 - **F2 NO ejecutada** por indicación de Hernán («no hagas f2»). Queda pendiente: completar YT Music (Artistas/Historial Spotify, colecciones con pantalla propia, descarga real probada, pulir UI).
 - **Frase para reanudar:** «VaultTube: lee SOL-062 §5.5–§5.6 y este ESTADO (2026-12-30); prueba en el Xiaomi 12 F1-B..F1-F (login WebView, likes/comentarios, capítulos, búsqueda, canal/playlist, Shorts, Ver más tarde, `adb logcat -s VT_PERF`) y captura evidencias; si todo pasa, aprobación de Hernán y seguir con F2 (YT Music)».
+
+---
+
+## 2026-12-30 (noche) — SOL-064: barra inferior fija (`hecho`)
+
+- **SOL-064** (`solicitudes/2026-12-30-064.md`): la barra de 4 secciones queda fija y visible (sin auto-ocultarse); se oculta solo con el mini reproductor activo, en Shorts y dentro del reproductor a pantalla completa (`showSectionBar = false` en `AudioPlayerLayouts.kt` y `VideoPlayerScreen.kt`); fix de `MiniPlayerGestures.kt` para que X/♥/play del mini no abran también el reproductor. Build OK, `testDebugUnitTest` **97/0**, instalado en el Xiaomi 12 por Wi-Fi, capturas en `capturas/2026-12-30-sol063/`; aprobación literal «Aprobar y cerrar SOL-064 (Recommended)».
+- **SOL-063** (`solicitudes/2026-12-30-063.md`, «spotyrip»): registrada; prueba de F1 iniciada en el Xiaomi 12 y **en pausa** (sin resultados concluyentes todavía; el teléfono está conectado por Wi-Fi `adb-7fa52416-lYS8us…`).

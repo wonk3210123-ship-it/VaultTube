@@ -1,6 +1,6 @@
 # Reportes — VaultTube
 
-**Última actualización:** 2026-12-27
+**Última actualización:** 2026-12-30
 **Repo:** `C:\Users\USER\VaultTube` · **Rama:** `master`
 **App de prueba:** Xiaomi 12 `cupid`, Android 13 · 2.0.1 (`versionCode 13`, build debug Etapa B 14:16:47) · release **2.0.1** (`versionCode 13`) publicado
 **Pendientes por fase:** `PENDIENTES-POR-FASE-2026-12-11.md` · 177 puntos con casilla para marcar.
@@ -67,6 +67,9 @@
 > - **Etapa B (réplica 1:1 de `docs/diseno-spotirip/mockup.html`) en código, 3 commits locales:** `91e3d02` (kit + Inicio + Biblioteca; 14 archivos +390/−32), `b3b9e7d` (Reproduciendo + Ajustes; 12 archivos +554/−176), `0d3f2a5` (Buscar → pestaña **Explorar** de YT Music; 9 archivos +383/−11; decisión P-5 de Hernán). `assembleDebug` OK y `testDebugUnitTest` **89/0** tras cada lote; `Color(0x` = 64 en 3 exentos; sin diff en `build.gradle.kts` (2.0.1/13), `data/**`, `AppSection.kt` (4 secciones), `SectionBottomBar.kt`, `PlayerSkinLayouts.kt`. Kit en `ui/feature`: 8 de los 9 componentes (`SpotyNavigationBar` vive en `ui/navigation/SectionBottomBar.kt:170/175`) → **punto 19 `[~]`**.
 > - **Capturas etapa-b** (build Etapa B instalado 14:16:47) en `capturas/2026-12-27-sol060/etapa-b/`: `02_buscar_explorar.png`, `03_biblioteca.png`, `04_reproduciendo.png`, `05_ajustes.png`; `01_inicio.png` quedó **sobrescrita por error** (se tocó el teléfono cuando ya estaba en otra app) → **pendiente re-capturar**. Criterios `[~]`: 16, 19, 20, 23; `[ ]`: 14 (01_inicio), 24 (aprobación literal de Hernán). Recuento sin cambios: **5 + 16 + 28 + 0 + 5 = 54**.
 > - **Próximo (2026-12-28):** re-capturar `01_inicio.png` (VaultTube → Reproductor → chip Audios); revisar punto 2 (badge a la derecha o dejarlo aceptado); checklist punto 20 en el Xiaomi (vídeo, mini de audio, mini de vídeo, 4 secciones); aprobación literal de Hernán → `hecho`; push de los 3 commits + docs.
+> **SOL-2026-12-30-063 (2026-12-30, registrada):** texto literal «spotyrip»; prioridad **pendiente de definir**, estado **pendiente**. Solo cabecera y texto literal; §2–§6 pendientes de las fases siguientes.
+> Recuento al 2026-12-30 tras registrar SOL-063 (pendiente suma 1): **6 + 16 + 28 + 0 + 5 = 55**.
+> **SOL-2026-12-30-064 (2026-12-30, cerrada fase 6): `hecho`** — barra fija sin auto-ocultarse; se oculta con el mini activo/Shorts y en el reproductor a pantalla completa; fix del detector de gestos del mini (X/♥/play ya no abren el reproductor); `assembleDebug` OK, 97 tests / 0 fallos, instalado y verificado en Xiaomi 12 por Wi-Fi (capturas `capturas/2026-12-30-sol063/`); aprobación literal de Hernán «Aprobar y cerrar SOL-064 (Recommended)». Recuento: **5 + 16 + 29 + 0 + 5 = 55**.
 
 > Migración inicial desde `Desktop\HERNAN\VaultTube-DECISIONES-Y-ERRORES-2026-12-09.md`
 > (14 decisiones DEC, 12 errores ERR y 1 estudio visual). El documento original se conserva
@@ -130,6 +133,8 @@
 | SOL-2026-12-21-058 | 2026-12-21 | Must / alta | hecho | «si vale» — implementación SpotyRip 2.0.0; reskin terminado y probado en el Xiaomi 12 (SOL-059); aprobación literal de Hernán «si vale cierralo» (2026-12-24); **`hecho` 2026-12-27** (P-2 = sí, SOL-060); cola de SOL-059 §5 atendida en SOL-060 (badge corregido; re-capturas y 3 pruebas pendientes del Xiaomi 12) | `solicitudes/2026-12-21-058.md` |
 | SOL-2026-12-24-059 | 2026-12-24 | Must / alta | hecho | «spotyrip» · «vaultube» · «Trabajar en un repo existente» · «la 1 pero la prueba la haremos despues termina de trabajar en esa actualizacion» — reskin terminado: 8 componentes SpotyRip, 0 colores duros heredados, 3 pieles con paleta, 6 defectos corregidos, builds 89/0, instalado 2.0.0/12 en el Xiaomi 12, capturas, aprobación «si vale cierralo»; release **2.0.1** publicado (`v2.0.1`, `SpotyRip-2.0.1.apk`) | `solicitudes/2026-12-24-059.md` |
 | SOL-2026-12-27-060 | 2026-12-27 | Must / alta | en-curso | «vamos con spotyrip de vaultube» — Etapa A completa en el Xiaomi: badge en una línea (`0cec81f`, punto 2 `[ ]` por alineación), re-capturas 13/14/16–21, 3 pruebas (bloqueo/archivo y revertido, perfil revertido, descarga real 100 %), teléfono restaurado; Etapa B (réplica del mockup) en 3 commits: `91e3d02` (kit+Inicio+Biblioteca), `b3b9e7d` (Reproduciendo+Ajustes), `0d3f2a5` (Buscar en Explorar de YT Music), build y tests 89/0, capturas etapa-b (falta re-capturar 01_inicio); 18 `[x]` / 4 `[~]` / 3 `[ ]`; pendiente aprobación de Hernán | `solicitudes/2026-12-27-060.md` |
+| SOL-2026-12-30-063 | 2026-12-30 | pendiente de definir / MoSCoW: pendiente | pendiente | «spotyrip» | `solicitudes/2026-12-30-063.md` |
+| SOL-2026-12-30-064 | 2026-12-30 | Must / alta | hecho | «quiero que la barra inferior ahora no se minimice ni desaparezca, solo que se cierre cuando se use algun reproductor» — barra fija en todo momento; se oculta con el mini reproductor activo o Shorts y dentro del reproductor (`showSectionBar=false`); fix del tap del mini (X/♥/play ya no abren el reproductor); build OK, 97/0, instalado y verificado en Xiaomi 12; aprobación literal de Hernán y push | `solicitudes/2026-12-30-064.md` |
 
 ## Plan por bloques
 
